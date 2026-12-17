@@ -243,15 +243,21 @@ export async function voidInvoice(formData: FormData) {
   revalidatePath("/app/booking");
 }
 
-// ===== Refund dana penuh (Batch 3, ADR-010) =====
+// ===== Refund dana (Batch 3 ADR-010 + Batch 4 ADR-011) =====
 // Ajukan refund atas receipt terekonsiliasi — dana dikembalikan di rekening eksternal,
 // sistem hanya mencatat bukti & jurnal (bukan penampungan dana).
+// ADR-011 (Batch 4): dapat PENUH atau PARSIAL (multi-cicilan), dengan persetujuan
+// multi-level: DIREKTUR (L1) → FINANCE (L2) → FINANCE memproses.
+// Sisa refundable = nominal receipt − refund parsial yang sudah diproses.
 export async function ajukanRefund(formData: FormData) {
   const user = await requireUser("keuangan");
   const receiptId = Number(formData.get("receiptId"));
   const reason = String(formData.get("alasan") ?? "").trim();
   const channel = String(formData.get("channel") ?? "transfer_bca");
   const ref = String(formData.get("providerRef") ?? "").trim() || null;
+  const kind = String(formData.get("kind") ?? "full") === "partial" ? "partial" : "full";
+  const cicilanNo = Math.max(1, Number(formData.get("cicilanNo")) || 1);
+  const cicilanTotal = Math.max(1, Number(formData.get("cicilanTotal")) || 1);
 
   if (!reason) redirect("/app/keuangan?err=refund_alasan");
 
@@ -259,10 +265,30 @@ export async function ajukanRefund(formData: FormData) {
   if (!r || r.tenantId !== user.tenantId) redirect("/app/keuangan?err=tidak_ditemukan");
   if (r.verificationStatus !== "reconciled") redirect("/app/keuangan?err=refund_status");
 
-  const sudahAdaRefund = await db.refund.findFirst({
-    where: { tenantId: user.tenantId, receiptId: r.id, status: { in: ["pending", "processed"] } },
+  // Satu refund DALAM PIPELINE per receipt (pending/approved_l1/approved_l2);
+  // refund parsial yang sudah processed tidak menghalangi cicilan berikutnya (ADR-011).
+  const dalamPipeline = await db.refund.findFirst({
+    where: { tenantId: user.tenantId, receiptId: r.id, status: { in: ["pending", "approved_l1", "approved_l2"] } },
   });
-  if (sudahAdaRefund) redirect("/app/keuangan?err=refund_ada");
+  if (dalamPipeline) redirect("/app/keuangan?err=refund_ada");
+
+  const sudahDirefund = await db.refund.findMany({
+    where: { tenantId: user.tenantId, receiptId: r.id, status: "processed", kind: "partial" },
+  });
+  const sisaRefundable = r.amount - sudahDirefund.reduce((s, rf) => s + rf.amount, 0);
+
+  let amount = r.amount;
+  if (kind === "partial") {
+    amount = parseRupiah(formData.get("amount"));
+    if (amount <= 0) redirect("/app/keuangan?err=refund_nominal");
+    if (amount > sisaRefundable) redirect(`/app/keuangan?err=refund_lebih&sisa=${sisaRefundable}`);
+    if (amount === sisaRefundable && cicilanNo >= cicilanTotal) {
+      // cicilan terakhir berjumlah seluruh sisa → setara refund penuh
+      amount = sisaRefundable;
+    }
+  } else {
+    if (sisaRefundable !== r.amount) redirect(`/app/keuangan?err=refund_parsial_ada&sisa=${sisaRefundable}`);
+  }
 
   const number = await nextNumber(db, user.tenantId, "Refund", "RFD", 4);
 
@@ -273,7 +299,10 @@ export async function ajukanRefund(formData: FormData) {
         bookingId: r.bookingId,
         receiptId: r.id,
         number,
-        amount: r.amount,
+        kind,
+        amount,
+        installmentNo: kind === "partial" ? cicilanNo : 1,
+        installmentTotal: kind === "partial" ? Math.max(cicilanNo, cicilanTotal) : 1,
         reason,
         channel,
         providerRef: ref,
@@ -285,8 +314,8 @@ export async function ajukanRefund(formData: FormData) {
       data: {
         tenantId: user.tenantId,
         role: "DIREKTUR",
-        title: `Permintaan refund ${number}`,
-        body: `Refund ${number} atas penerimaan ${r.number} sebesar Rp ${r.amount.toLocaleString("id-ID")} diajukan oleh ${user.name} — menunggu persetujuan/proses finance.`,
+        title: `Permintaan persetujuan refund ${number}`,
+        body: `Refund ${kind === "partial" ? "parsial" : "penuh"} ${number} atas penerimaan ${r.number} sebesar Rp ${amount.toLocaleString("id-ID")} diajukan oleh ${user.name}${kind === "partial" ? ` — cicilan ${cicilanNo}/${Math.max(cicilanNo, cicilanTotal)}` : ""}. Menunggu persetujuan Direktur (L1).`,
         severity: "warning",
         channel: "inapp",
         refType: "Refund",
@@ -301,15 +330,15 @@ export async function ajukanRefund(formData: FormData) {
       actionCode: "REFUND_REQUESTED",
       subjectType: "Refund",
       subjectId: number,
-      summary: `Refund ${number} diajukan atas receipt ${r.number} — Rp ${r.amount.toLocaleString("id-ID")} (${reason})`,
-      meta: { receipt: r.number, amount: r.amount, channel, ref },
+      summary: `Refund ${kind === "partial" ? "parsial" : "penuh"} ${number} diajukan atas receipt ${r.number} — Rp ${amount.toLocaleString("id-ID")} (${reason})`,
+      meta: { receipt: r.number, kind, amount, cicilan: kind === "partial" ? `${cicilanNo}/${Math.max(cicilanNo, cicilanTotal)}` : null, channel, ref },
     });
     await emitOutbox(tx, {
       tenantId: user.tenantId,
       aggregateType: "Refund",
       aggregateId: number,
       eventType: "RefundRequested",
-      payload: { refund: number, receipt: r.number, amount: r.amount },
+      payload: { refund: number, receipt: r.number, kind, amount },
     });
   });
 
@@ -317,10 +346,100 @@ export async function ajukanRefund(formData: FormData) {
   revalidatePath("/app/komisi");
 }
 
-// Proses refund: tarik alokasi, balik jurnal kas, hitung ulang invoice, batalkan komisi — atomik.
+// Persetujuan Level 1 — khusus DIREKTUR (ADR-011)
+export async function setujuiRefundL1(formData: FormData) {
+  const user = await requireUser("keuangan");
+  const refundId = Number(formData.get("refundId"));
+  if (user.role !== "DIREKTUR") redirect("/app/keuangan?err=refund_peran");
+
+  const rf = await db.refund.findUnique({ where: { id: refundId }, include: { receipt: true } });
+  if (!rf || rf.tenantId !== user.tenantId) redirect("/app/keuangan?err=tidak_ditemukan");
+  if (!canTransition(REFUND_TRANSITIONS, rf.status, "approved_l1")) redirect("/app/keuangan?err=transisi");
+
+  await db.$transaction(async (tx) => {
+    await tx.refund.update({
+      where: { id: rf.id },
+      data: { status: "approved_l1", approvedBy1: user.name, approvedAt1: new Date() },
+    });
+    await tx.notification.create({
+      data: {
+        tenantId: user.tenantId,
+        role: "FINANCE",
+        title: `Refund ${rf.number} disetujui Direktur (L1)`,
+        body: `Refund ${rf.kind === "partial" ? "parsial" : "penuh"} Rp ${rf.amount.toLocaleString("id-ID")} atas ${rf.receipt.number} disetujui oleh ${user.name}. Selanjutnya: persetujuan Finance (L2), lalu proses dana.`,
+        severity: "info",
+        channel: "inapp",
+        refType: "Refund",
+        refId: rf.number,
+        dedupeKey: `refund-l1-${rf.number}`,
+      },
+    });
+    await logAudit(tx, {
+      tenantId: user.tenantId,
+      actorName: user.name,
+      actorRole: user.role,
+      actionCode: "REFUND_APPROVED_L1",
+      subjectType: "Refund",
+      subjectId: rf.number,
+      summary: `Refund ${rf.number} disetujui Level 1 (Direktur) — Rp ${rf.amount.toLocaleString("id-ID")}`,
+    });
+    await emitOutbox(tx, {
+      tenantId: user.tenantId,
+      aggregateType: "Refund",
+      aggregateId: rf.number,
+      eventType: "RefundApprovedL1",
+      payload: { refund: rf.number, by: user.name },
+    });
+  });
+
+  revalidatePath("/app/keuangan");
+}
+
+// Persetujuan Level 2 — khusus FINANCE (ADR-011)
+export async function setujuiRefundL2(formData: FormData) {
+  const user = await requireUser("keuangan");
+  const refundId = Number(formData.get("refundId"));
+  if (user.role !== "FINANCE") redirect("/app/keuangan?err=refund_peran");
+
+  const rf = await db.refund.findUnique({ where: { id: refundId }, include: { receipt: true } });
+  if (!rf || rf.tenantId !== user.tenantId) redirect("/app/keuangan?err=tidak_ditemukan");
+  if (!canTransition(REFUND_TRANSITIONS, rf.status, "approved_l2")) redirect("/app/keuangan?err=transisi");
+
+  await db.$transaction(async (tx) => {
+    await tx.refund.update({
+      where: { id: rf.id },
+      data: { status: "approved_l2", approvedBy2: user.name, approvedAt2: new Date() },
+    });
+    await logAudit(tx, {
+      tenantId: user.tenantId,
+      actorName: user.name,
+      actorRole: user.role,
+      actionCode: "REFUND_APPROVED_L2",
+      subjectType: "Refund",
+      subjectId: rf.number,
+      summary: `Refund ${rf.number} disetujui Level 2 (Finance) — siap diproses`,
+    });
+    await emitOutbox(tx, {
+      tenantId: user.tenantId,
+      aggregateType: "Refund",
+      aggregateId: rf.number,
+      eventType: "RefundApprovedL2",
+      payload: { refund: rf.number, by: user.name },
+    });
+  });
+
+  revalidatePath("/app/keuangan");
+}
+
+// Proses refund (Level FINANCE setelah L1+L2): tarik alokasi, balik jurnal kas,
+// hitung ulang invoice — atomik.
+// - kind=full  : seluruh alokasi ditarik, receipt → reversed, komisi terkait DIBATALKAN (ADR-010).
+// - kind=partial: alokasi dikurangi sebesar refund, receipt TETAP reconciled,
+//                komisi TIDAK dibatalkan — basis akrual tetap (ADR-011).
 export async function prosesRefund(formData: FormData) {
   const user = await requireUser("keuangan");
   const refundId = Number(formData.get("refundId"));
+  if (user.role !== "FINANCE") redirect("/app/keuangan?err=refund_peran");
 
   const rf = await db.refund.findUnique({ where: { id: refundId }, include: { receipt: { include: { allocations: true } }, booking: true } });
   if (!rf || rf.tenantId !== user.tenantId) redirect("/app/keuangan?err=tidak_ditemukan");
@@ -329,13 +448,34 @@ export async function prosesRefund(formData: FormData) {
   const r = rf.receipt;
   if (r.verificationStatus !== "reconciled") redirect("/app/keuangan?err=refund_status");
 
+  const partial = rf.kind === "partial";
+  if (partial) {
+    const sisaRefundable = r.amount - (await db.refund.findMany({ where: { tenantId: user.tenantId, receiptId: r.id, status: "processed", kind: "partial" } })).reduce((s, x) => s + x.amount, 0);
+    if (rf.amount > sisaRefundable) redirect("/app/keuangan?err=refund_lebih");
+  }
+
   await db.$transaction(async (tx) => {
-    // 1) Tarik alokasi + status receipt menjadi reversed
-    await tx.allocation.deleteMany({ where: { receiptId: r.id } });
-    await tx.receipt.update({
-      where: { id: r.id },
-      data: { verificationStatus: "reversed", verifiedAt: new Date(), note: rf.reason },
-    });
+    if (!partial) {
+      // 1) Tarik seluruh alokasi + receipt reversed (ADR-010)
+      await tx.allocation.deleteMany({ where: { receiptId: r.id } });
+      await tx.receipt.update({
+        where: { id: r.id },
+        data: { verificationStatus: "reversed", verifiedAt: new Date(), note: rf.reason },
+      });
+    } else {
+      // 1) Kurangi alokasi sebesar nominal refund parsial (receipt tetap reconciled)
+      let sisa = rf.amount;
+      for (const a of r.allocations.sort((x, y) => y.amount - x.amount)) {
+        if (sisa <= 0) break;
+        const potong = Math.min(a.amount, sisa);
+        if (potong >= a.amount) {
+          await tx.allocation.delete({ where: { id: a.id } });
+        } else {
+          await tx.allocation.update({ where: { id: a.id }, data: { amount: a.amount - potong } });
+        }
+        sisa -= potong;
+      }
+    }
     // 2) Hitung ulang status invoice
     if (r.invoiceId) {
       const inv = await tx.invoice.findUnique({ where: { id: r.invoiceId } });
@@ -346,10 +486,12 @@ export async function prosesRefund(formData: FormData) {
         await tx.invoice.update({ where: { id: inv.id }, data: { status } });
       }
     }
-    // 3) Jurnal refund (ADR-010): pembalik jurnal kas receipt — DR Piutang|Pendapatan / CR Kas
+    // 3) Jurnal refund (ADR-010/011): DR Piutang|Pendapatan / CR Kas — hanya nominal refund
     const jrn = await postJournal(tx, {
       tenantId: user.tenantId,
-      memo: `Refund dana penuh ${rf.number} — receipt ${r.number} (booking ${rf.booking.code})`,
+      memo: partial
+        ? `Refund parsial ${rf.number} (cicilan ${rf.installmentNo}/${rf.installmentTotal}) — receipt ${r.number} (booking ${rf.booking.code})`
+        : `Refund dana penuh ${rf.number} — receipt ${r.number} (booking ${rf.booking.code})`,
       source: "REFUND",
       refType: "Refund",
       refId: rf.number,
@@ -359,11 +501,14 @@ export async function prosesRefund(formData: FormData) {
         { accountCode: "1-1000", credit: rf.amount },
       ],
     });
-    // 4) Komisi terkait dibatalkan + entry pembalik
-    await batalkanKomisiUntukReceipt(
-      { db: tx, tenantId: user.tenantId, actorName: user.name, actorRole: user.role, memoPrefix: `Refund ${rf.number}` },
-      r.id
-    );
+    // 4) Komisi: refund penuh membatalkan komisi terkait + entry pembalik;
+    //    refund parsial tidak menyentuh komisi (basis akrual tetap).
+    if (!partial) {
+      await batalkanKomisiUntukReceipt(
+        { db: tx, tenantId: user.tenantId, actorName: user.name, actorRole: user.role, memoPrefix: `Refund ${rf.number}` },
+        r.id
+      );
+    }
     // 5) Status refund processed
     await tx.refund.update({
       where: { id: rf.id },
@@ -376,15 +521,15 @@ export async function prosesRefund(formData: FormData) {
       actionCode: "REFUND_PROCESSED",
       subjectType: "Refund",
       subjectId: rf.number,
-      summary: `Refund ${rf.number} diproses — Rp ${rf.amount.toLocaleString("id-ID")} dikembalikan ke jamaah, jurnal ${jrn} diposting`,
-      meta: { receipt: r.number, amount: rf.amount, journal: jrn },
+      summary: `Refund ${partial ? "parsial" : "penuh"} ${rf.number} diproses — Rp ${rf.amount.toLocaleString("id-ID")} dikembalikan ke jamaah, jurnal ${jrn} diposting${partial ? " · receipt tetap terekonsiliasi, komisi tidak dibatalkan" : ""}`,
+      meta: { receipt: r.number, kind: rf.kind, amount: rf.amount, journal: jrn },
     });
     await emitOutbox(tx, {
       tenantId: user.tenantId,
       aggregateType: "Refund",
       aggregateId: rf.number,
       eventType: "RefundProcessed",
-      payload: { refund: rf.number, receipt: r.number, amount: rf.amount, journal: jrn },
+      payload: { refund: rf.number, receipt: r.number, kind: rf.kind, amount: rf.amount, journal: jrn },
     });
   });
 
@@ -394,7 +539,7 @@ export async function prosesRefund(formData: FormData) {
   revalidatePath("/app");
 }
 
-// Batalkan permintaan refund (belum diproses)
+// Batalkan permintaan refund (sebelum disetujui Finance L2)
 export async function batalkanRefund(formData: FormData) {
   const user = await requireUser("keuangan");
   const refundId = Number(formData.get("refundId"));

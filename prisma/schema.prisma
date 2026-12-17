@@ -37,6 +37,7 @@ model Tenant {
   notifications   Notification[]
   commissions     Commission[]
   refunds         Refund[]
+  commissionTiers CommissionTier[]
 }
 
 model User {
@@ -128,12 +129,30 @@ model Agent {
   code               String
   displayName        String
   phone              String?
-  commissionMode     String    @default("rate_bps") // rate_bps | fixed_minor
+  commissionMode     String    @default("rate_bps") // rate_bps | fixed | tiered (Batch 4)
   commissionRateBps  Int       @default(0) // 250 = 2,5%
   commissionFixedAmount Int     @default(0)
+  annualTargetAmount Int       @default(0) // Batch 4: target penjualan terekonsiliasi tahunan (Rp)
+  taxBps             Int       @default(200) // Batch 4: PPh 23 dipotong dari komisi (bps; 200 = 2%)
   status             String    @default("aktif")
   bookings           Booking[]
   commissions        Commission[]
+  tiers              CommissionTier[]
+}
+
+// Batch 4 (ADR-012) — Tingkatan komisi bertingkat.
+// agentId null = tingkat tingkat bawaan tenant; agentId terisi = override khusus agen.
+// Agen memakai tingkat TERTINGGI yang tercapai oleh kumulatif penjualan terekonsiliasi tahun berjalan.
+model CommissionTier {
+  id              Int      @id @default(autoincrement())
+  tenantId        Int
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  agentId         Int?
+  agent           Agent?   @relation(fields: [agentId], references: [id])
+  name            String   // Silver | Gold | Platinum
+  minBasisAmount  Int      // ambang kumulatif penjualan (Rp)
+  rateBps         Int      // rate komisi pada tingkat ini
+  active          Boolean  @default(true)
 }
 
 model Package {
@@ -214,6 +233,7 @@ model Booking {
   refunds         Refund[]
 }
 
+// (relasi tier tingkat komisi)
 model BookingPilgrim {
   id            Int      @id @default(autoincrement())
   bookingId     Int
@@ -448,6 +468,7 @@ model Commission {
   rateBps     Int       // snapshot rate (bps) saat perhitungan; 0 untuk mode fixed
   amount      Int       // jumlah komisi (integer rupiah)
   status      String    @default("accrued") // accrued | paid | cancelled
+  tierName    String?   // Batch 4: nama tingkat saat akrual (mode tiered)
   accrualAt   DateTime  @default(now())
   paidAt      DateTime?
   payoutRef   String?
@@ -461,25 +482,32 @@ model Commission {
 // menarik alokasi receipt, membalik jurnal kas (DR Piutang|Pendapatan / CR Kas),
 // menghitung ulang invoice, dan membatalkan komisi terkait — semua atomik.
 model Refund {
-  id          Int       @id @default(autoincrement())
+  id             Int       @id @default(autoincrement())
 
   @@unique([tenantId, number])
-  publicId    String    @unique @default(cuid())
-  tenantId    Int
-  tenant      Tenant    @relation(fields: [tenantId], references: [id])
-  bookingId   Int
-  booking     Booking   @relation(fields: [bookingId], references: [id])
-  receiptId   Int
-  receipt     Receipt   @relation(fields: [receiptId], references: [id])
-  number      String    // RFD-2026-0001
-  amount      Int
-  reason      String
-  channel     String    @default("transfer_bca") // transfer_bca | va_mandiri | tunai | gateway
-  providerRef String?
-  status      String    @default("pending") // pending | processed | cancelled
-  requestedBy String
-  processedAt DateTime?
-  journalRef  String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  publicId       String    @unique @default(cuid())
+  tenantId       Int
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  bookingId      Int
+  booking        Booking   @relation(fields: [bookingId], references: [id])
+  receiptId      Int
+  receipt        Receipt   @relation(fields: [receiptId], references: [id])
+  number         String    // RFD-2026-0001
+  kind           String    @default("full") // full | partial (Batch 4, ADR-011)
+  amount         Int
+  installmentNo    Int       @default(1) // Batch 4: cicilan ke- berapa
+  installmentTotal Int       @default(1) // Batch 4: total rencana cicilan
+  reason         String
+  channel        String    @default("transfer_bca") // transfer_bca | va_mandiri | tunai | gateway
+  providerRef    String?
+  status         String    @default("pending") // pending | approved_l1 | approved_l2 | processed | cancelled
+  requestedBy    String
+  approvedBy1    String?   // Batch 4: persetujuan level 1 (DIREKTUR)
+  approvedAt1    DateTime?
+  approvedBy2    String?   // Batch 4: persetujuan level 2 (FINANCE)
+  approvedAt2    DateTime?
+  processedAt    DateTime?
+  journalRef     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }

@@ -13,10 +13,39 @@ export async function GET(req: NextRequest) {
   if (!canAccess(user.role, "laporan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
 
   const jenisParam = req.nextUrl.searchParams.get("jenis") ?? "neraca";
-  const jenis = ["jurnal", "neraca", "komisi"].includes(jenisParam) ? jenisParam : "neraca";
+  const jenis = ["jurnal", "neraca", "komisi", "pajak"].includes(jenisParam) ? jenisParam : "neraca";
   const rows: string[][] = [];
 
-  if (jenis === "komisi") {
+  if (jenis === "pajak") {
+    // Ekspor bukti potong PPh 23 (Batch 4, ADR-012) — RBAC: modul pajak
+    if (!canAccess(user.role, "pajak")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+    const { pajakKomisi } = await import("@/lib/komisi");
+    const komisi = await db.commission.findMany({
+      where: { tenantId: user.tenantId, status: "paid" },
+      include: { agent: true, booking: true },
+      orderBy: { paidAt: "asc" },
+    });
+    rows.push(["Bukti Potong", "Tanggal Bayar", "Agen", "Kode Agen", "Booking", "Komisi Bruto", "Tarif (bps)", "PPh 23 Dipotong", "Netto Dibayar", "Ref Payout", "Jurnal"]);
+    for (const k of komisi) {
+      const pajak = pajakKomisi(k.amount, k.agent.taxBps);
+      rows.push([
+        k.number,
+        k.paidAt ? k.paidAt.toISOString().slice(0, 10) : "",
+        k.agent.displayName,
+        k.agent.code,
+        k.booking.code,
+        String(k.amount),
+        String(k.agent.taxBps),
+        String(pajak),
+        String(k.amount - pajak),
+        k.payoutRef ?? "",
+        k.journalRef ?? "",
+      ]);
+    }
+    const totBruto = komisi.reduce((s, k) => s + k.amount, 0);
+    const totPajak = komisi.reduce((s, k) => s + pajakKomisi(k.amount, k.agent.taxBps), 0);
+    rows.push(["", "", "", "", "TOTAL", String(totBruto), "", String(totPajak), String(totBruto - totPajak), "", ""]);
+  } else if (jenis === "komisi") {
     // Ekspor komisi (Batch 3) — RBAC: peran dengan akses modul komisi atau laporan
     const boleh = canAccess(user.role, "komisi") || canAccess(user.role, "laporan");
     if (!boleh) return new NextResponse("Ditolak oleh RBAC", { status: 403 });

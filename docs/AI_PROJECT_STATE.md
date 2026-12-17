@@ -155,3 +155,50 @@ Status: IMPLEMENTED & TESTED (demo) — bukan produksi
 2. Portal jamaah (P18) + PWA offline penuh (P17).
 3. Komisi bertingkat & target penjualan + laporan pajak.
 4. Analitik & AI foundation (P20) dengan data riil pilot.
+
+---
+
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 4 — God Mode Tier Max II)
+
+Tanggal checkpoint: 18 Desember 2026 (sesi lanjutan, perintah: "Langkah berikutnya (Batch 4)")
+Status: IMPLEMENTED & TESTED (demo) — bukan produksi
+
+## Yang selesai di Batch 4
+
+| Area | Status | Bukti eksekusi |
+|---|---|---|
+| Komisi bertingkat (ADR-012) | DONE | Model CommissionTier (agentId null = tingkat tenant); AG-004 mode `tiered`; rekonsiliasi RCP-2026-0008 (basis Rp40 jt, kumulatif 114+40=154 jt) → KMS-2026-0003 lahir **Gold 2,5% = Rp1.000.000** otomatis, tierName ter-snapshot |
+| Target penjualan agen | DONE | Agent.annualTargetAmount; halaman komisi menampilkan progress bar (AG-004 "51% dari Rp 300.000.000") |
+| Slip komisi siap cetak | DONE | `/app/komisi/[id]/slip` render + print-button; bruto/potongan PPh/netto/ttd; modal slip pada demo SPA juga berfungsi |
+| PPh 23 payout (ADR-012) | DONE | Payout KMS-2026-0001 (Rp2 jt, taxBps 200): jurnal JRN-2026-0022 **DR 2-2200 Rp2 jt / CR Kas Rp1,96 jt / CR 2-2300 Rp40.000**; utang pajak terkonsolidasi |
+| Laporan pajak (bukti potong) | DONE | Halaman `/app/pajak` (rekap bulanan + daftar bukti potong) + ekspor CSV `jenis=pajak` teruji (BOM + `;`); RBAC pajak: SALES 307 ditolak |
+| Refund parsial multi-cicilan (ADR-011) | DONE | Refund.kind/instanceNo/Total; uji e2e: RFD-2026-0002 parsial Rp20 jt (cicilan 1/2) atas RCP-2026-0004 **diproses → alokasi 80→60 jt, receipt TETAP reconciled, komisi KMS-2026-0001 TIDAK dibatalkan, INV-2026-0004 kembali partially_paid** |
+| Approval multi-level refund | DONE | Pipeline pending → approved_l1 (DIREKTUR) → approved_l2 (FINANCE) → processed (FINANCE); negative test: DIREKTUR klik L2 → `?err=refund_peran` ditolak; RFD-2026-0001 penuh disetujui L1+L2 → diproses (jurnal JRN-2026-0023), RCP-2026-0006 reversed, INV-2026-0008 kembali issued |
+| Portal Jamaah (P18) | DONE | `/portal` login **BKG-2026-001 + 1127 → dashboard** Nurhayati (H-25, lunas 100%, dokumen 9/10); login kedua BKG-2026-010 + 6001 → Gilang (H-49, menunggu pembayaran); audit PORTAL_LOGIN |
+| Analitik (P20 foundation) | DONE | `/app/analitik`: tren 6 bulan, funnel CRM, okupansi, rasio komisi, top agen; RBAC analitik: SALES ditolak |
+| Demo GitHub Pages | DONE | docs/ di-upgrade: modul Pajak + Analitik, refund pipeline (L1/L2/proses dengan guard peran via toast), komisi tiered + target + slip modal, data v2 (localStorage key bump); uji headless: rekonsiliasi RCP-2026-0008 → KMS-2026-0003 Gold Rp1 jt; toast RBAC L2 muncul; neraca **SEIMBANG ✓** |
+| Baseline MySQL 8.4 | DONE | sql baseline: agents +annual_target/tax_bps, commissions +tier_name, refunds +kind/cicilan/approvals, tabel baru `commission_tiers` (28 tabel) |
+| Seed Batch 4 | DONE | AG-004 tiered, 3 tingkat, b10+b11+invoice+receipt, KMS-2026-0002 (tiered Gold Rp2,85 jt), RFD-2026-0002 approved_l1, audit/outbox/notifikasi |
+
+## Temuan & perbaikan selama testing Batch 4
+
+1. `portalLogin` awalnya memakai `findUnique({ where: { code } })` — TS menolak karena
+   `code` hanya unik per tenant (`@@unique([tenantId, code])`) → diganti `findFirst` (TS5002 ditangkap `next build`).
+2. Relasi Prisma CommissionTier perlu back-relation `commissionTiers` di Tenant —
+   perbaikan schema sebelum `prisma db push`.
+3. node_modules di-recycle antar sesi → `npm install` ulang sebelum build (tanpa perubahan lockfile).
+
+## Yang BELUM selesai (jangan diklaim)
+
+- Porting Laravel/MySQL nyata (migrations + Blade), object storage + KMS + antivirus nyata,
+  adapter email/WA nyata, OTP portal produksi (saat ini 4-digit HP = demo), PWA offline penuh,
+  komisi strukturen multi-level, integrasi partner, SaaS billing, uji beban & pentest,
+  SPT Masa PPh 23 format resmi (yang ada = rekap bukti potong).
+
+## Status task selanjutnya (Batch 5 rekomendasi)
+
+1. Porting Laravel 13 + MySQL 8.4 (Blade + migrations dari sql baseline) — butuh runtime PHP.
+2. Portal jamaah: OTP WhatsApp/SMS + rate limit + hash; halaman dokumen jamaah (upload via portal).
+3. PWA offline penuh (service worker + caching) + pemasangan i18n ID/EN/AR ke UI.
+4. Komisi strukturen (multi-level agen) + refresh target otomatis; slip PDF nyata (dompdf/tcpdf saat porting Laravel).
+5. Concurrency test anti-oversell & IDOR suite di CI Laravel (dibawa dari Batch 1).

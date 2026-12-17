@@ -133,6 +133,81 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
 - Dampak: kasus uji runtime — refund Rp28,5 jt atas RCP-2026-0006 membalik kas dengan
   benar dan neraca tetap berimbang.
 
+
+## ADR-011 — Refund parsial multi-cicilan + persetujuan dua level
+
+- Status: ACCEPTED
+- Tanggal: 18 Desember 2026 (Batch 4)
+- Konteks: ADR-010 hanya mengatur refund PENUH satu langkah (ajukan → proses) dan
+  melarang lebih dari satu refund aktif per receipt. Kebutuhan riil: refund cicilan
+  (parsial berulang) dan kontrol ganda sebelum dana keluar.
+- Keputusan:
+  (a) Refund memakai `kind` = `full | partial`, dengan `installmentNo/installmentTotal`
+      untuk pencicilan; refund parsial berulang diperbolehkan — yang dijaga adalah
+      SATU refund DALAM PIPELINE per receipt (pending/approved_l1/approved_l2);
+  (b) sisa refundable = nominal receipt − jumlah refund parsial berstatus `processed`;
+      refund penuh hanya boleh bila sisa refundable = nominal receipt penuh;
+  (c) pipeline persetujuan: `pending → approved_l1 (DIREKTUR) → approved_l2 (FINANCE)
+      → processed (FINANCE)`; pembatalan hanya dari pending/approved_l1; setiap tahap
+      menulis audit + outbox + notifikasi peran tujuan;
+  (d) proses refund parsial: alokasi receipt DIKURANGI sebesar nominal refund
+      (anti negatif), receipt TETAP `reconciled`, invoice dihitung ulang, jurnal
+      `REFUND` (DR Piutang|Pendapatan / CR Kas) hanya sebesar nominal refund, dan
+      KOMISI TIDAK DIBATALKAN (basis akrual tetap — komisi lahir dari dana yang
+      terekonsiliasi, refund parsial tidak menarik seluruh basis);
+  (e) proses refund penuh mengikuti ADR-010 (tarik seluruh alokasi, receipt reversed,
+      komisi dibatalkan + entry pembalik).
+- Dampak: neraca saldo tetap berimbang pada kedua jalur (terverifikasi runtime:
+  parsial Rp20 jt atas RCP-2026-0004 dan penuh atas RCP-2026-0006; TOTAL D−K = 0).
+
+## ADR-012 — Komisi bertingkat, target penjualan, potongan PPh 23 & slip komisi
+
+- Status: ACCEPTED
+- Tanggal: 18 Desember 2026 (Batch 4)
+- Konteks: backlog komisi bertingkat & target (utang teknis Batch 3 #2). Perlu
+  insentif bertingkat tanpa mengubah komisi historis dan kewajiban pajak atas
+  komisi jasa agen (PPh 23).
+- Keputusan:
+  (a) mode komisi agen diperluas `tiered`: rate diambil dari tabel `CommissionTier`
+      (agentId NULL = tingkat bawaan tenant; agentId terisi = override agen);
+      agen memakai tingkat TERTINGGI yang tercapai oleh kumulatif penjualan
+      terekonsiliasi tahun berjalan (basis komisi aktif + basis berjalan);
+  (b) snapshot per komisi: `rateBps` + `tierName` — perubahan tingkat tidak
+      mengubah komisi historis (selaras ADR-009 f);
+  (c) `Agent.annualTargetAmount` menampilkan progres target tahunan (informasi,
+      tidak memengaruhi perhitungan);
+  (d) payout komisi memotong PPh 23 (Agent.taxBps, default 200 bps = 2% atas
+      bruto): jurnal `DR 2-2200 (bruto) / CR 1-1000 (netto) / CR 2-2300 Utang
+      Pajak PPh 23`; akun 2-2300 ditambahkan ke chart of accounts; bila taxBps
+      = 0 jurnal kembali dua arah;
+  (e) slip komisi (halaman cetak internal ber-RBAC komisi) memuat bruto, potongan,
+      netto, referensi jurnal/payout, dan blok tanda tangan; laporan pajak
+      (`/app/pajak`) merekap bukti potong per payout + ekspor CSV `jenis=pajak`;
+      SPT Masa resmi tetap tanggung jawab tenant (demo bukan format SPT).
+- Dampak: uji runtime — akrual tiered Gold 2,5% (KMS-2026-0003 Rp1 jt), payout
+  Rp2 jt → potongan Rp40.000 masuk 2-2300; neraca tetap berimbang.
+
+## ADR-013 — Portal Jamaah (P18): sesi ringan berbasis kode booking (demo)
+
+- Status: ACCEPTED (demo; autentikasi produksi = Batch 5)
+- Tanggal: 18 Desember 2026 (Batch 4)
+- Konteks: backlog P18 (portal jamaah & keluarga) masih NOT_STARTED; jamaah perlu
+  melihat status tanpa akses back office.
+- Keputusan:
+  (a) portal publik `/portal` terpisah dari `/app` (layout terang, RBAC internal
+      tidak berlaku di sini); login demo = kode booking + 4 digit akhir nomor HP
+      salah satu jamaah pada booking (cookie HttpOnly, sameSite lax, path /portal,
+      usia 8 jam);
+  (b) data yang terlihat: status booking, progres pembayaran (hanya receipt
+      terverifikasi/reversed diperhitungkan — alokasi aktif vs total invoice),
+      checklist dokumen per jamaah, info keberangkatan + countdown, tahapan
+      program standar; TIDAK menampilkan angka internal lain (komisi, HPP, dsb.);
+  (c) login portal dicatat sebagai audit event PORTAL_LOGIN per tenant;
+  (d) PRODUKSI (Batch 5): OTP WhatsApp/SMS + rate limit + penyimpanan hash,
+      dan semua guard kebijakan PDP ditinjau ulang — mekanisme 4-digit HP HANYA
+      untuk demonstrasi.
+- Dampak: dua akun demo teruji (BKG-2026-001/1127, BKG-2026-010/6001).
+
 ## UNVERIFIED — menunggu data pengguna
 
 - Preflight shared hosting (versi PHP, ekstensi, cron, document root) → checklist Section 8.2

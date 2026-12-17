@@ -77,3 +77,24 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 3. Refund parsial multi-cicilan + approval multi-level (DIREKTUR → FINANCE).
 4. Portal jamaah (P18) + PWA offline penuh + adapter email/WA nyata.
 5. Concurrency test anti-oversell & IDOR suite di CI Laravel (dibawa dari Batch 1).
+
+## Batch 4 — item terlaksana (18 Des 2026, "god mode tier max II")
+- B4-001 Komisi bertingkat (CommissionTier, mode `tiered`, snapshot tierName) + target penjualan agen + progress bar — DONE(demo) (ADR-012)
+- B4-002 Payout komisi memotong PPh 23 (jurnal 3 arah: DR 2-2200 / CR 1-1000 netto / CR 2-2300) + akun 2-2300 Utang Pajak PPh 23 — DONE(demo)
+- B4-003 Slip komisi siap cetak `/app/komisi/[id]/slip` (bruto/potongan/netto/ttd) + modal slip pada demo SPA — DONE(demo)
+- B4-004 Laporan pajak `/app/pajak` (rekap bulanan + daftar bukti potong) + ekspor CSV `jenis=pajak` + RBAC DIREKTUR/FINANCE — DONE(demo)
+- B4-005 Refund parsial multi-cicilan (kind/cicilan) + sisa refundable guard — DONE(demo) (ADR-011)
+- B4-006 Approval multi-level refund: L1 DIREKTUR → L2 FINANCE → proses FINANCE + guard peran + notifikasi per tahap — DONE(demo)
+- B4-007 Portal Jamaah `/portal` (login kode booking + 4 digit HP, dashboard status/pembayaran/dokumen/keberangkatan/program, audit PORTAL_LOGIN) — DONE(demo) (P18, ADR-013)
+- B4-008 Analitik `/app/analitik` (tren penerimaan, funnel CRM, okupansi, rasio komisi, top agen vs target) — DONE(demo) (P20 foundation)
+- B4-009 Demo GitHub Pages v2: 4 modul baru (pajak, analitik, refund pipeline, komisi tiered+slip), data v2, CSS grid2 + slip print — DONE
+- B4-010 Baseline MySQL 8.4 diperbarui: commission_tiers + kolom baru agents/commissions/refunds (28 tabel) — DONE
+- B4-011 Seed Batch 4: AG-004 tiered + b10/b11 + KMS-2026-0002 + RFD-2026-0002 + audit/outbox/notifikasi — DONE
+
+## Utang teknis dari Batch 4 (wajib masuk Batch 5)
+1. Porting Laravel/MySQL nyata (migrations dari sql baseline + Blade views) — butuh runtime PHP (menunggu akses hosting).
+2. Portal: OTP WhatsApp/SMS nyata + rate limit + hash (login 4-digit HP hanyalah demo); upload dokumen via portal.
+3. PWA offline penuh (service worker) + pemasangan i18n ID/EN/AR ke UI.
+4. Komisi strukturen multi-level + slip PDF nyata + format SPT Masa PPh 23 resmi.
+5. Concurrency test anti-oversell & IDOR suite di CI Laravel (dibawa dari Batch 1).
+6. Refund: approval atas dasar kebijakan (mis. potongan pembatalan %) belum dimodelkan — saat ini refund parsial = nominal penuh yang diinput finance.

@@ -281,6 +281,27 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
         <path d="M8.8 9.5c.3 2.5 3.2 5.4 5.7 5.7l1.3-1.3-1.8-1.2-1 .7c-.9-.4-1.9-1.4-2.3-2.3l.7-1-1.2-1.8z" />
       </>
     ),
+    pajak: (
+      <>
+        <path d="M6 3h9l4 4v14H6z" />
+        <path d="M14 3v5h5" />
+        <path d="M9 13h6M9 16.5h4" />
+      </>
+    ),
+    analitik: (
+      <>
+        <path d="M3.5 17l5-5 3.5 3 6-7" />
+        <path d="M14 8h4v4" />
+        <path d="M3 21h18" />
+      </>
+    ),
+    portal: (
+      <>
+        <rect x="4" y="10" width="16" height="10" rx="2" />
+        <path d="M8 10V7a4 4 0 1 1 8 0v3" />
+        <circle cx="12" cy="15" r="1.6" />
+      </>
+    ),
   };
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

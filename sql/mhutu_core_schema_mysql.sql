@@ -83,9 +83,11 @@ CREATE TABLE IF NOT EXISTS `agents` (
   `code`                    VARCHAR(30)  NOT NULL,
   `display_name`            VARCHAR(150) NOT NULL,
   `phone`                   VARCHAR(30)  NULL,
-  `commission_mode`         ENUM('rate_bps','fixed') NOT NULL DEFAULT 'rate_bps',
+  `commission_mode`         ENUM('rate_bps','fixed','tiered') NOT NULL DEFAULT 'rate_bps', -- Batch 4: tiered (ADR-012)
   `commission_rate_bps`     INT          NOT NULL DEFAULT 0,   -- 250 = 2,5%
   `commission_fixed_amount` BIGINT       NOT NULL DEFAULT 0,
+  `annual_target_amount`    BIGINT       NOT NULL DEFAULT 0,   -- Batch 4: target penjualan terekonsiliasi tahunan
+  `tax_bps`                 INT          NOT NULL DEFAULT 200, -- Batch 4: PPh 23 dipotong dari komisi (200 = 2%)
   `status`                  ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_agent_public_id` (`public_id`),
@@ -346,6 +348,7 @@ CREATE TABLE IF NOT EXISTS `commissions` (
   `number`       VARCHAR(30)  NOT NULL,
   `basis_amount` BIGINT       NOT NULL,
   `rate_bps`     INT          NOT NULL DEFAULT 0,
+  `tier_name`    VARCHAR(40)  NULL, -- Batch 4: nama tingkat saat akrual (mode tiered)
   `amount`       BIGINT       NOT NULL,
   `status`       ENUM('accrued','paid','cancelled') NOT NULL DEFAULT 'accrued',
   `accrual_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -366,24 +369,31 @@ CREATE TABLE IF NOT EXISTS `commissions` (
   CONSTRAINT `fk_commission_receipt` FOREIGN KEY (`receipt_id`) REFERENCES `receipts` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Batch 3 (ADR-010): refund dana penuh
+-- Batch 3 (ADR-010) + Batch 4 (ADR-011): refund penuh/parsial + approval multi-level
 CREATE TABLE IF NOT EXISTS `refunds` (
-  `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `public_id`    CHAR(25)     NOT NULL,
-  `tenant_id`    BIGINT UNSIGNED NOT NULL,
-  `booking_id`   BIGINT UNSIGNED NOT NULL,
-  `receipt_id`   BIGINT UNSIGNED NOT NULL,
-  `number`       VARCHAR(30)  NOT NULL,
-  `amount`       BIGINT       NOT NULL,
-  `reason`       VARCHAR(255) NOT NULL,
-  `channel`      ENUM('transfer_bca','va_mandiri','tunai','gateway') NOT NULL DEFAULT 'transfer_bca',
-  `provider_ref` VARCHAR(80)  NULL,
-  `status`       ENUM('pending','processed','cancelled') NOT NULL DEFAULT 'pending',
-  `requested_by` VARCHAR(150) NOT NULL,
-  `processed_at` DATETIME(3) NULL,
-  `journal_ref`  VARCHAR(30)  NULL,
-  `created_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  `updated_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`         CHAR(25)     NOT NULL,
+  `tenant_id`         BIGINT UNSIGNED NOT NULL,
+  `booking_id`        BIGINT UNSIGNED NOT NULL,
+  `receipt_id`        BIGINT UNSIGNED NOT NULL,
+  `number`            VARCHAR(30)  NOT NULL,
+  `kind`              ENUM('full','partial') NOT NULL DEFAULT 'full', -- Batch 4: ADR-011
+  `amount`            BIGINT       NOT NULL,
+  `installment_no`    INT          NOT NULL DEFAULT 1,   -- Batch 4: cicilan ke-
+  `installment_total` INT          NOT NULL DEFAULT 1,   -- Batch 4: total rencana cicilan
+  `reason`            VARCHAR(255) NOT NULL,
+  `channel`           ENUM('transfer_bca','va_mandiri','tunai','gateway') NOT NULL DEFAULT 'transfer_bca',
+  `provider_ref`      VARCHAR(80)  NULL,
+  `status`            ENUM('pending','approved_l1','approved_l2','processed','cancelled') NOT NULL DEFAULT 'pending',
+  `requested_by`      VARCHAR(150) NOT NULL,
+  `approved_by1`      VARCHAR(150) NULL, -- Batch 4: persetujuan L1 (DIREKTUR)
+  `approved_at1`      DATETIME(3)  NULL,
+  `approved_by2`      VARCHAR(150) NULL, -- Batch 4: persetujuan L2 (FINANCE)
+  `approved_at2`      DATETIME(3)  NULL,
+  `processed_at`      DATETIME(3)  NULL,
+  `journal_ref`       VARCHAR(30)  NULL,
+  `created_at`        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_refund_public_id` (`public_id`),
   UNIQUE KEY `uq_refund_tenant_number` (`tenant_id`, `number`),
@@ -392,6 +402,22 @@ CREATE TABLE IF NOT EXISTS `refunds` (
   CONSTRAINT `fk_refund_tenant`  FOREIGN KEY (`tenant_id`)  REFERENCES `tenants`  (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_refund_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_refund_receipt` FOREIGN KEY (`receipt_id`) REFERENCES `receipts` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Batch 4 (ADR-012): tingkatan komisi bertingkat (agent_id NULL = tingkat bawaan tenant)
+CREATE TABLE IF NOT EXISTS `commission_tiers` (
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`         BIGINT UNSIGNED NOT NULL,
+  `agent_id`          BIGINT UNSIGNED NULL,
+  `name`              VARCHAR(40)  NOT NULL,  -- Silver | Gold | Platinum
+  `min_basis_amount`  BIGINT       NOT NULL,  -- ambang kumulatif penjualan terekonsiliasi
+  `rate_bps`          INT          NOT NULL,
+  `active`            TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `fk_tier_tenant` (`tenant_id`),
+  KEY `fk_tier_agent` (`agent_id`),
+  CONSTRAINT `fk_tier_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_tier_agent`  FOREIGN KEY (`agent_id`)  REFERENCES `agents`  (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ---------------------------------------------------------------------------
@@ -560,4 +586,6 @@ SET FOREIGN_KEY_CHECKS = 1;
 --     di service layer dengan SELECT ... FOR UPDATE (lihat backlog Batch 3).
 --   * Jurnal append-only: gunakan DB user terpisah read-only untuk audit; larang
 --     UPDATE/DELETE pada journal_entries & journal_lines di produksi.
+-- Batch 4: akun baru pada chart of accounts aplikasi — 2-2300 Utang Pajak PPh 23
+--   (payout komisi memotong pajak: DR 2-2200 bruto / CR 1-1000 netto / CR 2-2300).
 -- =============================================================================

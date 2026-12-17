@@ -7,9 +7,11 @@ import { requireUser } from "@/lib/auth";
 import { logAudit, emitOutbox } from "@/lib/audit";
 import { postJournal } from "@/lib/journal";
 import { canTransition, COMMISSION_TRANSITIONS } from "@/lib/state";
+import { pajakKomisi } from "@/lib/komisi";
 
-// ===== Bayar (payout) komisi agen — ADR-009 =====
-// Jurnal: DR Utang Komisi Agen (2-2200) / CR Kas & Bank (1-1000).
+// ===== Bayar (payout) komisi agen — ADR-009 + Batch 4 (potong PPh 23) =====
+// Jurnal: DR Utang Komisi Agen (2-2200, bruto) / CR Kas & Bank (1-1000, netto)
+//         / CR Utang Pajak PPh 23 (2-2300, potongan pajak).
 // Hanya komisi berstatus accrued yang dapat dibayar.
 export async function bayarKomisi(formData: FormData) {
   const user = await requireUser("komisi");
@@ -20,18 +22,27 @@ export async function bayarKomisi(formData: FormData) {
   if (!k || k.tenantId !== user.tenantId) redirect("/app/komisi?err=tidak_ditemukan");
   if (!canTransition(COMMISSION_TRANSITIONS, k.status, "paid")) redirect("/app/komisi?err=transisi");
 
+  const pajak = pajakKomisi(k.amount, k.agent.taxBps);
+  const netto = k.amount - pajak;
+
   await db.$transaction(async (tx) => {
     const jrn = await postJournal(tx, {
       tenantId: user.tenantId,
-      memo: `Payout komisi ${k.number} — ${k.agent.displayName} (${k.booking.code})`,
+      memo: `Payout komisi ${k.number} — ${k.agent.displayName} (${k.booking.code})${pajak > 0 ? ` — PPh 23 potongan ${pajak.toLocaleString("id-ID")}` : ""}`,
       source: "COMMISSION_PAYOUT",
       refType: "Commission",
       refId: k.number,
       entryDate: new Date(),
-      lines: [
-        { accountCode: "2-2200", debit: k.amount },
-        { accountCode: "1-1000", credit: k.amount },
-      ],
+      lines: pajak > 0
+        ? [
+            { accountCode: "2-2200", debit: k.amount },
+            { accountCode: "1-1000", credit: netto },
+            { accountCode: "2-2300", credit: pajak },
+          ]
+        : [
+            { accountCode: "2-2200", debit: k.amount },
+            { accountCode: "1-1000", credit: k.amount },
+          ],
     });
     await tx.commission.update({
       where: { id: k.id },
@@ -44,20 +55,21 @@ export async function bayarKomisi(formData: FormData) {
       actionCode: "COMMISSION_PAID",
       subjectType: "Commission",
       subjectId: k.number,
-      summary: `Payout komisi ${k.number} ke ${k.agent.displayName} — Rp ${k.amount.toLocaleString("id-ID")}, jurnal ${jrn}`,
-      meta: { agent: k.agent.code, amount: k.amount, payoutRef, journal: jrn },
+      summary: `Payout komisi ${k.number} ke ${k.agent.displayName} — bruto Rp ${k.amount.toLocaleString("id-ID")}, PPh 23 Rp ${pajak.toLocaleString("id-ID")}, netto Rp ${netto.toLocaleString("id-ID")}, jurnal ${jrn}`,
+      meta: { agent: k.agent.code, bruto: k.amount, pajak, netto, payoutRef, journal: jrn },
     });
     await emitOutbox(tx, {
       tenantId: user.tenantId,
       aggregateType: "Commission",
       aggregateId: k.number,
       eventType: "CommissionPaid",
-      payload: { commission: k.number, agent: k.agent.code, amount: k.amount, journal: jrn },
+      payload: { commission: k.number, agent: k.agent.code, bruto: k.amount, pajak, netto, journal: jrn },
     });
   });
 
   revalidatePath("/app/komisi");
   revalidatePath("/app/keuangan");
+  revalidatePath("/app/pajak");
   revalidatePath("/app");
 }
 

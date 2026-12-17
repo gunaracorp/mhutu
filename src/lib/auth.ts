@@ -17,8 +17,8 @@ export type SessionUser = {
 
 // Permission per halaman/modul — deny by default
 export const ROLE_PAGES: Record<Role, string[]> = {
-  DIREKTUR: ["dashboard", "leads", "jamaah", "vault", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "kepatuhan", "notifikasi", "audit"],
-  FINANCE: ["dashboard", "booking", "keuangan", "komisi", "laporan", "vault", "kepatuhan", "notifikasi", "audit"],
+  DIREKTUR: ["dashboard", "leads", "jamaah", "vault", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit"],
+  FINANCE: ["dashboard", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "vault", "kepatuhan", "notifikasi", "audit"],
   SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi"],
   OPERASIONAL: ["dashboard", "jamaah", "vault", "paket", "keberangkatan", "booking", "notifikasi"],
   KEPATUHAN: ["dashboard", "jamaah", "vault", "kepatuhan", "notifikasi", "audit"],

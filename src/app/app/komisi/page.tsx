@@ -1,8 +1,8 @@
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { Card, CardHeader, PageHeader, Badge, Alert, KpiCard, EmptyState, Icon, LinkButton } from "@/components/ui";
-import { tanggal, rupiah } from "@/lib/format";
-import { deskripsiMode } from "@/lib/komisi";
+import { Card, CardHeader, PageHeader, Badge, Alert, KpiCard, EmptyState, Icon, LinkButton, ProgressBar } from "@/components/ui";
+import { tanggal, rupiah, persen } from "@/lib/format";
+import { deskripsiMode, pajakKomisi } from "@/lib/komisi";
 import { bayarKomisi, batalkanKomisi } from "./actions";
 
 export const metadata = { title: "Komisi Agen" };
@@ -22,6 +22,7 @@ export default async function KomisiPage({
   const user = await requireUser("komisi");
   const { err, status } = await searchParams;
   const filter = TAB.some((t) => t.v === status) && status !== "semua" ? status : null;
+  const tahun = new Date().getFullYear();
 
   const [komisiList, agents] = await Promise.all([
     db.commission.findMany({
@@ -31,7 +32,7 @@ export default async function KomisiPage({
     }),
     db.agent.findMany({
       where: { tenantId: user.tenantId },
-      include: { commissions: true },
+      include: { commissions: true, tiers: true },
       orderBy: { code: "asc" },
     }),
   ]);
@@ -40,6 +41,7 @@ export default async function KomisiPage({
   const utang = aktif.filter((k) => k.status === "accrued").reduce((s, k) => s + k.amount, 0);
   const dibayar = aktif.filter((k) => k.status === "paid").reduce((s, k) => s + k.amount, 0);
   const beban = utang + dibayar;
+  const totalPajak = aktif.reduce((s, k) => s + pajakKomisi(k.amount, k.agent.taxBps), 0);
 
   const pesanErr: Record<string, string> = {
     transisi: "Transisi status tidak sah menurut state machine.",
@@ -50,7 +52,7 @@ export default async function KomisiPage({
     <>
       <PageHeader
         title="Komisi Agen"
-        desc="Akrual otomatis saat penerimaan terekonsiliasi, payout double-entry (DR Utang Komisi / CR Kas). Reversal atau refund receipt otomatis membatalkan komisi beserta jurnalnya."
+        desc="Akrual otomatis saat penerimaan terekonsiliasi (rate, tetap, atau tingkatan bertingkat), payout memotong PPh 23, slip komisi siap cetak. Reversal atau refund penuh otomatis membatalkan komisi beserta jurnalnya."
         action={<LinkButton href="/api/export?jenis=komisi" variant="ghost">Ekspor CSV</LinkButton>}
       />
 
@@ -60,38 +62,63 @@ export default async function KomisiPage({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Utang komisi (akrual)" value={rupiah(utang)} sub={`${aktif.filter((k) => k.status === "accrued").length} komisi menunggu payout`} icon={<Icon name="komisi" className="h-5 w-5" />} accent="gold" />
-        <KpiCard label="Komisi dibayar" value={rupiah(dibayar)} sub="Payout terekonsiliasi via jurnal" icon={<Icon name="cek" className="h-5 w-5" />} accent="emerald" />
-        <KpiCard label="Beban komisi tercatat" value={rupiah(beban)} sub="Akrual + dibayar (5-5200)" icon={<Icon name="chart" className="h-5 w-5" />} accent="navy" />
-        <KpiCard label="Agen aktif" value={agents.filter((a) => a.status === "aktif").length} sub={`${agents.length} agen terdaftar`} icon={<Icon name="jamaah" className="h-5 w-5" />} accent="rose" />
+        <KpiCard label="Komisi dibayar (bruto)" value={rupiah(dibayar)} sub="Netto dikas ke agen setelah PPh 23" icon={<Icon name="cek" className="h-5 w-5" />} accent="emerald" />
+        <KpiCard label="PPh 23 dipotong" value={rupiah(totalPajak)} sub="Masuk akun utang pajak 2-2300" icon={<Icon name="pajak" className="h-5 w-5" />} accent="rose" />
+        <KpiCard label="Agen aktif" value={agents.filter((a) => a.status === "aktif").length} sub={`${agents.length} agen terdaftar`} icon={<Icon name="jamaah" className="h-5 w-5" />} accent="navy" />
       </div>
 
-      {/* Ringkasan per agen */}
+      {/* Ringkasan per agen: mode, tier, target */}
       <Card className="mt-6">
         <CardHeader
-          title="Ringkasan per agen"
-          desc="Mode komisi mengikuti konfigurasi agen: persentase dari nilai terekonsiliasi (bps) atau nominal tetap per jamaah."
+          title="Ringkasan per agen — target & tingkatan"
+          desc="Kumulatif = penjualan terekonsiliasi tahun berjalan (basis komisi aktif). Mode tiered memakai tingkat tertinggi yang tercapai; progress bar membandingkan kumulatif dengan target tahunan."
         />
         <div className="overflow-x-auto scrollbar-thin">
           <table className="table-base">
             <thead>
               <tr>
-                <th>Agen</th><th>Mode komisi</th><th className="text-right">Akrual</th><th className="text-right">Dibayar</th><th className="text-right">Total</th>
+                <th>Agen</th><th>Mode komisi</th><th className="text-right">Kumulatif {tahun}</th><th>Target & tingkatan</th><th className="text-right">Akrual</th><th className="text-right">Dibayar</th>
               </tr>
             </thead>
             <tbody>
               {agents.map((a) => {
                 const acc = a.commissions.filter((k) => k.status === "accrued").reduce((s, k) => s + k.amount, 0);
                 const paid = a.commissions.filter((k) => k.status === "paid").reduce((s, k) => s + k.amount, 0);
+                const kum = a.commissions.filter((k) => k.status !== "cancelled" && k.accrualAt.getFullYear() === tahun).reduce((s, k) => s + k.basisAmount, 0);
+                const tierList = [...a.tiers.filter((t) => t.active)].sort((x, y) => x.minBasisAmount - y.minBasisAmount);
+                const tierAktif = [...tierList].reverse().find((t) => kum >= t.minBasisAmount);
                 return (
                   <tr key={a.id}>
                     <td>
                       <p className="text-xs font-bold text-navy-900">{a.displayName}</p>
-                      <p className="font-mono text-[11px] text-slate-400">{a.code}</p>
+                      <p className="font-mono text-[11px] text-slate-400">{a.code}{a.status !== "aktif" ? " · nonaktif" : ""}</p>
                     </td>
-                    <td className="text-xs text-slate-600">{deskripsiMode(a)}{a.status !== "aktif" ? " · nonaktif" : ""}</td>
+                    <td className="text-xs text-slate-600">
+                      {deskripsiMode(a)}
+                      {a.commissionMode === "tiered" && tierAktif ? (
+                        <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800 ring-1 ring-violet-200">{tierAktif.name} · {(tierAktif.rateBps / 100).toLocaleString("id-ID")}%</span>
+                      ) : null}
+                    </td>
+                    <td className="text-right text-xs font-bold">{rupiah(kum)}</td>
+                    <td>
+                      {a.annualTargetAmount > 0 ? (
+                        <div>
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                            <span>{persen(kum, a.annualTargetAmount)}% dari {rupiah(a.annualTargetAmount)}</span>
+                          </div>
+                          <div className="mt-1 w-40"><ProgressBar value={kum} max={a.annualTargetAmount} tone={kum >= a.annualTargetAmount ? "bg-emerald-500" : "bg-navy-500"} /></div>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">tanpa target</span>
+                      )}
+                      {tierList.length > 0 ? (
+                        <p className="mt-1 text-[10px] text-slate-400">
+                          Tingkatan: {tierList.map((t) => `${t.name} ≥${(t.minBasisAmount / 1_000_000).toLocaleString("id-ID")} jt→${(t.rateBps / 100).toLocaleString("id-ID")}%`).join(" · ")}
+                        </p>
+                      ) : null}
+                    </td>
                     <td className="text-right text-xs font-bold text-amber-700">{rupiah(acc)}</td>
                     <td className="text-right text-xs font-semibold text-emerald-700">{rupiah(paid)}</td>
-                    <td className="text-right text-xs font-bold">{rupiah(acc + paid)}</td>
                   </tr>
                 );
               })}
@@ -104,7 +131,7 @@ export default async function KomisiPage({
       <Card className="mt-6">
         <CardHeader
           title="Daftar komisi"
-          desc="Akrual dibuat atomik bersama rekonsiliasi receipt — tidak ada komisi yang lahir dari pembayaran yang belum terverifikasi."
+          desc="Akrual dibuat atomik bersama rekonsiliasi receipt — tidak ada komisi yang lahir dari pembayaran yang belum terverifikasi. Slip komisi mencantumkan potongan PPh 23."
           action={
             <div className="flex flex-wrap gap-1.5">
               {TAB.map((t) => (
@@ -141,7 +168,7 @@ export default async function KomisiPage({
                   <tr key={k.id}>
                     <td>
                       <p className="font-mono text-xs font-bold text-navy-900">{k.number}</p>
-                      <p className="text-[11px] text-slate-400">akrual {tanggal(k.accrualAt)}{k.rateBps ? ` · ${(k.rateBps / 100).toLocaleString("id-ID")}%` : ""}</p>
+                      <p className="text-[11px] text-slate-400">akrual {tanggal(k.accrualAt)}{k.rateBps ? ` · ${(k.rateBps / 100).toLocaleString("id-ID")}%` : ""}{k.tierName ? ` · ${k.tierName}` : ""}</p>
                     </td>
                     <td>
                       <p className="text-xs font-bold text-navy-900">{k.agent.displayName}</p>
@@ -175,9 +202,12 @@ export default async function KomisiPage({
                             <input name="alasan" placeholder="alasan batal…" className="input !w-28 !py-1 !text-xs" aria-label={`Alasan batal ${k.number}`} />
                             <button type="submit" className="btn-danger btn-sm">Batal</button>
                           </form>
+                          <a href={`/app/komisi/${k.id}/slip`} className="text-[11px] font-semibold text-navy-600 underline decoration-dotted">Slip komisi</a>
                         </div>
+                      ) : k.status === "paid" ? (
+                        <a href={`/app/komisi/${k.id}/slip`} className="text-[11px] font-semibold text-navy-600 underline decoration-dotted">Slip komisi</a>
                       ) : (
-                        <span className="text-[11px] text-slate-400">{k.status === "paid" ? "Selesai" : "Dibatalkan"}</span>
+                        <span className="text-[11px] text-slate-400">Dibatalkan</span>
                       )}
                     </td>
                   </tr>
@@ -189,9 +219,9 @@ export default async function KomisiPage({
       </Card>
 
       <p className="mt-5 text-xs leading-relaxed text-slate-500">
-        Kontrol aktif: komisi hanya akrual dari penerimaan yang sudah terekonsiliasi (basis = alokasi aktif),
-        payout selalu double-entry sehingga neraca saldo tetap berimbang, dan pembatalan komisi memposting entry
-        pembalik — jurnal asli tidak pernah diubah (append-only, ADR-007/ADR-009).
+        Kontrol aktif: komisi hanya akrual dari penerimaan yang sudah terekonsiliasi (basis = alokasi aktif), payout selalu
+        double-entry dengan potongan PPh 23 ke akun 2-2300 sehingga neraca saldo tetap berimbang, dan pembatalan komisi
+        memposting entry pembalik — jurnal asli tidak pernah diubah (append-only, ADR-007/009/012).
       </p>
     </>
   );

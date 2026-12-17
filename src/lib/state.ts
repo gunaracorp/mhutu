@@ -31,7 +31,8 @@ export const RECEIPT_TRANSITIONS: Record<string, string[]> = {
   reversed: [],
 };
 
-// Batch 3 — status komisi & refund (machine state dijaga di actions)
+// Batch 3 — status komisi & refund; Batch 4 — refund approval multi-level (ADR-011):
+// DIREKTUR menyetujui L1, FINANCE menyetujui L2, FINANCE memproses dana keluar.
 export const COMMISSION_TRANSITIONS: Record<string, string[]> = {
   accrued: ["paid", "cancelled"],
   paid: [],
@@ -39,7 +40,9 @@ export const COMMISSION_TRANSITIONS: Record<string, string[]> = {
 };
 
 export const REFUND_TRANSITIONS: Record<string, string[]> = {
-  pending: ["processed", "cancelled"],
+  pending: ["approved_l1", "cancelled"],
+  approved_l1: ["approved_l2", "cancelled"],
+  approved_l2: ["processed"],
   processed: [],
   cancelled: [],
 };
@@ -76,6 +79,12 @@ export const LABEL: Record<string, string> = {
   posted: "Terposting", OPENING: "Saldo Awal", AUTO_INVOICE: "Otomatis (Invoice)", AUTO_RECEIPT: "Otomatis (Penerimaan)", AUTO_COMMISSION: "Otomatis (Akrual Komisi)", COMMISSION_PAYOUT: "Payout Komisi", REFUND: "Refund Dana", REVERSAL: "Pembalik", MANUAL: "Manual",
   // komisi (Batch 3)
   accrued: "Akrual — Belum Dibayar",
+  // refund (Batch 3 + Batch 4 ADR-011)
+  approved_l1: "Disetujui Direktur (L1)",
+  approved_l2: "Disetujui Finance (L2)",
+  full: "Refund Penuh",
+  partial: "Refund Parsial",
+  tiered: "Tingkatan Bertingkat",
   // refund (Batch 3)
   processed: "Diproses",
   // outbox
@@ -134,6 +143,8 @@ const TONE: Record<string, string> = {
   REVERSAL: "bg-rose-100 text-rose-700 ring-rose-200",
   MANUAL: "bg-slate-100 text-slate-700 ring-slate-200",
   accrued: "bg-amber-100 text-amber-800 ring-amber-200",
+  approved_l1: "bg-sky-100 text-sky-800 ring-sky-200",
+  approved_l2: "bg-indigo-100 text-indigo-800 ring-indigo-200",
   processed: "bg-emerald-100 text-emerald-800 ring-emerald-200",
   processing: "bg-sky-100 text-sky-800 ring-sky-200",
   delivered: "bg-emerald-100 text-emerald-800 ring-emerald-200",

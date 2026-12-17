@@ -16,6 +16,7 @@ export const AKUN: { kode: string; nama: string }[] = [
   { kode: "1-1300", nama: "Piutang Jamaah" },
   { kode: "2-2100", nama: "Utang Pemasok" },
   { kode: "2-2200", nama: "Utang Komisi Agen" },
+  { kode: "2-2300", nama: "Utang Pajak PPh 23" },
   { kode: "3-3100", nama: "Ekuitas Pemilik" },
   { kode: "4-4100", nama: "Pendapatan Paket" },
   { kode: "5-5100", nama: "Beban Operasional" },

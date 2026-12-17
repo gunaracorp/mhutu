@@ -6,7 +6,8 @@ import type { Prisma } from "@prisma/client";
 import { postJournal, type Db } from "./journal";
 import { logAudit, emitOutbox } from "./audit";
 
-// Mode komisi (selaras kolom Agent): rate_bps = persentase basis (bps), fixed = nominal tetap per jamaah "ikut".
+// Mode komisi (selaras kolom Agent): rate_bps = persentase basis (bps), fixed = nominal tetap per jamaah "ikut",
+// tiered = tingkatan bertingkat berdasar kumulatif penjualan terekonsiliasi tahun berjalan (Batch 4, ADR-012).
 export function hitungKomisi(
   agent: { commissionMode: string; commissionRateBps: number; commissionFixedAmount: number },
   basisAmount: number,
@@ -18,13 +19,44 @@ export function hitungKomisi(
   if (agent.commissionMode === "fixed") {
     return agent.commissionFixedAmount * Math.max(jumlahPax, 0);
   }
-  return 0;
+  return 0; // tiered dihitung lewat hitungKomisiTiered (butuh db)
 }
 
 export function deskripsiMode(agent: { commissionMode: string; commissionRateBps: number; commissionFixedAmount: number }): string {
   if (agent.commissionMode === "rate_bps") return `${(agent.commissionRateBps / 100).toLocaleString("id-ID")}% dari nilai terekonsiliasi`;
   if (agent.commissionMode === "fixed") return `Nominal tetap per jamaah`;
+  if (agent.commissionMode === "tiered") return `Tingkatan bertingkat (kumulatif penjualan)`;
   return agent.commissionMode;
+}
+
+// PPh 23 atas komisi jasa — dipotong saat payout (bps; default 200 = 2%).
+export function pajakKomisi(amount: number, taxBps: number): number {
+  return Math.round(Math.round(amount * Math.max(taxBps, 0)) / 10_000);
+}
+
+export type HasilTier = { rateBps: number; tierName: string | null; kumulatif: number };
+
+// Batch 4 (ADR-012): pilih tingkat TERTINGGI yang tercapai oleh kumulatif penjualan
+// terekonsiliasi tahun berjalan (basis komisi aktif + basis berjalan).
+export async function hitungKomisiTiered(
+  db: Db,
+  tenantId: number,
+  agentId: number,
+  basisBerjalan: number
+): Promise<HasilTier> {
+  const tahun = new Date().getFullYear();
+  const sebelumnya = await db.commission.findMany({
+    where: { tenantId, agentId, status: { in: ["accrued", "paid"] }, accrualAt: { gte: new Date(`${tahun}-01-01T00:00:00`) } },
+    select: { basisAmount: true },
+  });
+  const kumulatif = sebelumnya.reduce((s, k) => s + k.basisAmount, 0) + basisBerjalan;
+  const tiers = await db.commissionTier.findMany({
+    where: { tenantId, active: true, OR: [{ agentId }, { agentId: null }] },
+    orderBy: { minBasisAmount: "desc" },
+  });
+  const terpilih = tiers.find((t) => kumulatif >= t.minBasisAmount);
+  if (!terpilih) return { rateBps: 0, tierName: null, kumulatif };
+  return { rateBps: terpilih.rateBps, tierName: terpilih.name, kumulatif };
 }
 
 type AkrualCtx = {
@@ -55,7 +87,19 @@ export async function akrualKomisiReceipt(ctx: AkrualCtx): Promise<string | null
   if (sudah) return null;
 
   const pax = booking.pilgrims.filter((p) => p.status === "ikut").length;
-  const amount = hitungKomisi(agent, ctx.alokasi, pax);
+
+  // Batch 4: mode tiered memilih tingkat dari kumulatif penjualan terekonsiliasi tahun berjalan.
+  let amount = 0;
+  let rateBps = agent.commissionMode === "rate_bps" ? agent.commissionRateBps : 0;
+  let tierName: string | null = null;
+  if (agent.commissionMode === "tiered") {
+    const hasil = await hitungKomisiTiered(db, ctx.tenantId, agent.id, ctx.alokasi);
+    rateBps = hasil.rateBps;
+    tierName = hasil.tierName;
+    amount = Math.round(Math.round(ctx.alokasi * hasil.rateBps) / 10_000);
+  } else {
+    amount = hitungKomisi(agent, ctx.alokasi, pax);
+  }
   if (amount <= 0) return null;
 
   const tahun = new Date().getFullYear();
@@ -78,7 +122,8 @@ export async function akrualKomisiReceipt(ctx: AkrualCtx): Promise<string | null
       receiptId: ctx.receipt.id,
       number,
       basisAmount: ctx.alokasi,
-      rateBps: agent.commissionMode === "rate_bps" ? agent.commissionRateBps : 0,
+      rateBps: agent.commissionMode === "rate_bps" || agent.commissionMode === "tiered" ? rateBps : 0,
+      tierName,
       amount,
       status: "accrued",
       accrualAt: new Date(),

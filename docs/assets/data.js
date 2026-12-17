@@ -12,9 +12,17 @@ window.MHUTU_DATA = {
   ],
 
   agents: [
-    { id: 1, code: "AG-001", name: "Agen Cahaya Madinah", phone: "+62 812-3300-1101", mode: "rate_bps", rateBps: 250, fixed: 0, status: "aktif" },
-    { id: 2, code: "AG-002", name: "Mitra Safwa Travel", phone: "+62 813-4400-2202", mode: "fixed", rateBps: 0, fixed: 500000, status: "aktif" },
-    { id: 3, code: "AG-003", name: "Agen Batu Hijau", phone: "+62 811-5500-3303", mode: "rate_bps", rateBps: 150, fixed: 0, status: "aktif" },
+    { id: 1, code: "AG-001", name: "Agen Cahaya Madinah", phone: "+62 812-3300-1101", mode: "rate_bps", rateBps: 250, fixed: 0, target: 500000000, taxBps: 200, status: "aktif" },
+    { id: 2, code: "AG-002", name: "Mitra Safwa Travel", phone: "+62 813-4400-2202", mode: "fixed", rateBps: 0, fixed: 500000, target: 200000000, taxBps: 200, status: "aktif" },
+    { id: 3, code: "AG-003", name: "Agen Batu Hijau", phone: "+62 811-5500-3303", mode: "rate_bps", rateBps: 150, fixed: 0, target: 150000000, taxBps: 0, status: "aktif" },
+    { id: 4, code: "AG-004", name: "Agen Nur Filrah", phone: "+62 812-6600-4404", mode: "tiered", rateBps: 0, fixed: 0, target: 300000000, taxBps: 200, status: "aktif" },
+  ],
+
+  // Batch 4 (ADR-012): tingkatan komisi bertingkat — tier tertinggi yang tercapai oleh kumulatif terekonsiliasi
+  tiers: [
+    { name: "Silver", min: 0, rateBps: 150 },
+    { name: "Gold", min: 100000000, rateBps: 250 },
+    { name: "Platinum", min: 300000000, rateBps: 350 },
   ],
 
   packages: [
@@ -40,7 +48,7 @@ window.MHUTU_DATA = {
         { code: "hotel", label: "Kwitansi hotel", status: "ready", hard: true },
         { code: "bus", label: "Armada bus Makkah-Madinah", status: "ready", hard: false },
       ] },
-    { id: 3, code: "UMR-0202", packageId: 1, date: "2027-03-15", capacity: 40, reserved: 9, status: "open", cutoff: "2027-02-15",
+    { id: 3, code: "UMR-0202", packageId: 1, date: "2027-03-15", capacity: 40, reserved: 13, status: "open", cutoff: "2027-02-15",
       readiness: [
         { code: "paspor", label: "Kelengkapan paspor", status: "unknown", hard: false },
         { code: "visa", label: "Visa & Nusuk (simulasi)", status: "unknown", hard: false },
@@ -86,6 +94,8 @@ window.MHUTU_DATA = {
     { id: 7, code: "BKG-2026-007", departureId: 3, agentId: 3, status: "pending_payment", net: 55500000, pilgrims: [11, 12] },
     { id: 8, code: "BKG-2026-008", departureId: 5, agentId: null, status: "completed", net: 57000000, pilgrims: [1, 2] },
     { id: 9, code: "BKG-2026-009", departureId: 5, agentId: null, status: "completed", net: 28500000, pilgrims: [4] },
+    { id: 10, code: "BKG-2026-010", departureId: 3, agentId: 4, status: "confirmed", net: 114000000, pilgrims: [3, 4, 7, 8] },
+    { id: 11, code: "BKG-2026-011", departureId: 2, agentId: 4, status: "pending_payment", net: 73800000, pilgrims: [5, 6] },
   ],
 
   invoices: [
@@ -97,6 +107,8 @@ window.MHUTU_DATA = {
     { id: 6, number: "INV-2026-0006", bookingId: 6, status: "draft", total: 57000000, due: null, issued: null },
     { id: 7, number: "INV-2026-0007", bookingId: 7, status: "issued", total: 55500000, due: "2027-01-10", issued: "2026-12-10" },
     { id: 8, number: "INV-2026-0008", bookingId: 8, status: "paid", total: 57000000, due: "2026-11-14", issued: "2026-10-15" },
+    { id: 9, number: "INV-2026-0009", bookingId: 10, status: "paid", total: 114000000, due: "2026-12-14", issued: "2026-12-12" },
+    { id: 10, number: "INV-2026-0010", bookingId: 11, status: "partially_paid", total: 73800000, due: "2027-01-15", issued: "2026-12-15" },
   ],
 
   receipts: [
@@ -107,14 +119,18 @@ window.MHUTU_DATA = {
     { id: 5, number: "RCP-2026-0007", bookingId: 4, invoiceId: 4, channel: "gateway", ref: "GW/XND/78841", amount: 10000000, status: "exception", received: "2026-12-16", note: "Nomor referensi tidak ditemukan pada mutasi bank — perlu cek manual finance.", allocations: [{ invoiceId: 4, amount: 10000000 }] },
     { id: 6, number: "RCP-2026-0005", bookingId: 8, invoiceId: 8, channel: "transfer_bca", ref: "BCA/FT/20261018/0442", amount: 57000000, status: "reconciled", received: "2026-10-18", allocations: [{ invoiceId: 8, amount: 57000000 }] },
     { id: 7, number: "RCP-2026-0006", bookingId: 9, invoiceId: null, channel: "tunai", ref: null, amount: 28500000, status: "reconciled", received: "2026-10-19", note: "Diterima kantor cabang, bukti kwitansi No. 452.", allocations: [] },
+    { id: 8, number: "RCP-2026-0009", bookingId: 10, invoiceId: 9, channel: "va_mandiri", ref: "MDR/VA/95621002", amount: 114000000, status: "reconciled", received: "2026-12-15", allocations: [{ invoiceId: 9, amount: 114000000 }] },
+    { id: 9, number: "RCP-2026-0008", bookingId: 11, invoiceId: 10, channel: "transfer_bca", ref: "BCA/FT/20261217/0712", amount: 40000000, status: "pending_reconciliation", received: "2026-12-17", allocations: [{ invoiceId: 10, amount: 40000000 }] },
   ],
 
   commissions: [
-    { id: 1, number: "KMS-2026-0001", agentId: 1, bookingId: 4, receiptId: 4, basis: 80000000, rateBps: 250, amount: 2000000, status: "accrued", accrualAt: "2026-12-09", paidAt: null, payoutRef: null, journalRef: "JRN-2026-0015" },
+    { id: 1, number: "KMS-2026-0001", agentId: 1, bookingId: 4, receiptId: 4, basis: 80000000, rateBps: 250, tierName: null, amount: 2000000, status: "accrued", accrualAt: "2026-12-09", paidAt: null, payoutRef: null, journalRef: "JRN-2026-0015" },
+    { id: 2, number: "KMS-2026-0002", agentId: 4, bookingId: 10, receiptId: 8, basis: 114000000, rateBps: 250, tierName: "Gold", amount: 2850000, status: "accrued", accrualAt: "2026-12-15", paidAt: null, payoutRef: null, journalRef: "JRN-2026-0018" },
   ],
 
   refunds: [
-    { id: 1, number: "RFD-2026-0001", bookingId: 9, receiptId: 7, amount: 28500000, reason: "Pembatalan paket oleh jamaah sebelum manasik akhir — dana dikembalikan penuh via transfer BCA (demo).", channel: "transfer_bca", status: "pending", requestedBy: "Rina Marlina", createdAt: "2026-12-17", journalRef: null },
+    { id: 1, number: "RFD-2026-0001", kind: "full", cicilanNo: 1, cicilanTotal: 1, bookingId: 9, receiptId: 7, amount: 28500000, reason: "Pembatalan paket oleh jamaah sebelum manasik akhir — dana dikembalikan penuh via transfer BCA (demo).", channel: "transfer_bca", status: "pending", requestedBy: "Rina Marlina", approvedBy1: null, approvedBy2: null, createdAt: "2026-12-17", journalRef: null },
+    { id: 2, number: "RFD-2026-0002", kind: "partial", cicilanNo: 1, cicilanTotal: 2, bookingId: 4, receiptId: 4, amount: 20000000, reason: "Satu jamaah batal — refund cicilan pertama; sisanya cicilan kedua bulan depan.", channel: "transfer_bca", status: "approved_l1", requestedBy: "Rina Marlina", approvedBy1: "Hj. Suryadi Wibowo", approvedBy2: null, createdAt: "2026-12-17", journalRef: null },
   ],
 
   // Jurnal double-entry (neraca saldo dihitung live dari baris-baris ini)
@@ -143,16 +159,23 @@ window.MHUTU_DATA = {
       { a: "5-5100", n: "Beban Operasional", d: 12500000, k: 0 }, { a: "1-1000", n: "Kas & Bank", d: 0, k: 12500000 } ] },
     { no: "JRN-2026-0015", date: "2026-12-09", memo: "Akrual komisi agen KMS-2026-0001 — Agen Cahaya Madinah (BKG-2026-004)", source: "AUTO_COMMISSION", lines: [
       { a: "5-5200", n: "Beban Komisi Agen", d: 2000000, k: 0 }, { a: "2-2200", n: "Utang Komisi Agen", d: 0, k: 2000000 } ] },
+    { no: "JRN-2026-0016", date: "2026-12-12", memo: "Penerbitan invoice INV-2026-0009 — BKG-2026-010", source: "AUTO_INVOICE", lines: [
+      { a: "1-1300", n: "Piutang Jamaah", d: 114000000, k: 0 }, { a: "4-4100", n: "Pendapatan Paket", d: 0, k: 114000000 } ] },
+    { no: "JRN-2026-0017", date: "2026-12-15", memo: "Penerimaan terekonsiliasi RCP-2026-0009 — INV-2026-0009", source: "AUTO_RECEIPT", lines: [
+      { a: "1-1000", n: "Kas & Bank", d: 114000000, k: 0 }, { a: "1-1300", n: "Piutang Jamaah", d: 0, k: 114000000 } ] },
+    { no: "JRN-2026-0018", date: "2026-12-15", memo: "Akrual komisi tingkatan KMS-2026-0002 — Agen Nur Filrah Gold 2,5% (BKG-2026-010)", source: "AUTO_COMMISSION", lines: [
+      { a: "5-5200", n: "Beban Komisi Agen", d: 2850000, k: 0 }, { a: "2-2200", n: "Utang Komisi Agen", d: 0, k: 2850000 } ] },
   ],
 
   notifications: [
     { id: 1, role: "FINANCE", title: "Eksepsi rekonsiliasi RCP-2026-0007", body: "Penerimaan gateway Rp10.000.000 tidak cocok dengan mutasi bank — perlu pemeriksaan manual.", severity: "danger", date: "2026-12-16 10:56", read: false },
-    { id: 2, role: "FINANCE", title: "Permintaan refund RFD-2026-0001", body: "Refund Rp28.500.000 atas RCP-2026-0006 (pembatalan paket) menunggu diproses di halaman Keuangan.", severity: "warning", date: "2026-12-17 14:21", read: false },
-    { id: 3, role: "FINANCE", title: "Invoice INV-2026-0005 jatuh tempo", body: "Invoice Rp52.000.000 (BKG-2026-005) melewati jatuh tempo 15 Des 2026 dan belum lunas.", severity: "warning", date: "2026-12-16 08:00", read: false },
-    { id: 4, role: "KEPATUHAN", title: "Izin PIHK jatuh tempo 28 hari", body: "K-118/DEMO/2023 berakhir 15 Jan 2027 — segera ajukan perpanjangan.", severity: "warning", date: "2026-12-16 11:22", read: false },
-    { id: 5, role: "OPERASIONAL", title: "Readiness UMR-0101: perlengkapan 30/37", body: "7 set koper & seragam belum tersedia — jadwal distribusi ulang perlu ditetapkan.", severity: "warning", date: "2026-12-17 15:36", read: false },
-    { id: 6, role: null, title: "Manasik akbar 28 Desember 2026", body: "Seluruh tim dibekali materi manasik terbaru di Pusat Manasik (simulasi).", severity: "info", date: "2026-12-17 09:00", read: false },
-    { id: 7, role: "DIREKTUR", title: "Ringkasan mingguan (demo)", body: "Penerimaan terekonsiliasi Rp272,5 jt · 9 booking · 1 eksepsi rekonsiliasi terbuka.", severity: "info", date: "2026-12-18 07:30", read: true },
+    { id: 2, role: "DIREKTUR", title: "Permintaan persetujuan refund RFD-2026-0001", body: "Refund penuh Rp28.500.000 atas RCP-2026-0006 (pembatalan paket) menunggu persetujuan Direktur (L1).", severity: "warning", date: "2026-12-17 14:21", read: false },
+    { id: 3, role: "FINANCE", title: "Refund RFD-2026-0002 disetujui Direktur (L1)", body: "Refund parsial Rp20.000.000 (cicilan 1/2) atas RCP-2026-0004 disetujui L1 — lanjutkan persetujuan L2 lalu proses dana.", severity: "info", date: "2026-12-18 09:11", read: false },
+    { id: 4, role: "FINANCE", title: "Invoice INV-2026-0005 jatuh tempo", body: "Invoice Rp52.000.000 (BKG-2026-005) melewati jatuh tempo 15 Des 2026 dan belum lunas.", severity: "warning", date: "2026-12-16 08:00", read: false },
+    { id: 5, role: "KEPATUHAN", title: "Izin PIHK jatuh tempo 28 hari", body: "K-118/DEMO/2023 berakhir 15 Jan 2027 — segera ajukan perpanjangan.", severity: "warning", date: "2026-12-16 11:22", read: false },
+    { id: 6, role: "OPERASIONAL", title: "Readiness UMR-0101: perlengkapan 30/37", body: "7 set koper & seragam belum tersedia — jadwal distribusi ulang perlu ditetapkan.", severity: "warning", date: "2026-12-17 15:36", read: false },
+    { id: 7, role: null, title: "Manasik akbar 28 Desember 2026", body: "Seluruh tim dibekali materi manasik terbaru di Pusat Manasik (simulasi).", severity: "info", date: "2026-12-17 09:00", read: false },
+    { id: 8, role: "DIREKTUR", title: "Ringkasan mingguan (demo)", body: "Penerimaan terekonsiliasi Rp436,5 jt · 11 booking · 1 eksepsi rekonsiliasi terbuka.", severity: "info", date: "2026-12-18 07:30", read: true },
   ],
 
   audit: [
@@ -162,10 +185,12 @@ window.MHUTU_DATA = {
     { id: 4, actor: "Rina Marlina", role: "FINANCE", action: "INVOICE_ISSUED", subj: "Invoice", ref: "INV-2026-0001", sum: "Invoice diterbitkan Rp57.000.000", date: "2026-11-28 08:20" },
     { id: 5, actor: "Rina Marlina", role: "FINANCE", action: "PAYMENT_RECONCILED", subj: "Receipt", ref: "RCP-2026-0001", sum: "Rekonsiliasi cocok dengan mutasi bank", date: "2026-11-29 15:10" },
     { id: 6, actor: "Rina Marlina", role: "FINANCE", action: "COMMISSION_ACCRUED", subj: "Commission", ref: "KMS-2026-0001", sum: "Akrual komisi untuk Agen Cahaya Madinah — basis Rp80.000.000, komisi Rp2.000.000", date: "2026-12-09 16:05" },
-    { id: 7, actor: "Rina Marlina", role: "FINANCE", action: "REFUND_REQUESTED", subj: "Refund", ref: "RFD-2026-0001", sum: "Refund diajukan atas receipt RCP-2026-0006 — Rp28.500.000 (pembatalan paket)", date: "2026-12-17 14:21" },
-    { id: 8, actor: "Dra. Halimah Zahra", role: "KEPATUHAN", action: "LICENSE_REVIEWED", subj: "License", ref: "K-118/DEMO/2023", sum: "Izin PIHK mendekati jatuh tempo (28 hari)", date: "2026-12-16 11:20" },
-    { id: 9, actor: "Ahmad Fauzi", role: "OPERASIONAL", action: "READINESS_UPDATED", subj: "Departure", ref: "UMR-0101", sum: "Readiness diperbarui — perlengkapan 30/37", date: "2026-12-17 15:35" },
-    { id: 10, actor: "Hj. Suryadi Wibowo", role: "DIREKTUR", action: "DEMO_LOGIN", subj: "Session", ref: "-", sum: "Login demo mode (data sintetis)", date: "2026-12-18 08:00" },
+    { id: 7, actor: "Rina Marlina", role: "FINANCE", action: "REFUND_REQUESTED", subj: "Refund", ref: "RFD-2026-0001", sum: "Refund penuh diajukan atas receipt RCP-2026-0006 — Rp28.500.000 (pembatalan paket)", date: "2026-12-17 14:21" },
+    { id: 8, actor: "Hj. Suryadi Wibowo", role: "DIREKTUR", action: "REFUND_APPROVED_L1", subj: "Refund", ref: "RFD-2026-0002", sum: "Refund parsial RFD-2026-0002 disetujui Level 1 (Direktur) — Rp20.000.000 cicilan 1/2", date: "2026-12-18 09:10" },
+    { id: 9, actor: "Rina Marlina", role: "FINANCE", action: "COMMISSION_ACCRUED", subj: "Commission", ref: "KMS-2026-0002", sum: "Akrual komisi tingkatan Gold 2,5% untuk Agen Nur Filrah — basis Rp114.000.000", date: "2026-12-15 11:30" },
+    { id: 10, actor: "Dra. Halimah Zahra", role: "KEPATUHAN", action: "LICENSE_REVIEWED", subj: "License", ref: "K-118/DEMO/2023", sum: "Izin PIHK mendekati jatuh tempo (28 hari)", date: "2026-12-16 11:20" },
+    { id: 11, actor: "Ahmad Fauzi", role: "OPERASIONAL", action: "READINESS_UPDATED", subj: "Departure", ref: "UMR-0101", sum: "Readiness diperbarui — perlengkapan 30/37", date: "2026-12-17 15:35" },
+    { id: 12, actor: "Hj. Suryadi Wibowo", role: "DIREKTUR", action: "DEMO_LOGIN", subj: "Session", ref: "-", sum: "Login demo mode (data sintetis)", date: "2026-12-18 08:00" },
   ],
 
   outbox: [
@@ -174,7 +199,9 @@ window.MHUTU_DATA = {
     { id: 3, agg: "Receipt", ref: "RCP-2026-0003", type: "PaymentRecorded", status: "pending", date: "2026-12-14 09:00" },
     { id: 4, agg: "Commission", ref: "KMS-2026-0001", type: "CommissionAccrued", status: "delivered", date: "2026-12-09 16:06" },
     { id: 5, agg: "Refund", ref: "RFD-2026-0001", type: "RefundRequested", status: "pending", date: "2026-12-17 14:21" },
-    { id: 6, agg: "License", ref: "K-118/DEMO/2023", type: "LicenseExpiryWarning", status: "delivered", date: "2026-12-16 11:22" },
+    { id: 6, agg: "Refund", ref: "RFD-2026-0002", type: "RefundApprovedL1", status: "delivered", date: "2026-12-18 09:11" },
+    { id: 7, agg: "Commission", ref: "KMS-2026-0002", type: "CommissionAccrued", status: "delivered", date: "2026-12-15 11:31" },
+    { id: 8, agg: "License", ref: "K-118/DEMO/2023", type: "LicenseExpiryWarning", status: "delivered", date: "2026-12-16 11:22" },
   ],
 
   licenses: [

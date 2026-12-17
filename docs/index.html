@@ -62,7 +62,7 @@
   </header>
 
   <section class="section" id="fitur">
-    <p class="sec-eyebrow">Modul — Batch 1 + 2 + 3</p>
+    <p class="sec-eyebrow">Modul — Batch 1 + 2 + 3 + 4</p>
     <h2 class="sec-title">Semua yang dibutuhkan tim operasional, finance, dan kepatuhan</h2>
     <p class="sec-desc">Prototype penuh berjalan di repo; demo interaktif statis meniru alurnya dengan data sintetis. Jalur produksi: Laravel + MySQL di shared hosting (ADR-001).</p>
     <div class="feat-grid">
@@ -74,7 +74,11 @@
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="4" width="17" height="16" rx="2"/><circle cx="11" cy="12" r="3.2"/><path d="M11 8.8V6.5M11 17.5v-2.3M14.2 12h2.6"/><path d="M17.5 20v2M6.5 20v2"/></svg></div><h3>Brankas Dokumen</h3><p>Penyimpanan privat di luar folder publik: validasi magic bytes + sha256, signed URL HMAC 5 menit, scan stub memblokir EICAR.</p><span class="tag">BATCH 2</span></div>
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Kepatuhan &amp; Izin</h3><p>Registry PPIU/PIHK/PSTE dengan deteksi jatuh tempo (peringatan H-28) dan tugas kepatuhan per peran.</p><span class="tag">BATCH 1</span></div>
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg></div><h3>Audit Trail + Outbox</h3><p>Setiap mutasi domain tercatat atomik (append-only) bersama event outbox untuk adapter email/WA di masa depan.</p><span class="tag">BATCH 1+2</span></div>
-      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 20v-9M11 20V4.5M17.5 20v-6"/><path d="M2.5 20.5h19"/></svg></div><h3>Laporan &amp; Ekspor CSV</h3><p>Neraca saldo, buku jurnal, dan laporan komisi — ekspor CSV dengan BOM + pemisah ; agar Excel Indonesia langsung benar.</p><span class="tag">BATCH 2+3</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 17l5-5 3.5 3 6-7"/><path d="M14 8h4v4"/><path d="M3 21h18"/></svg></div><h3>Komisi Bertingkat &amp; Slip + PPh 23 <b style="color:var(--gold-600)">Baru</b></h3><p>Mode komisi tiered berbasis kumulatif penjualan (Silver/Gold/Platinum), target tahunan dengan progress bar, slip komisi siap cetak, payout memotong PPh 23 ke akun 2-2300, laporan bukti potong + ekspor CSV.</p><span class="tag">BATCH 4 — ADR-012</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/><circle cx="12" cy="15" r="1.6"/></svg></div><h3>Portal Jamaah <b style="color:var(--gold-600)">Baru</b></h3><p>Jamaah masuk dengan kode booking + 4 digit HP: status pembayaran live, checklist dokumen, info keberangkatan H-, dan tahapan program — tanpa membuka data internal.</p><span class="tag">BATCH 4 — P18</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6"/></svg></div><h3>Refund Parsial Multi-Approval <b style="color:var(--gold-600)">Baru</b></h3><p>Pipeline persetujuan Direktur (L1) → Finance (L2) → proses. Refund parsial dicicil tanpa membatalkan komisi; refund penuh tetap membalik jurnal kas + komisi (ADR-010).</p><span class="tag">BATCH 4 — ADR-011</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 20v-9M11 20V4.5M17.5 20v-6"/><path d="M2.5 20.5h19"/></svg></div><h3>Analitik Deskriptif <b style="color:var(--gold-600)">Baru</b></h3><p>Tren penerimaan 6 bulan, funnel CRM, okupansi keberangkatan, rasio beban komisi, dan top agen vs target — agregat dari data domain yang sama dengan jurnal (P20 foundation).</p><span class="tag">BATCH 4 — P20</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 20v-9M11 20V4.5M17.5 20v-6"/><path d="M2.5 20.5h19"/></svg></div><h3>Laporan &amp; Ekspor CSV</h3><p>Neraca saldo, buku jurnal, laporan komisi &amp; bukti potong pajak — ekspor CSV dengan BOM + pemisah ; agar Excel Indonesia langsung benar.</p><span class="tag">BATCH 2+3+4</span></div>
     </div>
   </section>
 
@@ -85,8 +89,8 @@
       <p class="sec-desc">Prinsip tetap sama di kedua jalur: multi-tenant, state machine di server, jurnal append-only, dan RBAC deny-by-default.</p>
       <div class="steps">
         <div class="step"><b class="num">1</b><h3>Prototype (repo ini)</h3><p>Next.js 16 + TypeScript + Prisma + SQLite — bukti alur kerja &amp; spesifikasi hidup yang dapat dijalankan kapan pun.</p></div>
-        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 27 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang.</p></div>
-        <div class="step"><b class="num">3</b><h3>Porting Laravel 13</h3><p>Blade + migrations mengikuti skema baseline; runtime PHP 8.3–8.5 di shared hosting (Batch 3 — berjalan).</p></div>
+        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 28 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang.</p></div>
+        <div class="step"><b class="num">3</b><h3>Porting Laravel 13</h3><p>Blade + migrations mengikuti skema baseline; runtime PHP 8.3–8.5 di shared hosting (menunggu akses hosting pengguna).</p></div>
       </div>
       <div class="road" id="roadmap">
         <div class="road-item">
@@ -102,8 +106,12 @@
           <div><h3>Engine Komisi Agen + Refund Dana Penuh + Baseline MySQL</h3><p>Akrual &amp; payout komisi double-entry (ADR-009), alur refund penuh atomik (ADR-010), skema MySQL 8.4 siap porting shared hosting.</p><span class="state done">SELESAI</span></div>
         </div>
         <div class="road-item">
-          <div class="road-phase">Phase 4<small>Batch 4 — Super Sempurna</small></div>
-          <div><h3>Portal Jamaah, PWA Offline, Analitik &amp; AI</h3><p>Portal jamaah &amp; keluarga, PWA offline penuh, analitik berbasis data pilot, integrasi partner resmi (status PLANNED), SaaS multi-tenant.</p><span class="state next">TERJADWAL</span></div>
+          <div class="road-phase">Phase 4<small>Batch 4 — God Mode Tier Max II</small></div>
+          <div><h3>Komisi Bertingkat + Pajak, Refund Multi-Approval, Portal Jamaah, Analitik</h3><p>Komisi tiered + target + slip + PPh 23 (ADR-012), refund parsial multi-cicilan dengan approval L1→L2 (ADR-011), portal jamaah (P18), analitik deskriptif (P20) — SELESAI (demo).</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 5<small>Batch 5 — Super Sempurna</small></div>
+          <div><h3>Porting Laravel/MySQL, PWA Offline, Integrasi &amp; SaaS</h3><p>Porting Laravel 13 + migrations MySQL, PWA offline penuh, adapter email/WA nyata, integrasi partner resmi (status PLANNED), SaaS multi-tenant, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
         </div>
       </div>
     </div>

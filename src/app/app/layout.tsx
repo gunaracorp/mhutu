@@ -15,6 +15,8 @@ const SEMUA_NAV: (NavItem & { page: string })[] = [
   { key: "keuangan", page: "keuangan", href: "/app/keuangan", label: "Keuangan", icon: "uang" },
   { key: "komisi", page: "komisi", href: "/app/komisi", label: "Komisi Agen", icon: "komisi" },
   { key: "laporan", page: "laporan", href: "/app/laporan", label: "Laporan", icon: "chart" },
+  { key: "pajak", page: "pajak", href: "/app/pajak", label: "Pajak (PPh 23)", icon: "pajak" },
+  { key: "analitik", page: "analitik", href: "/app/analitik", label: "Analitik", icon: "analitik" },
   { key: "kepatuhan", page: "kepatuhan", href: "/app/kepatuhan", label: "Kepatuhan", icon: "perisai" },
   { key: "notifikasi", page: "notifikasi", href: "/app/notifikasi", label: "Notifikasi", icon: "bell" },
   { key: "audit", page: "audit", href: "/app/audit", label: "Audit & Outbox", icon: "audit" },
