@@ -202,3 +202,65 @@ Status: IMPLEMENTED & TESTED (demo) — bukan produksi
 3. PWA offline penuh (service worker + caching) + pemasangan i18n ID/EN/AR ke UI.
 4. Komisi strukturen (multi-level agen) + refresh target otomatis; slip PDF nyata (dompdf/tcpdf saat porting Laravel).
 5. Concurrency test anti-oversell & IDOR suite di CI Laravel (dibawa dari Batch 1).
+
+---
+
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 4.5 — God Mode Tier Max MAXIMIZATION)
+
+Tanggal checkpoint: 18 Desember 2026 (perintah: "sebelum lanjutkan batch 5 maksimalkan dulu
+god mode tier max — keluarkan semua super idea brilliantmu")
+Status: IMPLEMENTED & TESTED (demo) — bukan produksi
+
+## Tujuan Batch 4.5
+Maksimalisasi kualitas sebelum Batch 5: menutup celah P0 dari *Feature Benchmark* (55 fitur),
+membangun **mesin diferensiasi blueprint §5.1–§5.5**, memperketat keamanan (§10), dan
+menaikkan tata kelola dokumen ke standar 12 dokumen wajib (§7) — semuanya orisinal MHUTU,
+tanpa menyalin Erahajj.
+
+## Yang selesai di Batch 4.5
+
+| Area | Status | Bukti eksekusi |
+|---|---|---|
+| **Engine 5.1 Policy & Compliance** (ADR-017) | DONE & VERIFIED | PolicyItem berversi (yurisdiksi/penerbit/sumber/tanggal/dampak); status efektif deterministik UJI-5 (5/5 kasus tanggal); registry di /app/kepatuhan; 5 entri demo sintetis |
+| **Engine 5.4 Supplier Reliability** (ADR-014) | DONE & VERIFIED | Supplier + SupplierOrder kurs lock; status terpenuhi WAJIB bukti; SLA hanya dari bukti (UJI-6a sampel<3 → null; UJI-6b 3+1 → 75%); konsentrasi risiko; simulasi telat read-only; halaman /app/pemasok |
+| **Engine 5.5 Evidence & Case Mgmt** (ADR-015) | DONE & VERIFIED | CaseFile + CaseUpdate append-only; penutupan wajib resolusi; transisi di luar state machine ditolak; halaman /app/kasus render (H-4) |
+| **Audit tamper-evident** (ADR-016) | DONE & VERIFIED | Hash chain per tenant (sha256, GENESIS→…); badge RANTAI UTUH di /app/audit (H-4b); tamper simulasi terdeteksi (UJI-2b); chain utuh (UJI-2a) |
+| **Tanya Data (Ask MHUTU)** (ADR-018) | DONE & VERIFIED | Copilot deterministik read-only: 10 intent ID, sitasi record, abstain, gate uang per peran (logika), halaman /app/tanya (H-4, H-11) |
+| **Proyeksi kas 13 minggu** | DONE & VERIFIED | /app/proyeksi deterministik dari invoice + PO kurs lock + asumsi eksplisit + peringatan defisit (H-4) |
+| **Portabilitas data** (F054) | DONE & VERIFIED | /api/export?jenis=bundel → mhutu-export-v1 manifest + sha256 + 23 entitas (H-6/H-7/H-8) + audit EXPORT_EXECUTED |
+| **Hardening keamanan** | DONE & VERIFIED | Security headers (H-1/H-2/H-3), rate limit login in-memory, .env tidak lagi di-track (hygiene) |
+| **RBAC diperluas** | DONE & VERIFIED | 4 halaman baru × 5 peran: H-9 SALES ditolak keuangan/proyeksi; H-12 KEPATUHAN ditolak pemasok; SALES boleh tanya |
+| **MySQL baseline sinkron** | DONE | 33 tabel: +policy_items, suppliers, supplier_orders, case_files, case_updates; audit_events += prev_hash/hash/entry_no + catatan ALTER untuk instalasi lama |
+| **12 dokumen dasar** (Master Prompt §7) | DONE | docs/project/01…12 (charter, IP, riset, regulasi, proses, PRD, spec, arsitektur, data dict, API, security/AI, UX/QA/ops) |
+| **Matriks status 55 fitur** | DONE | docs/FEATURE_STATUS.md — setiap benchmark feature diberi label status + bukti |
+| **DECISION_LOG** | DONE | ADR-014…ADR-018 lengkap |
+| **Seed Batch 4.5** | DONE | 5 kebijakan, 4 pemasok, 6 PO (semua status), 3 kasus + 6 pembaruan; komisiTier deleteMany diperbaiki (P2003 FK) |
+
+## Hasil verifikasi agregat (bukti)
+- `node scripts/verify-batch45.mjs` → **16/16 PASS** (DB: ledger seimbang D=K 1.047.450.000,
+  rantai hash utuh + tamper terdeteksi, isolasi tenant nihil, hard gate DILARANG, 5 kasus
+  tanggal kebijakan, SLA sampel, invariant piutang/komitmen, kelengkapan seed)
+- `node scripts/verify-batch45-http.mjs` → **18/18 PASS** (headers, render 6 halaman baru,
+  badge rantai, redirect tanpa sesi, ekspor bundel + manifest 23 entitas, RBAC 4 kasus)
+
+## Temuan & perbaikan selama testing Batch 4.5
+1. Client component TanyaClient mengimpor lib server-only (next/headers) → Next 16 menolak;
+   diperbaiki dengan memisahkan konstanta client-safe ke `src/lib/tanya-contoh.ts`.
+2. Allocation tidak punya verificationStatus (milik Receipt) → query proyeksi diperbaiki
+   (filter receipt non-reversed di level query).
+3. Seed gagal P2003 (CommissionTier tak pernah didelete) → deleteMany ditambahkan.
+4. verify-http awalnya mengasumsikan user id 1–5 — diubah resolusi by role dari DB.
+
+## Yang BELUM selesai (jangan diklaim)
+- MFA, KMS/object storage, antivirus nyata, rate limit terdistribusi (semua produksi).
+- Deny metrik uang Tanya Data pada server action: IMPLEMENTED — e2e server-action menyusul.
+- Manifest/rooming berversi, inventory/procurement penuh (F015–F016), HRIS (F020–F022),
+  broadcast nyata (F045), integrasi VA nyata (F037–F038) — lihat FEATURE_STATUS.md.
+- Porting Laravel + MySQL runtime (butuh PHP; jalur tetap ADR-001).
+
+## Status task selanjutnya (Batch 5 rekomendasi)
+1. Porting Laravel 13 + MySQL 8.4 dari baseline 33 tabel (butuh runtime PHP / hosting audit).
+2. Portal produksi: OTP WA/SMS + rate limit + hash penyimpanan; upload dokumen via portal.
+3. PWA offline penuh + senior-mode + pemasangan i18n.
+4. Manifest/rooming berversi + QR bagasi (F025/F026); inventory P0 (F015).
+5. AI gateway Phase 23 awal: redaksi PII + allowlist + audit prompt (di atas Tanya Data).

@@ -208,6 +208,93 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
       untuk demonstrasi.
 - Dampak: dua akun demo teruji (BKG-2026-001/1127, BKG-2026-010/6001).
 
+## ADR-014 — Engine Pemasok: kurs lock saat pesanan + SLA hanya dari bukti terdokumentasi
+
+- Status: ACCEPTED
+- Tanggal: 18 Desember 2026 (Batch 4.5)
+- Konteks: blueprint §5.4 menuntut SLA score hanya dari deliveries/disputes terdokumentasi
+  dan sample size; kurs vendor yang berubah-ubah membuat biaya keberangkatan tidak stabil.
+- Keputusan:
+  (a) pesanan layanan (PO) pemasok menyimpan `rateToIdr` saat dibuat (kurs lock) — nilai
+      IDR komitmen = amount × kurs lock, tidak ikut fluktuasi kurs harian (revaluasi
+      formal tetap tanggung jawab akuntansi produksi);
+  (b) state machine pesanan: dipesan → dikonfirmasi → terpenuhi/bermasalah/dibatalkan;
+      status `terpenuhi` WAJIB menyertakan bukti (evidenceNote) — ditolak server bila kosong;
+  (c) skor SLA = terpenuhi / (terpenuhi + bermasalah), hanya bila sampel ≥ 3; sampel di
+      bawah ambang menampilkan "skor ditahan" — bukan angka dari 1-2 kejadian;
+  (d) simulasi keterlambatan bersifat read-only (query param), tidak mengubah data.
+- Dampak: terverifikasi UJI-6a/6b/6c (skor null bila sampel < 3; 3+1 = 75%).
+
+## ADR-015 — Evidence & Case Management: state machine kasus + penutupan wajib resolusi
+
+- Status: ACCEPTED
+- Tanggal: 18 Desember 2026 (Batch 4.5)
+- Konteks: blueprint §5.5 — setiap insiden/komplain/koreksi punya bukti, pelaku, waktu,
+  alasan, status; tidak ada penyelesaian tanpa jejak.
+- Keputusan:
+  (a) kasus = CaseFile + CaseUpdate (append-only); setiap perubahan status menulis
+      CaseUpdate baru + AuditEvent (tidak ada edit historis);
+  (b) transisi hanya lewat `CASE_TRANSITIONS` (terbuka → ditangani/eskalasi → selesai →
+      ditutup); transisi di luar peta ditolak server;
+  (c) penutupan (ditutup) wajib menyertakan resolusi — divalidasi server;
+  (d) prioritas kasus (rendah…kritis) mengurutkan daftar; kasus kritis/tinggi masuk
+      notifikasi peran pada iterasi notifikasi.
+- Dampak: uji RBAC — KEPATUHAN & OPERASIONAL & DIREKTUR/FINANCE boleh kasus; SALES tidak.
+
+## ADR-016 — Audit trail tamper-evident: hash chain per tenant
+
+- Status: ACCEPTED
+- Tanggal: 18 Desember 2026 (Batch 4.5)
+- Konteks: blueprint §10 — append-only audit; bukti harus dapat menunjukkan bahwa ia
+  tidak pernah diubah. Append-only di level aplikasi belum cukup bila DB bisa diubah.
+- Keputusan:
+  (a) setiap AuditEvent baru dirantai: `hash = sha256("mhutu-audit-v1" | tenantId |
+      entryNo | prevHash | aktor | aksi | subjek | summary | correlationId | waktu | meta)`;
+      `prevHash` = hash baris terakhir tenant (atau "GENESIS" untuk event pertama);
+  (b) baris legacy (pra-Batch 4.5) TIDAK pernah dimigrasi paksa — tidak punya hash dan
+      dihitung sebagai "legacy" saat verifikasi (jujur terhadap sejarah data demo);
+  (c) verifikasi rantai dihitung ulang penuh di halaman Audit (badge RANTAI UTUH/PUTUS)
+      dan di script verifikasi; tamper pada satu karakter summary manapun memutus rantai
+      pada entryNo yang bersangkutan (terverifikasi UJI-2b);
+  (d) produksi MySQL: DB user aplikasi hanya INSERT/SELECT pada audit_events; verifikasi
+      berkala dijadwalkan dan hasilnya ikut dirantai.
+- Dampak: algoritma mirror di scripts/verify-batch45.mjs harus identik dengan lib/audit.ts —
+  kegagalan identitas = kegagalan verifikasi (dideteksi otomatis oleh UJI-2a).
+
+## ADR-017 — Policy & Compliance Engine: aturan bersumber, berversi, tidak di-hardcode
+
+- Status: ACCEPTED
+- Tanggal: 18 Desember 2026 (Batch 4.5)
+- Konteks: blueprint §5.1 — aturan regulasi wajib punya yurisdiksi, penerbit, sumber,
+  tanggal efektif, jadwal review, pemilik; modul lain merujuk versi, bukan teks di kode.
+- Keputusan:
+  (a) PolicyItem menyimpan semua atribut di atas + peta dampak (impactSummary);
+  (b) status efektif DIHITUNG dari tanggal (berlaku/akan_berlaku/kedaluwarsa/perlu_review/
+      dicabut) — deterministik, diuji dengan 5 kasus tanggal sintetis (UJI-5);
+  (c) entri demo = CONTOH SINTETIS berlabel "(contoh demo)" dengan sumber example.com —
+      bukan rujukan regulasi sungguhan; produksi diisi tim kepatuhan terhadap sumber resmi;
+  (d) kategori kebijakan dipetakan ke artefak dampak (DAMPAK_KATEGORI) sebagai dasar
+      impact assessment perubahan aturan pada fase berikutnya.
+- Dampak: registry izin (License) tetap ada — License = milik tenant; PolicyItem = aturan
+  yang berlaku umum. Keduanya saling melengkapi, tidak tumpang tindih.
+
+## ADR-018 — Tanya Data: copilot deterministik read-only + abstention (tanpa LLM di demo)
+
+- Status: ACCEPTED
+- Tanggal: 18 Desember 2026 (Batch 4.5)
+- Konteks: blueprint §J/F047 — Q&A analitik role-scoped dengan sitasi & abstention;
+  demo sandbox tidak punya API LLM dan tidak boleh mengirim data keluar tanpa gateway.
+- Keputusan:
+  (a) Batch 4.5 memakai interpreter intent berbasis aturan (regex Bahasa Indonesia) atas
+      daftar metrik yang diwhitelist — jawaban selalu dapat direproduksi dan disitasi;
+  (b) metrik uang menolak peran tanpa akses (canSeeMoney) — penolakan dicatat ke audit;
+  (c) pertanyaan di luar daftar intent dijawab ABSTAIN ("tidak yakin, tidak menebak");
+  (d) tidak ada mutasi, tidak ada LLM eksternal, tidak ada PII yang ditampilkan;
+  (e) Phase 23: di belakang AI gateway (redaksi PII, allowlist alat, prompt-injection
+      defense, human approval untuk aksi) — arsitektur ini sudah menyediakan jalur itu.
+- Dampak: H-11 terverifikasi (SALES halaman tanya 200); penolakan metrik uang di dalam
+  action berstatus IMPLEMENTED (logika server) — pengujian aksi ber-status e2e menyusul.
+
 ## UNVERIFIED — menunggu data pengguna
 
 - Preflight shared hosting (versi PHP, ekstensi, cron, document root) → checklist Section 8.2

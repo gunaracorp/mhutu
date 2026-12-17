@@ -1,6 +1,6 @@
 -- =============================================================================
 -- MHUTU — Manajemen Haji & Umrah Terpadu
--- mhutu_core_schema_mysql.sql — Baseline skema MySQL 8.4 (Batch 3)
+-- mhutu_core_schema_mysql.sql — Baseline skema MySQL 8.4 (Batch 4.5, 33 tabel)
 -- =============================================================================
 -- Sumber kebenaran: prisma/schema.prisma (diporting 1:1).
 -- Target: shared hosting / VPS dengan MySQL 8.4+ (InnoDB, utf8mb4).
@@ -529,9 +529,14 @@ CREATE TABLE IF NOT EXISTS `audit_events` (
   `correlation_id` CHAR(25)     NOT NULL,
   `occurred_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `meta`           JSON         NULL,
+  -- Batch 4.5: tamper-evident hash chain (blueprint §5.5/§10)
+  `prev_hash`      CHAR(64)     NULL,  -- 'GENESIS' untuk baris pertama rantai tenant
+  `hash`           CHAR(64)     NULL,  -- sha256(prev_hash | entry_no | konten)
+  `entry_no`       BIGINT       NULL,  -- nomor urut rantai per tenant
   PRIMARY KEY (`id`),
   KEY `idx_audit_tenant_time` (`tenant_id`, `occurred_at`),
   KEY `idx_audit_subject` (`subject_type`, `subject_id`),
+  KEY `idx_audit_chain` (`tenant_id`, `entry_no`),
   CONSTRAINT `fk_audit_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -576,6 +581,124 @@ CREATE TABLE IF NOT EXISTS `notifications` (
   CONSTRAINT `fk_notif_user`   FOREIGN KEY (`user_id`)   REFERENCES `users`   (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- ---------------------------------------------------------------------------
+-- Batch 4.5 — Engine 5.1: Policy & Compliance Registry
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `policy_items` (
+  `id`                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`          CHAR(25)    NOT NULL,
+  `tenant_id`          BIGINT UNSIGNED NOT NULL,
+  `code`               VARCHAR(30) NOT NULL,
+  `title`              VARCHAR(255) NOT NULL,
+  `jurisdiction`       ENUM('id','sa','global') NOT NULL,
+  `issuer`             VARCHAR(150) NOT NULL,
+  `source_url`         VARCHAR(500) NULL,
+  `source_verified_at` DATETIME(3) NULL,
+  `category`           ENUM('dokumen_jamaah','operasional','keuangan','privasi','pemasaran') NOT NULL,
+  `version`            VARCHAR(20) NOT NULL DEFAULT 'v1.0',
+  `effective_from`     DATE NOT NULL,
+  `effective_until`    DATE NULL,
+  `next_review_at`     DATE NULL,
+  `owner_role`         VARCHAR(40) NULL,
+  `status`             ENUM('aktif','review','dicabut') NOT NULL DEFAULT 'aktif',
+  `impact_summary`     VARCHAR(500) NULL,
+  `created_at`         DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`         DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_policy_public_id` (`public_id`),
+  UNIQUE KEY `uq_policy_tenant_code` (`tenant_id`, `code`),
+  KEY `idx_policy_review` (`tenant_id`, `next_review_at`),
+  CONSTRAINT `fk_policy_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- Batch 4.5 — Engine 5.4: Supplier Reliability
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `suppliers` (
+  `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`     CHAR(25)    NOT NULL,
+  `tenant_id`     BIGINT UNSIGNED NOT NULL,
+  `code`          VARCHAR(30) NOT NULL,
+  `display_name`  VARCHAR(150) NOT NULL,
+  `category`      ENUM('hotel','transport','airline','catering','handling','perlengkapan') NOT NULL,
+  `contact_name`  VARCHAR(150) NULL,
+  `phone`         VARCHAR(40) NULL,
+  `country`       CHAR(2) NOT NULL DEFAULT 'SA',
+  `contract_note` VARCHAR(500) NULL,
+  `status`        ENUM('aktif','evaluasi','hitam_list') NOT NULL DEFAULT 'aktif',
+  `created_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_supplier_public_id` (`public_id`),
+  UNIQUE KEY `uq_supplier_tenant_code` (`tenant_id`, `code`),
+  CONSTRAINT `fk_supplier_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `supplier_orders` (
+  `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`     CHAR(25)    NOT NULL,
+  `tenant_id`     BIGINT UNSIGNED NOT NULL,
+  `supplier_id`   BIGINT UNSIGNED NOT NULL,
+  `departure_id`  BIGINT UNSIGNED NULL,
+  `number`        VARCHAR(30) NOT NULL,
+  `service_desc`  VARCHAR(255) NOT NULL,
+  `currency`      CHAR(3) NOT NULL DEFAULT 'SAR',
+  `amount`        BIGINT NOT NULL,
+  `rate_to_idr`   BIGINT NOT NULL DEFAULT 4200, -- kurs lock saat pesanan dibuat (ADR-014)
+  `status`        ENUM('dipesan','dikonfirmasi','terpenuhi','bermasalah','dibatalkan') NOT NULL DEFAULT 'dipesan',
+  `promised_at`   DATETIME(3) NULL,
+  `fulfilled_at`  DATETIME(3) NULL,
+  `evidence_note` VARCHAR(500) NULL,
+  `created_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`    DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_supplier_order_public_id` (`public_id`),
+  UNIQUE KEY `uq_supplier_order_number` (`tenant_id`, `number`),
+  KEY `idx_supplier_order_status` (`tenant_id`, `status`),
+  CONSTRAINT `fk_so_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_so_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_so_departure` FOREIGN KEY (`departure_id`) REFERENCES `departures` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- Batch 4.5 — Engine 5.5: Evidence & Case Management
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `case_files` (
+  `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`     CHAR(25)    NOT NULL,
+  `tenant_id`     BIGINT UNSIGNED NOT NULL,
+  `number`        VARCHAR(30) NOT NULL,
+  `case_type`     ENUM('insiden','komplain','dokumen_darurat','kehilangan','dispute_vendor') NOT NULL,
+  `title`         VARCHAR(255) NOT NULL,
+  `priority`      ENUM('rendah','sedang','tinggi','kritis') NOT NULL DEFAULT 'sedang',
+  `ref_type`      VARCHAR(60) NULL,
+  `ref_public_id` CHAR(25) NULL,
+  `status`        ENUM('terbuka','ditangani','eskalasi','selesai','ditutup') NOT NULL DEFAULT 'terbuka',
+  `owner_role`    VARCHAR(40) NULL,
+  `opened_at`     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `closed_at`     DATETIME(3) NULL,
+  `resolution`    VARCHAR(500) NULL,
+  `created_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`    DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_case_public_id` (`public_id`),
+  UNIQUE KEY `uq_case_number` (`tenant_id`, `number`),
+  KEY `idx_case_status` (`tenant_id`, `status`),
+  CONSTRAINT `fk_case_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `case_updates` (
+  `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `case_id`       BIGINT UNSIGNED NOT NULL,
+  `actor_name`    VARCHAR(150) NOT NULL,
+  `actor_role`    VARCHAR(40) NOT NULL,
+  `note`          VARCHAR(500) NOT NULL,
+  `evidence_note` VARCHAR(500) NULL,
+  `created_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `idx_case_update_case` (`case_id`, `created_at`),
+  CONSTRAINT `fk_case_update_case` FOREIGN KEY (`case_id`) REFERENCES `case_files` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- =============================================================================
@@ -588,4 +711,11 @@ SET FOREIGN_KEY_CHECKS = 1;
 --     UPDATE/DELETE pada journal_entries & journal_lines di produksi.
 -- Batch 4: akun baru pada chart of accounts aplikasi — 2-2300 Utang Pajak PPh 23
 --   (payout komisi memotong pajak: DR 2-2200 bruto / CR 1-1000 netto / CR 2-2300).
+-- Batch 4.5:
+--   * audit_events += prev_hash/hash/entry_no (tamper-evident chain). Instalasi lama:
+--     ALTER TABLE audit_events ADD COLUMN prev_hash CHAR(64) NULL, ADD COLUMN hash CHAR(64) NULL,
+--     ADD COLUMN entry_no BIGINT NULL, ADD KEY idx_audit_chain (tenant_id, entry_no);
+--   * 5 tabel baru: policy_items, suppliers, supplier_orders, case_files, case_updates.
+--   * Produksi: DB user aplikasi hanya INSERT/SELECT pada audit_events — verifikasi rantai
+--     dijadwalkan berkala dan hasilnya ikut dirantai.
 -- =============================================================================

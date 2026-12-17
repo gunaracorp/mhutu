@@ -70,3 +70,67 @@ export async function tambahTugasKepatuhan(formData: FormData) {
   });
   revalidatePath("/app/kepatuhan");
 }
+
+// ===== Batch 4.5 — ENGINE 5.1: Registry kebijakan berversi =====
+
+// Tambah kebijakan — wajib menyertakan sumber/yurisdiksi/tanggal efektif (tanpa aturan hard-code)
+export async function tambahKebijakan(formData: FormData) {
+  const user = await requireUser("kepatuhan");
+  const title = String(formData.get("title") ?? "").trim();
+  if (!title) redirect("/app/kepatuhan?err=kebijakan_judul");
+
+  const count = await db.policyItem.count({ where: { tenantId: user.tenantId } });
+  const effectiveFromRaw = String(formData.get("effectiveFrom") ?? "");
+  await db.policyItem.create({
+    data: {
+      tenantId: user.tenantId,
+      code: `POL-2026-${String(count + 1).padStart(3, "0")}`,
+      title,
+      jurisdiction: String(formData.get("jurisdiction") ?? "id"),
+      issuer: String(formData.get("issuer") ?? "").trim() || "Penerbit belum ditetapkan",
+      sourceUrl: String(formData.get("sourceUrl") ?? "").trim() || null,
+      category: String(formData.get("category") ?? "operasional"),
+      version: String(formData.get("version") ?? "v1.0"),
+      effectiveFrom: effectiveFromRaw ? new Date(effectiveFromRaw) : new Date(),
+      nextReviewAt: new Date(Date.now() + 90 * 86400000),
+      ownerRole: user.role,
+      impactSummary: String(formData.get("impactSummary") ?? "").trim() || null,
+    },
+  });
+  await logAudit(db, {
+    tenantId: user.tenantId,
+    actorName: user.name,
+    actorRole: user.role,
+    actionCode: "POLICY_CREATED",
+    subjectType: "PolicyItem",
+    summary: `Kebijakan baru terdaftar: ${title}`,
+  });
+  revalidatePath("/app/kepatuhan");
+}
+
+// Tandai kebijakan sudah direview terhadap sumber resmi — catat tanggal verifikasi
+export async function tandaiReviewKebijakan(formData: FormData) {
+  const user = await requireUser("kepatuhan");
+  const id = Number(formData.get("policyId"));
+  const kebijakan = await db.policyItem.findFirst({ where: { id, tenantId: user.tenantId } });
+  if (!kebijakan) redirect("/app/kepatuhan?err=tidak_ditemukan");
+
+  await db.policyItem.update({
+    where: { id: kebijakan.id },
+    data: {
+      sourceVerifiedAt: new Date(),
+      nextReviewAt: new Date(Date.now() + 90 * 86400000),
+      status: kebijakan.status === "dicabut" ? "dicabut" : "aktif",
+    },
+  });
+  await logAudit(db, {
+    tenantId: user.tenantId,
+    actorName: user.name,
+    actorRole: user.role,
+    actionCode: "POLICY_REVIEWED",
+    subjectType: "PolicyItem",
+    subjectId: kebijakan.code,
+    summary: `Kebijakan ${kebijakan.code} (${kebijakan.title}) ditinjau terhadap sumber — review berikutnya 90 hari`,
+  });
+  revalidatePath("/app/kepatuhan");
+}

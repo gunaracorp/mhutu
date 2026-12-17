@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Badge, EmptyState } from "@/components/ui";
 import { tanggalWaktu } from "@/lib/format";
 import { label } from "@/lib/state";
+import { verifyAuditChain } from "@/lib/audit";
 
 export const metadata = { title: "Audit & Outbox" };
 
@@ -27,25 +28,58 @@ const WAKTU_KATEGORI: Record<string, { label: string; tone: string }> = {
   LICENSE_REVIEWED: { label: "Izin ditinjau", tone: "bg-gold-100 text-gold-700" },
   COMPLIANCE_TASK_DONE: { label: "Tugas kepatuhan selesai", tone: "bg-emerald-100 text-emerald-800" },
   DEMO_LOGIN: { label: "Login demo", tone: "bg-slate-200 text-slate-700" },
+  // Batch 4.5
+  POLICY_CREATED: { label: "Kebijakan didaftarkan", tone: "bg-violet-100 text-violet-800" },
+  POLICY_REVIEWED: { label: "Kebijakan ditinjau", tone: "bg-gold-100 text-gold-700" },
+  SUPPLIER_CREATED: { label: "Pemasok didaftarkan", tone: "bg-sky-100 text-sky-800" },
+  SUPPLIER_ORDER_CREATED: { label: "PO pemasok dibuat", tone: "bg-navy-100 text-navy-800" },
+  SUPPLIER_ORDER_STATUS: { label: "Status PO pemasok", tone: "bg-indigo-100 text-indigo-800" },
+  CASE_OPENED: { label: "Kasus dibuka", tone: "bg-rose-100 text-rose-700" },
+  CASE_UPDATED: { label: "Kasus diperbarui", tone: "bg-amber-100 text-amber-800" },
+  CASE_STATUS_CHANGED: { label: "Status kasus", tone: "bg-violet-100 text-violet-800" },
+  ASK_DATA_REFUSED: { label: "Tanya data ditolak/abstain", tone: "bg-slate-200 text-slate-700" },
+  EXPORT_EXECUTED: { label: "Ekspor data dijalankan", tone: "bg-sky-100 text-sky-800" },
 };
 
 export default async function AuditPage() {
   const user = await requireUser("audit");
 
-  const [audits, outbox] = await Promise.all([
+  const [audits, outbox, chain] = await Promise.all([
     db.auditEvent.findMany({ where: { tenantId: user.tenantId }, orderBy: { occurredAt: "desc" }, take: 60 }),
     db.outboxEvent.findMany({ where: { tenantId: user.tenantId }, orderBy: { id: "desc" }, take: 30 }),
+    verifyAuditChain(db, user.tenantId),
   ]);
 
   return (
     <>
       <PageHeader
         title="Audit Trail & Outbox"
-        desc="Append-only: catatan audit tidak dapat diubah atau dihapus dari aplikasi. Runtime database produksi hanya diberi hak INSERT/SELECT pada tabel audit."
+        desc="Append-only: catatan audit tidak dapat diubah atau dihapus dari aplikasi. Sejak Batch 4.5 setiap event dirantai hash (tamper-evident)."
       />
 
-      <Card>
-        <CardHeader title={`Event audit (${audits.length} terakhir)`} desc="Siapa, kapan, apa, dan konteks — dengan correlation id per aksi." />
+      {/* Rantai hash — bukti integritas */}
+      <Card className={chain.ok ? "ring-2 ring-emerald-300" : "ring-2 ring-rose-300"}>
+        <CardHeader
+          title="Integritas rantai audit (tamper-evident)"
+          desc="hash = sha256(prevHash | entryNo | konten). Jika ada baris yang dimodifikasi setelah posting, verifikasi gagal pada entryNo yang bersangkutan."
+          action={
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset ${chain.ok ? "bg-emerald-100 text-emerald-800 ring-emerald-300" : "bg-rose-100 text-rose-800 ring-rose-300"}`}>
+              {chain.ok ? "RANTAI UTUH" : "RANTAI PUTUS"}
+            </span>
+          }
+        />
+        <dl className="grid gap-3 px-5 py-4 sm:grid-cols-3">
+          <div><dt className="text-[11px] font-bold uppercase text-slate-400">Event berantai</dt><dd className="mt-0.5 text-sm font-extrabold text-navy-950">{chain.checked}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase text-slate-400">Legacy (pra-rantai)</dt><dd className="mt-0.5 text-sm font-extrabold text-slate-500">{chain.legacy}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase text-slate-400">Status</dt><dd className="mt-0.5 text-sm font-extrabold text-navy-950">{chain.reason}</dd></div>
+        </dl>
+        <p className="border-t border-slate-100 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
+          Produksi: tabel audit hanya diberi hak INSERT/SELECT (tanpa UPDATE/DELETE) dan verifikasi rantai dijadwalkan berkala — hasil diverifikasi juga masuk rantai.
+        </p>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader title={`Event audit (${audits.length} terakhir)`} desc="Siapa, kapan, apa, dan konteks — dengan correlation id per aksi dan nomor rantai." />
         {audits.length === 0 ? (
           <EmptyState title="Belum ada event audit" />
         ) : (
@@ -53,7 +87,7 @@ export default async function AuditPage() {
             <table className="table-base">
               <thead>
                 <tr>
-                  <th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Ringkasan</th><th>Subjek</th><th>Correlation ID</th>
+                  <th>#</th><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Ringkasan</th><th>Subjek</th><th>Hash</th>
                 </tr>
               </thead>
               <tbody>
@@ -61,6 +95,7 @@ export default async function AuditPage() {
                   const k = WAKTU_KATEGORI[a.actionCode];
                   return (
                     <tr key={a.id}>
+                      <td className="text-[11px] font-bold text-slate-400">{a.entryNo ?? "—"}</td>
                       <td className="whitespace-nowrap text-xs text-slate-600">{tanggalWaktu(a.occurredAt)}</td>
                       <td>
                         <p className="text-xs font-bold text-navy-950">{a.actorName}</p>
@@ -73,7 +108,7 @@ export default async function AuditPage() {
                       </td>
                       <td className="max-w-md text-xs text-slate-700">{a.summary}</td>
                       <td className="text-[11px] text-slate-500">{a.subjectType}{a.subjectId ? ` · ${a.subjectId}` : ""}</td>
-                      <td className="font-mono text-[10px] text-slate-400">{a.correlationId.slice(0, 8)}…</td>
+                      <td className="font-mono text-[10px] text-slate-400">{a.hash ? a.hash.slice(0, 10) + "…" : "legacy"}</td>
                     </tr>
                   );
                 })}

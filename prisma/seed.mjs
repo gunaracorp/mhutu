@@ -10,6 +10,12 @@ const D = (s) => new Date(s); // helper tanggal ISO
 const M = (juta) => juta * 1_000_000; // rupiah integer
 
 async function main() {
+  await db.caseUpdate.deleteMany();
+  await db.caseFile.deleteMany();
+  await db.supplierOrder.deleteMany();
+  await db.supplier.deleteMany();
+  await db.policyItem.deleteMany();
+  await db.commissionTier.deleteMany();
   await db.commission.deleteMany();
   await db.refund.deleteMany();
   await db.auditEvent.deleteMany();
@@ -444,6 +450,59 @@ async function main() {
   await mkVault({ pilgrimId: null, docType: "izin", title: "Izin PIHK K-118/DEMO/2023", fileName: "izin-pihk-demo.pdf", mimeType: "application/pdf", sizeBytes: pdf2.length, status: "tersimpan", scanNote: "Malware scan (stub demo): magic bytes valid, tidak ada pola berbahaya.", uploadedBy: kepatuhan.name, uploadedById: kepatuhan.id }, pdf2, ".pdf");
   await mkVault({ pilgrimId: pilgrims[0].id, docType: "foto_4x6", title: "Foto 4x6 Nurhayati Simatupang", fileName: "foto-nurhayati-demo.png", mimeType: "image/png", sizeBytes: png1x1.length, status: "tersimpan", scanNote: "Malware scan (stub demo): magic bytes valid, tidak ada pola berbahaya.", uploadedBy: ops.name, uploadedById: ops.id }, png1x1, ".png");
 
+  // ===== Batch 4.5: Engine 5.1 Policy & Compliance Registry (ENTRI DEMO SINTETIS) =====
+  // Judul aturan adalah CONTOH UNTUK MENGGUNI MESIN — bukan rujukan regulasi sungguhan.
+  // Produksi: entri diisi tim kepatuhan terhadap sumber resmi yang diverifikasi.
+  await db.policyItem.createMany({ data: [
+    { tenantId: tenant.id, code: "POL-2026-001", title: "Ketentuan masa berlaku paspor jamaah untuk keberangkatan umrah (contoh demo)", jurisdiction: "id", issuer: "Penerbit yurisdiksi Indonesia (contoh)", sourceUrl: "https://contoh-sumber-demo.example/ketentuan-paspor", sourceVerifiedAt: D("2026-11-20"), category: "dokumen_jamaah", version: "v1.2", effectiveFrom: D("2026-01-01"), effectiveUntil: null, nextReviewAt: D("2027-02-20"), ownerRole: "KEPATUHAN", impactSummary: "Checklist paspor jamaah, peringatan H-60 di halaman keberangkatan, gate dokumen jamaah" },
+    { tenantId: tenant.id, code: "POL-2026-002", title: "Kelengkapan dokumen visum & manasik bagi peziarah (contoh demo)", jurisdiction: "sa", issuer: "Penerbit yurisdiksi Arab Saudi (contoh)", sourceUrl: null, category: "dokumen_jamaah", version: "v1.0", effectiveFrom: D("2026-06-01"), effectiveUntil: null, nextReviewAt: D("2027-01-15"), ownerRole: "OPERASIONAL", impactSummary: "Gate visa keberangkatan, checklist dokumen, format manifest (adaptor resmi bila tersedia)" },
+    { tenantId: tenant.id, code: "POL-2026-003", title: "Dana titipan jamaah wajib terpisah dari kas operasional (contoh demo)", jurisdiction: "id", issuer: "Kebijakan akuntansi internal tenant (contoh)", sourceUrl: null, category: "keuangan", version: "v2.0", effectiveFrom: D("2026-03-01"), effectiveUntil: null, nextReviewAt: D("2026-12-20"), ownerRole: "FINANCE", impactSummary: "Struktur jurnal, pemisahan kas, laporan per keberangkatan" },
+    { tenantId: tenant.id, code: "POL-2026-004", title: "Basis pemrosesan data pribadi jamaah & retensi dokumen paspor (contoh demo)", jurisdiction: "id", issuer: "Penerbit yurisdiksi Indonesia (contoh)", sourceUrl: "https://contoh-sumber-demo.example/pdp", sourceVerifiedAt: D("2026-10-05"), category: "privasi", version: "v1.1", effectiveFrom: D("2025-10-17"), effectiveUntil: null, nextReviewAt: D("2026-12-10"), ownerRole: "KEPATUHAN", impactSummary: "Formulir consent, retensi vault, ekspor data, redaksi sebelum AI" },
+    { tenantId: tenant.id, code: "POL-2026-005", title: "Etika pesan massal: consent kanal, frekuensi, dan suppression list (contoh demo)", jurisdiction: "global", issuer: "Kebijakan pemasaran internal tenant (contoh)", sourceUrl: null, category: "pemasaran", version: "v1.0", effectiveFrom: D("2026-02-01"), effectiveUntil: null, nextReviewAt: D("2027-02-01"), ownerRole: "SALES", impactSummary: "Template broadcast, suppression list lintas kanal, atribusi kampanye" },
+  ]});
+
+  // ===== Batch 4.5: Engine 5.4 Supplier Reliability =====
+  const suppliers = await Promise.all([
+    db.supplier.create({ data: { tenantId: tenant.id, code: "SUP-001", displayName: "Hotel Dar Al Eiman Al Safwa (demo)", category: "hotel", contactName: "Mohammed A.", phone: "+966 12-555-0101", country: "SA", contractNote: "Allotment 24 kamar per keberangkatan, tanpa deposit (demo)." } }),
+    db.supplier.create({ data: { tenantId: tenant.id, code: "SUP-002", displayName: "Transport Safa Line (demo)", category: "transport", contactName: "Ahmed K.", phone: "+966 55-555-0102", country: "SA", contractNote: "Bus GMC 45 seat + driver Yemeni, inklusive BBM (demo)." } }),
+    db.supplier.create({ data: { tenantId: tenant.id, code: "SUP-003", displayName: "Katering Zahra Foods (demo)", category: "catering", contactName: "Bu Siti", phone: "+62 812-555-0103", country: "ID", contractNote: "Diet menu & catering senin-kamis (demo)." } }),
+    db.supplier.create({ data: { tenantId: tenant.id, code: "SUP-004", displayName: "Handling Nur Muthmainnah (demo)", category: "handling", contactName: "Iqbal", phone: "+62 813-555-0104", country: "ID", contractNote: "Handling Jeddah/Madinah + mutawwif pendampingan (demo)." } }),
+  ]);
+
+  await db.supplierOrder.createMany({ data: [
+    { tenantId: tenant.id, supplierId: suppliers[0].id, departureId: deps[0].id, number: "PO-2026-0001", serviceDesc: "24 kamar Makkah 5 malam (UMR-0101)", currency: "SAR", amount: 58000, rateToIdr: 4200, status: "dikonfirmasi", promisedAt: D("2027-01-05") },
+    { tenantId: tenant.id, supplierId: suppliers[1].id, departureId: deps[0].id, number: "PO-2026-0002", serviceDesc: "Bus 45 seat Makkah-Madinah full program (UMR-0101)", currency: "SAR", amount: 9500, rateToIdr: 4200, status: "dipesan", promisedAt: D("2027-01-08") },
+    { tenantId: tenant.id, supplierId: suppliers[2].id, departureId: deps[0].id, number: "PO-2026-0003", serviceDesc: "Box meal 37 pax manasik akbar", currency: "IDR", amount: 4250000, rateToIdr: 1, status: "terpenuhi", promisedAt: D("2026-12-28"), fulfilledAt: D("2026-12-27"), evidenceNote: "Berita acara penerimaan + foto distribusi (demo)" },
+    { tenantId: tenant.id, supplierId: suppliers[3].id, departureId: deps[1].id, number: "PO-2026-0004", serviceDesc: "Handling & mutawwif UMR-T0202 (24 pax)", currency: "USD", amount: 3100, rateToIdr: 15800, status: "dipesan", promisedAt: D("2027-01-28") },
+    { tenantId: tenant.id, supplierId: suppliers[1].id, departureId: deps[4].id, number: "PO-2026-0005", serviceDesc: "Bus keberangkatan November (UMR-2611)", currency: "SAR", amount: 9000, rateToIdr: 4150, status: "bermasalah", promisedAt: D("2026-11-06"), fulfilledAt: null, evidenceNote: null },
+    { tenantId: tenant.id, supplierId: suppliers[0].id, departureId: deps[1].id, number: "PO-2026-0006", serviceDesc: "18 kamar Madinah 6 malam (UMR-T0202)", currency: "SAR", amount: 33000, rateToIdr: 4200, status: "dikonfirmasi", promisedAt: D("2027-01-30") },
+  ]});
+
+  // ===== Batch 4.5: Engine 5.5 Case Management =====
+  const kasus1 = await db.caseFile.create({ data: {
+    tenantId: tenant.id, number: "CASE-2026-0001", caseType: "dokumen_darurat", title: "3 jamaah BKG-2026-003 belum menyerahkan paspor",
+    priority: "tinggi", refType: "Booking", refPublicId: "BKG-2026-003", status: "ditangani", ownerRole: "OPERASIONAL",
+    openedAt: D("2026-12-16T09:30:00"),
+  } });
+  const kasus2 = await db.caseFile.create({ data: {
+    tenantId: tenant.id, number: "CASE-2026-0002", caseType: "dispute_vendor", title: "Bus UMR-2611 terlambat 90 menit dari janji (PO-2026-0005)",
+    priority: "sedang", refType: "SupplierOrder", refPublicId: "PO-2026-0005", status: "eskalasi", ownerRole: "DIREKTUR",
+    openedAt: D("2026-11-08T20:10:00"),
+  } });
+  const kasus3 = await db.caseFile.create({ data: {
+    tenantId: tenant.id, number: "CASE-2026-0003", caseType: "komplain", title: "Rooming list tidak sesuai permintaan bertetangga (BKG-2026-005)",
+    priority: "rendah", refType: "Booking", refPublicId: "BKG-2026-005", status: "selesai", ownerRole: "OPERASIONAL",
+    openedAt: D("2026-12-10T11:00:00"), resolution: "Rooming list direvisi; konfirmasi tertulis dikirim ke jamaah (demo).",
+  } });
+  await db.caseUpdate.createMany({ data: [
+    { caseId: kasus1.id, actorName: ops.name, actorRole: "OPERASIONAL", note: "Kasus dibuka — kontak keluarga 3 jamaah dilakukan via WA resmi.", evidenceNote: "Log WA ke agen (demo)", createdAt: D("2026-12-16T09:35:00") },
+    { caseId: kasus1.id, actorName: ops.name, actorRole: "OPERASIONAL", note: "1 paspor diterima; 2 sisanya dijadwalkan serah terima hari Sabtu.", createdAt: D("2026-12-17T10:15:00") },
+    { caseId: kasus2.id, actorName: kepatuhan.name, actorRole: "KEPATUHAN", note: "Dispute dicatat sebagai bukti SLA pemasok — status pesanan → bermasalah.", evidenceNote: "Kuitansi waktu boarding (demo)", createdAt: D("2026-11-08T20:20:00") },
+    { caseId: kasus2.id, actorName: direktur.name, actorRole: "DIREKTUR", note: "Eskalasi: tunda pembayaran PO berikutnya sampai nota penjelasan resmi.", createdAt: D("2026-11-10T08:00:00") },
+    { caseId: kasus3.id, actorName: ops.name, actorRole: "OPERASIONAL", note: "Permintaan jamaah dicatat lalu dipenuhi hotel.", createdAt: D("2026-12-10T13:30:00") },
+    { caseId: kasus3.id, actorName: ops.name, actorRole: "OPERASIONAL", note: "Status: ditangani → selesai. Rooming direvisi dan dikonfirmasi.", createdAt: D("2026-12-11T09:00:00") },
+  ]});
+
   // ===== Batch 2: Notifikasi in-app =====
   await db.notification.createMany({ data: [
     { tenantId: tenant.id, role: "FINANCE", title: "Eksepsi rekonsiliasi RCP-2026-0007", body: "Penerimaan gateway Rp10.000.000 tidak cocok dengan mutasi bank — perlu pemeriksaan manual.", severity: "danger", channel: "inapp", refType: "Receipt", refId: "RCP-2026-0007", createdAt: D("2026-12-16T10:56:00") },
@@ -460,6 +519,7 @@ async function main() {
     users: users.length, leads: leads.length, pilgrims: pilgrims.length,
     bookings: 10, departures: 6, packages: packages.length,
     jurnal: jrn, vault: 3, notifikasi: 8, komisi: 2, refund: 2, tier: 3,
+    kebijakan: 5, pemasok: 4, po: 6, kasus: 3,
   });
 }
 

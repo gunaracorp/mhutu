@@ -55,6 +55,16 @@ export const DEPARTURE_TRANSITIONS: Record<string, string[]> = {
   completed: [],
 };
 
+// Batch 4.5 — Kasus (Evidence & Case Management, ADR-015):
+// penutupan kasus (ditutup) wajib menyertakan resolusi — divalidasi di actions.
+export const CASE_TRANSITIONS: Record<string, string[]> = {
+  terbuka: ["ditangani", "eskalasi", "ditutup"],
+  ditangani: ["eskalasi", "selesai"],
+  eskalasi: ["ditangani", "selesai"],
+  selesai: ["ditutup"],
+  ditutup: [],
+};
+
 export function canTransition(map: Record<string, string[]>, from: string, to: string): boolean {
   return (map[from] ?? []).includes(to);
 }
@@ -95,6 +105,16 @@ export const LABEL: Record<string, string> = {
   terbuka: "Terbuka", selesai: "Selesai", masa_tenggang: "Masa Tenggang", kedaluwarsa: "Kedaluwarsa",
   ikut: "Ikut", batal: "Batal", dewasa: "Dewasa", anak: "Anak", bayi: "Bayi", disetujui: "Disetujui", ditarik: "Ditarik",
   arsip: "Arsip", granted: "Disetujui", withdrawn: "Ditarik", draft_invoice: "Draft",
+  // Batch 4.5 — kasus
+  ditangani: "Ditangani", eskalasi: "Eskalasi", ditutup: "Ditutup",
+  // Batch 4.5 — prioritas kasus
+  rendah: "Rendah", sedang: "Sedang", tinggi: "Tinggi", kritis: "Kritis",
+  // Batch 4.5 — pemasok
+  dipesan: "Dipesan", dikonfirmasi: "Dikonfirmasi", terpenuhi: "Terpenuhi", bermasalah: "Bermasalah",
+  // Batch 4.5 — kebijakan
+  berlaku: "Berlaku", akan_berlaku: "Akan Berlaku", perlu_review: "Perlu Review", dicabut: "Dicabut",
+  // Batch 4.5 — kebijakan status simpan
+  review: "Perlu Review",
 };
 
 export function label(s: string | null | undefined): string {
@@ -156,6 +176,24 @@ const TONE: Record<string, string> = {
   aktif: "bg-emerald-100 text-emerald-800 ring-emerald-200",
   terbuka: "bg-amber-100 text-amber-800 ring-amber-200",
   selesai: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  // Batch 4.5 — kasus & prioritas
+  ditangani: "bg-sky-100 text-sky-800 ring-sky-200",
+  eskalasi: "bg-violet-100 text-violet-800 ring-violet-200",
+  ditutup: "bg-slate-200 text-slate-600 ring-slate-300",
+  rendah: "bg-slate-100 text-slate-600 ring-slate-200",
+  sedang: "bg-sky-100 text-sky-800 ring-sky-200",
+  tinggi: "bg-amber-100 text-amber-800 ring-amber-200",
+  kritis: "bg-rose-100 text-rose-700 ring-rose-200",
+  // Batch 4.5 — pemasok & kebijakan
+  dipesan: "bg-slate-100 text-slate-700 ring-slate-200",
+  dikonfirmasi: "bg-sky-100 text-sky-800 ring-sky-200",
+  terpenuhi: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  bermasalah: "bg-rose-100 text-rose-700 ring-rose-200",
+  berlaku: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  akan_berlaku: "bg-sky-100 text-sky-800 ring-sky-200",
+  perlu_review: "bg-amber-100 text-amber-800 ring-amber-200",
+  dicabut: "bg-slate-200 text-slate-600 ring-slate-300",
+  kedaluwarsa: "bg-rose-100 text-rose-700 ring-rose-200",
 };
 
 export function tone(s: string | null | undefined): string {

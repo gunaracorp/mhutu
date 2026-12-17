@@ -1,7 +1,10 @@
 // Ekspor CSV laporan (neraca saldo & buku jurnal) — pemisah ";" + BOM agar Excel Indonesia langsung benar.
+// Batch 4.5: jenis=bundel → paket portabilitas JSON (F054) dengan manifest + checksum sha256.
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "crypto";
 import { db } from "@/lib/db";
 import { getSession, canAccess } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 function csvCell(v: string | number): string {
   return `"${String(v).replace(/"/g, '""')}"`;
@@ -13,8 +16,70 @@ export async function GET(req: NextRequest) {
   if (!canAccess(user.role, "laporan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
 
   const jenisParam = req.nextUrl.searchParams.get("jenis") ?? "neraca";
-  const jenis = ["jurnal", "neraca", "komisi", "pajak"].includes(jenisParam) ? jenisParam : "neraca";
+  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel"].includes(jenisParam) ? jenisParam : "neraca";
   const rows: string[][] = [];
+
+  if (jenis === "bundel") {
+    // Paket portabilitas data tenant (F054): semua tabel milik tenant + manifest checksum.
+    // Tujuan: pelanggan dapat membawa data MHUTU-nya — bukan lock-in.
+    const bundle: Record<string, unknown> = {};
+    bundle.tenant = await db.tenant.findUnique({ where: { id: user.tenantId } });
+    bundle.users = await db.user.findMany({ where: { tenantId: user.tenantId } });
+    bundle.leads = await db.lead.findMany({ where: { tenantId: user.tenantId } });
+    bundle.pilgrims = await db.pilgrim.findMany({ where: { tenantId: user.tenantId } });
+    bundle.documents = await db.documentItem.findMany({ where: { pilgrim: { tenantId: user.tenantId } } });
+    bundle.consents = await db.consent.findMany({ where: { pilgrim: { tenantId: user.tenantId } } });
+    bundle.agents = await db.agent.findMany({ where: { tenantId: user.tenantId } });
+    bundle.packages = await db.package.findMany({ where: { tenantId: user.tenantId } });
+    bundle.departures = await db.departure.findMany({ where: { tenantId: user.tenantId } });
+    bundle.readinessChecks = await db.readinessCheck.findMany({ where: { departure: { tenantId: user.tenantId } } });
+    bundle.bookings = await db.booking.findMany({ where: { tenantId: user.tenantId } });
+    bundle.invoices = await db.invoice.findMany({ where: { tenantId: user.tenantId } });
+    bundle.receipts = await db.receipt.findMany({ where: { tenantId: user.tenantId } });
+    bundle.allocations = await db.allocation.findMany({ where: { receipt: { tenantId: user.tenantId } } });
+    bundle.journals = await db.journalEntry.findMany({ where: { tenantId: user.tenantId }, include: { lines: true } });
+    bundle.commissions = await db.commission.findMany({ where: { tenantId: user.tenantId } });
+    bundle.refunds = await db.refund.findMany({ where: { tenantId: user.tenantId } });
+    bundle.policies = await db.policyItem.findMany({ where: { tenantId: user.tenantId } });
+    bundle.suppliers = await db.supplier.findMany({ where: { tenantId: user.tenantId } });
+    bundle.supplierOrders = await db.supplierOrder.findMany({ where: { tenantId: user.tenantId } });
+    bundle.cases = await db.caseFile.findMany({ where: { tenantId: user.tenantId }, include: { updates: true } });
+    bundle.auditEvents = await db.auditEvent.findMany({ where: { tenantId: user.tenantId } });
+    bundle.notifications = await db.notification.findMany({ where: { tenantId: user.tenantId } });
+
+    const payload = JSON.stringify(
+      { dataDictionary: "docs/project/09-data-dictionary.md", exportedAt: new Date().toISOString(), tenantPublicId: user.tenantId, data: bundle },
+      null,
+      2
+    );
+    const checksum = createHash("sha256").update(payload).digest("hex");
+    const manifest = {
+      format: "mhutu-export-v1",
+      generatedAt: new Date().toISOString(),
+      tenantId: user.tenantId,
+      entities: Object.fromEntries(Object.entries(bundle).map(([k, v]) => [k, Array.isArray(v) ? v.length : 1])),
+      sha256: checksum,
+      note: "Manifest + checksum memungkinkan penerima memverifikasi kelengkapan paket. Berkas vault (paspor dll.) tidak ikut — aksesnya terkontrol terpisah.",
+    };
+
+    await logAudit(db, {
+      tenantId: user.tenantId,
+      actorName: user.name,
+      actorRole: user.role,
+      actionCode: "EXPORT_EXECUTED",
+      subjectType: "DataBundle",
+      summary: `Ekspor paket portabilitas (mhutu-export-v1) oleh ${user.role} — sha256 ${checksum.slice(0, 12)}…`,
+      meta: { sha256: checksum },
+    });
+
+    return new NextResponse(JSON.stringify({ manifest, data: bundle }, null, 2), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Disposition": `attachment; filename="mhutu-export-${user.tenantId}-${new Date().toISOString().slice(0, 10)}.json"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
 
   if (jenis === "pajak") {
     // Ekspor bukti potong PPh 23 (Batch 4, ADR-012) — RBAC: modul pajak

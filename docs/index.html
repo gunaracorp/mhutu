@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MHUTU — Manajemen Haji &amp; Umrah Terpadu</title>
-  <meta name="description" content="Lapisan kerja harian penyelenggara haji & umrah (PPIU/PIHK/KBIHU): CRM, jamaah, booking anti-oversell, keuangan double-entry, komisi agen, refund, kepatuhan & audit trail." />
+  <meta name="description" content="Lapisan kerja harian penyelenggara haji & umrah (PPIU/PIHK/KBIHU): CRM, jamaah, booking anti-oversell, keuangan double-entry, komisi agen, refund, policy engine, pemasok SLA, kasus & audit tamper-evident." />
   <meta name="robots" content="index,follow" />
   <meta property="og:title" content="MHUTU — Manajemen Haji & Umrah Terpadu" />
-  <meta property="og:description" content="Sistem manajemen travel haji & umrah untuk shared hosting — dengan jurnal double-entry, engine komisi agen, refund dana penuh, dan audit trail append-only." />
+  <meta property="og:description" content="Evidence-First Operating System untuk travel haji & umrah — jurnal double-entry, komisi agen, refund multi-approval, policy engine berversi, audit tamper-evident, Tanya Data deterministik." />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c99a2e'/%3E%3Crect x='8' y='7' width='16' height='18' rx='1.5' fill='none' stroke='%230a1528' stroke-width='2'/%3E%3Cpath d='M8 13h16M12 13v12M20 13v12' stroke='%230a1528' stroke-width='2'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/style.css" />
@@ -33,14 +33,14 @@
       <div>
         <span class="hero-pill">✦ PPIU · PIHK · KBIHU — siap shared hosting</span>
         <h1>Lapisan kerja harian<br />penyelenggara <em>Haji &amp; Umrah</em></h1>
-        <p class="lead">Dari prospek, dokumen, dan booking anti-oversell — hingga rekonsiliasi keuangan, komisi agen, refund dana penuh, dan bukti proses yang dapat diaudit: jurnal double-entry + audit trail append-only.</p>
+        <p class="lead">Dari prospek, dokumen, dan booking anti-oversell — hingga rekonsiliasi keuangan, komisi agen, refund multi-approval, policy engine berversi, dan bukti proses yang tidak bisa dipalsukan: jurnal double-entry + audit trail tamper-evident.</p>
         <div class="hero-cta">
           <a href="demo.html" class="btn btn-gold">Buka Demo Interaktif →</a>
           <a href="https://github.com/gunaracorp/mhutu" class="btn btn-ghost" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)">Kode Sumber</a>
         </div>
         <div class="hero-meta">
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Neraca saldo wajib berimbang</span>
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> RBAC 5 peran deny-by-default</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Audit tamper-evident (hash chain)</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Paspor selalu ter-mask</span>
         </div>
       </div>
@@ -62,7 +62,7 @@
   </header>
 
   <section class="section" id="fitur">
-    <p class="sec-eyebrow">Modul — Batch 1 + 2 + 3 + 4</p>
+    <p class="sec-eyebrow">Modul — Batch 1 + 2 + 3 + 4 + 4.5 (Maximization)</p>
     <h2 class="sec-title">Semua yang dibutuhkan tim operasional, finance, dan kepatuhan</h2>
     <p class="sec-desc">Prototype penuh berjalan di repo; demo interaktif statis meniru alurnya dengan data sintetis. Jalur produksi: Laravel + MySQL di shared hosting (ADR-001).</p>
     <div class="feat-grid">
@@ -79,6 +79,11 @@
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6"/></svg></div><h3>Refund Parsial Multi-Approval <b style="color:var(--gold-600)">Baru</b></h3><p>Pipeline persetujuan Direktur (L1) → Finance (L2) → proses. Refund parsial dicicil tanpa membatalkan komisi; refund penuh tetap membalik jurnal kas + komisi (ADR-010).</p><span class="tag">BATCH 4 — ADR-011</span></div>
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 20v-9M11 20V4.5M17.5 20v-6"/><path d="M2.5 20.5h19"/></svg></div><h3>Analitik Deskriptif <b style="color:var(--gold-600)">Baru</b></h3><p>Tren penerimaan 6 bulan, funnel CRM, okupansi keberangkatan, rasio beban komisi, dan top agen vs target — agregat dari data domain yang sama dengan jurnal (P20 foundation).</p><span class="tag">BATCH 4 — P20</span></div>
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 20v-9M11 20V4.5M17.5 20v-6"/><path d="M2.5 20.5h19"/></svg></div><h3>Laporan &amp; Ekspor CSV</h3><p>Neraca saldo, buku jurnal, laporan komisi &amp; bukti potong pajak — ekspor CSV dengan BOM + pemisah ; agar Excel Indonesia langsung benar.</p><span class="tag">BATCH 2+3+4</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8 11l3 3 5-6"/></svg></div><h3>Policy &amp; Compliance Engine <b style="color:var(--gold-600)">Baru</b></h3><p>Registry kebijakan berversi: yurisdiksi, penerbit, sumber, tanggal efektif, jadwal review, peta dampak. Status efektif dihitung dari tanggal — tidak ada aturan yang dikeraskan di kode.</p><span class="tag">BATCH 4.5 — ADR-017</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 7.5v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-10"/><path d="M2.5 7.5h19L12 2.5z"/><path d="M10 12h4"/></svg></div><h3>Supplier Reliability Engine <b style="color:var(--gold-600)">Baru</b></h3><p>PO dengan kurs lock, pemenuhan wajib bukti, skor SLA hanya dari bukti terdokumentasi (sampel ≥ 3), konsentrasi risiko, dan simulasi keterlambatan read-only.</p><span class="tag">BATCH 4.5 — ADR-014</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M12 8v5M12 16h.01"/></svg></div><h3>Audit Tamper-Evident <b style="color:var(--gold-600)">Baru</b></h3><p>Setiap event audit dirantai hash sha256 per tenant (GENESIS → …). Satu karakter pun diubah setelah posting — verifikasi gagal pada entryNo bersangkutan.</p><span class="tag">BATCH 4.5 — ADR-016</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.5-.7L3 21l1.8-5.5a8.4 8.4 0 1 1 16.2-4z"/><path d="M8.5 10.5h7M8.5 14h4"/></svg></div><h3>Kasus &amp; Tanya Data <b style="color:var(--gold-600)">Baru</b></h3><p>Insiden/komplain/dispute append-only dengan resolusi wajib, plus copilot read-only deterministik dengan sitasi record, gate metrik uang per peran, dan abstain tanpa menebak.</p><span class="tag">BATCH 4.5 — ADR-015/018</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h13"/><path d="M9 5.5 2.5 12l6.5 6.5"/><path d="M21 4v16"/></svg></div><h3>Proyeksi Kas 13 Minggu &amp; Portabilitas <b style="color:var(--gold-600)">Baru</b></h3><p>Inflow/outflow deterministik dari invoice &amp; komitmen pemasok (kurs lock) dengan asumsi eksplisit; ekspor mhutu-export-v1 dengan manifest + sha256 — data Anda bisa dibawa, bukan lock-in.</p><span class="tag">BATCH 4.5</span></div>
     </div>
   </section>
 
@@ -89,7 +94,7 @@
       <p class="sec-desc">Prinsip tetap sama di kedua jalur: multi-tenant, state machine di server, jurnal append-only, dan RBAC deny-by-default.</p>
       <div class="steps">
         <div class="step"><b class="num">1</b><h3>Prototype (repo ini)</h3><p>Next.js 16 + TypeScript + Prisma + SQLite — bukti alur kerja &amp; spesifikasi hidup yang dapat dijalankan kapan pun.</p></div>
-        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 28 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang.</p></div>
+        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 33 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang, audit hash chain + 5 tabel mesin diferensiasi Batch 4.5.</p></div>
         <div class="step"><b class="num">3</b><h3>Porting Laravel 13</h3><p>Blade + migrations mengikuti skema baseline; runtime PHP 8.3–8.5 di shared hosting (menunggu akses hosting pengguna).</p></div>
       </div>
       <div class="road" id="roadmap">

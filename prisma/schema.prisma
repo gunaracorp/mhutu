@@ -38,6 +38,11 @@ model Tenant {
   commissions     Commission[]
   refunds         Refund[]
   commissionTiers CommissionTier[]
+  // Batch 4.5 — Mesin Diferensiasi (blueprint §5.1, §5.4, §5.5)
+  policyItems     PolicyItem[]
+  suppliers       Supplier[]
+  supplierOrders  SupplierOrder[]
+  cases           CaseFile[]
 }
 
 model User {
@@ -187,6 +192,7 @@ model Departure {
   salesCutoffAt DateTime?
   bookings     Booking[]
   readiness    ReadinessCheck[]
+  supplierOrders SupplierOrder[]
 }
 
 model ReadinessCheck {
@@ -342,6 +348,9 @@ model ComplianceItem {
   updatedAt  DateTime  @updatedAt
 }
 
+// Batch 4.5 — Audit trail TAMPER-EVIDENT (blueprint §5.5, §10):
+// baris berantai — hash = sha256(prevHash | entryNo | ... | meta). Koreksi tidak pernah
+// mengubah baris lama; baris lama tanpa hash (legacy) tidak masuk rantai.
 model AuditEvent {
   id            Int      @id @default(autoincrement())
   tenantId      Int
@@ -355,6 +364,115 @@ model AuditEvent {
   correlationId String   @default(cuid())
   occurredAt    DateTime @default(now())
   meta          String?
+  prevHash      String?  // hash baris sebelumnya (null = legacy / genesis ditandai GENESIS)
+  hash          String?  // sha256 kanonik — rantai hash tenant
+  entryNo       Int?     // nomor urut rantai per tenant
+}
+
+// ===== Batch 4.5 — ENGINE 5.1: Policy & Compliance Engine =====
+// Aturan regulasi tersimpan BERSUMBER dan BERVERSI (yurisdiksi, penerbit, URL sumber,
+// tanggal efektif, pemilik, tanggal review). Modul lain merujuk versi kebijakan —
+// tidak ada aturan yang dikeraskan di kode. Entri demo = CONTOH SINTETIS.
+model PolicyItem {
+  id            Int       @id @default(autoincrement())
+  publicId      String    @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  code          String    // POL-2026-001
+  title         String
+  jurisdiction  String    // id | sa | global
+  issuer        String    // penerbit (contoh: Pihak berwenang yurisdiksi)
+  sourceUrl     String?   // tautan sumber resmi yang direview
+  sourceVerifiedAt DateTime? // tanggal verifikasi terakhir terhadap sumber
+  category      String    // dokumen_jamaah | operasional | keuangan | privasi | pemasaran
+  version       String    @default("v1.0")
+  effectiveFrom DateTime
+  effectiveUntil DateTime?
+  nextReviewAt  DateTime?
+  ownerRole     String?
+  status        String    @default("aktif") // aktif | review | dicabut
+  impactSummary String?   // dampak bila aturan berubah (dokumen/checklist mana yang tersentuh)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// ===== Batch 4.5 — ENGINE 5.4: Supplier Reliability Engine =====
+// Pemasok + pesanan layanan dengan bukti pemenuhan; skor SLA hanya dari catatan
+// pemenuhan/dispute terdokumentasi (bukan opini). Cost terhubung ke keberangkatan.
+model Supplier {
+  id            Int       @id @default(autoincrement())
+  publicId      String    @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  code          String    // SUP-001
+  displayName   String
+  category      String    // hotel | transport | airline | catering | handling | perlengkapan
+  contactName   String?
+  phone         String?
+  country       String    @default("SA")
+  contractNote  String?
+  status        String    @default("aktif") // aktif | evaluasi | hitam_list
+  orders        SupplierOrder[]
+  createdAt     DateTime  @default(now())
+}
+
+model SupplierOrder {
+  id            Int       @id @default(autoincrement())
+  @@unique([tenantId, number])
+  publicId      String    @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  supplierId    Int
+  supplier      Supplier  @relation(fields: [supplierId], references: [id])
+  departureId   Int?
+  departure     Departure? @relation(fields: [departureId], references: [id])
+  number        String    // PO-2026-0001
+  serviceDesc   String
+  currency      String    @default("SAR")
+  amount        Int
+  rateToIdr     Int       @default(4200) // kurs lock saat pesanan (IDR per unit valas)
+  status        String    @default("dipesan") // dipesan | dikonfirmasi | terpenuhi | bermasalah | dibatalkan
+  promisedAt    DateTime? // tanggal janji pemenuhan
+  fulfilledAt   DateTime?
+  evidenceNote  String?   // bukti pemenuhan (voucher, berita acara)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// ===== Batch 4.5 — ENGINE 5.5: Evidence & Case Management =====
+// Insiden/komplain/dokumen darurat = kasus dengan bukti, pelaku, waktu, status.
+// Setiap pembaruan tercatat sebagai CaseUpdate (append-only, tersambung audit trail).
+model CaseFile {
+  id            Int       @id @default(autoincrement())
+  @@unique([tenantId, number])
+  publicId      String    @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  number        String    // CASE-2026-0001
+  caseType      String    // insiden | komplain | dokumen_darurat | kehilangan | dispute_vendor
+  title         String
+  priority      String    @default("sedang") // rendah | sedang | tinggi | kritis
+  refType       String?   // Booking | Departure | Pilgrim | SupplierOrder
+  refPublicId   String?
+  status        String    @default("terbuka") // terbuka | ditangani | eskalasi | selesai | ditutup
+  ownerRole     String?
+  openedAt      DateTime  @default(now())
+  closedAt      DateTime?
+  resolution    String?
+  updates       CaseUpdate[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model CaseUpdate {
+  id         Int       @id @default(autoincrement())
+  caseId     Int
+  caseFile   CaseFile  @relation(fields: [caseId], references: [id])
+  actorName  String
+  actorRole  String
+  note       String
+  evidenceNote String? // rujukan bukti (VaultFile/jurnal/dokumen)
+  createdAt  DateTime  @default(now())
 }
 
 model OutboxEvent {

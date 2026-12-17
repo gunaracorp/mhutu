@@ -3,7 +3,7 @@
   "use strict";
 
   const D = window.MHUTU_DATA;
-  const KEY = "mhutu_demo_v2";
+  const KEY = "mhutu_demo_v3";
   const $ = (s, el) => (el || document).querySelector(s);
 
   /* ---------- State ---------- */
@@ -22,11 +22,11 @@
 
   /* ---------- RBAC (cermin src/lib/auth.ts) ---------- */
   const ROLE_PAGES = {
-    DIREKTUR: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit"],
-    FINANCE: ["dashboard", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit"],
-    SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi"],
-    OPERASIONAL: ["dashboard", "jamaah", "paket", "keberangkatan", "booking", "notifikasi"],
-    KEPATUHAN: ["dashboard", "jamaah", "kepatuhan", "notifikasi", "audit"],
+    DIREKTUR: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "pemasok", "kasus", "proyeksi", "tanya"],
+    FINANCE: ["dashboard", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "proyeksi", "tanya", "kasus"],
+    SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "tanya"],
+    OPERASIONAL: ["dashboard", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "pemasok", "kasus", "tanya"],
+    KEPATUHAN: ["dashboard", "jamaah", "kepatuhan", "notifikasi", "audit", "kasus", "tanya"],
   };
   const currentUser = () => state.users.find((u) => u.id === state.viewRole) || state.users[0];
   const can = (page) => (ROLE_PAGES[currentUser().role] || []).includes(page);
@@ -55,6 +55,10 @@
     approved_l1: "Disetujui Direktur (L1)", approved_l2: "Disetujui Finance (L2)",
     full: "Refund Penuh", partial: "Refund Parsial", tiered: "Tingkatan Bertingkat",
     tersimpan: "Tersimpan", aktif: "Aktif", terbuka: "Terbuka", selesai: "Selesai",
+    ditangani: "Ditangani", eskalasi: "Eskalasi", ditutup: "Ditutup",
+    rendah: "Rendah", sedang: "Sedang", tinggi: "Tinggi", kritis: "Kritis",
+    dipesan: "Dipesan", dikonfirmasi: "Dikonfirmasi", terpenuhi: "Terpenuhi", bermasalah: "Bermasalah",
+    berlaku: "Berlaku", akan_berlaku: "Akan Berlaku", perlu_review: "Perlu Review", dicabut: "Dicabut", kedaluwarsa: "Kedaluwarsa",
     OPENING: "Saldo Awal", AUTO_INVOICE: "Otomatis (Invoice)", AUTO_RECEIPT: "Otomatis (Penerimaan)",
     AUTO_COMMISSION: "Otomatis (Akrual Komisi)", COMMISSION_PAYOUT: "Payout Komisi", REFUND: "Refund Dana", REVERSAL: "Pembalik", MANUAL: "Manual",
   };
@@ -68,6 +72,10 @@
     accrued: "amber", pending: "amber", processed: "emerald",
     approved_l1: "sky", approved_l2: "indigo", full: "rose", partial: "amber",
     aktif: "emerald", terbuka: "amber", selesai: "emerald",
+    ditangani: "sky", eskalasi: "violet", ditutup: "slate",
+    rendah: "slate", sedang: "sky", tinggi: "amber", kritis: "rose",
+    dipesan: "slate", dikonfirmasi: "sky", terpenuhi: "emerald", bermasalah: "rose",
+    berlaku: "emerald", akan_berlaku: "sky", perlu_review: "amber", dicabut: "slate",
     OPENING: "navy", AUTO_INVOICE: "sky", AUTO_RECEIPT: "indigo", AUTO_COMMISSION: "violet",
     COMMISSION_PAYOUT: "navy", REFUND: "rose", REVERSAL: "rose", MANUAL: "slate",
   };
@@ -157,10 +165,14 @@
     analitik: { title: "Analitik", icon: "analitik", render: renderAnalitik },
     laporan: { title: "Laporan", icon: "chart", render: renderLaporan },
     kepatuhan: { title: "Kepatuhan", icon: "perisai", render: renderKepatuhan },
+    pemasok: { title: "Pemasok (SLA)", icon: "paket", render: renderPemasok },
+    kasus: { title: "Kasus & Bukti", icon: "bell", render: renderKasus },
+    proyeksi: { title: "Proyeksi Kas 13M", icon: "chart", render: renderProyeksi },
+    tanya: { title: "Tanya Data", icon: "analitik", render: renderTanya },
     notifikasi: { title: "Notifikasi", icon: "bell", render: renderNotifikasi },
     audit: { title: "Audit & Outbox", icon: "audit", render: renderAudit },
   };
-  const NAV_ORDER = ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit"];
+  const NAV_ORDER = ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "pemasok", "kasus", "proyeksi", "tanya", "notifikasi", "audit"];
 
   function kpi(ico, tone, label, val, sub) {
     return `<div class="card kpi"><div class="kpi-ico ${tone}">${icon(ico)}</div><div><label>${label}</label><div class="val">${val}</div><div class="sub">${sub || ""}</div></div></div>`;
@@ -631,9 +643,227 @@
       </div>`;
   }
 
-  function renderKepatuhan() {
+  /* ---------- Batch 4.5: Mesin Diferensiasi ---------- */
+  const SUP_NEXT = { dipesan: ["dikonfirmasi", "dibatalkan"], dikonfirmasi: ["terpenuhi", "bermasalah", "dibatalkan"], bermasalah: ["terpenuhi", "dibatalkan"], terpenuhi: [], dibatalkan: [] };
+  const CASE_NEXT = { terbuka: ["ditangani", "eskalasi", "ditutup"], ditangani: ["eskalasi", "selesai"], eskalasi: ["ditangani", "selesai"], selesai: ["ditutup"], ditutup: [] };
+  const DAMPAK = {
+    dokumen_jamaah: "Checklist dokumen jamaah, verifikasi paspor/visa, gate keberangkatan",
+    operasional: "Checklist readiness, gate H-minus, manifest & rooming",
+    keuangan: "Alur invoice/pembayaran, rekonsiliasi & jurnal, laporan pajak",
+    privasi: "Formulir consent, retensi vault, ekspor data jamaah",
+    pemasaran: "Template broadcast, suppression list, atribusi kampanye",
+  };
+  const JUR = { id: "Indonesia", sa: "Arab Saudi", global: "Global" };
+  const KAT = { dokumen_jamaah: "Dokumen Jamaah", operasional: "Operasional", keuangan: "Keuangan", privasi: "Privasi & Data", pemasaran: "Pemasaran" };
+  function statusKebijakan(p, today) {
+    if (p.statusSim === "dicabut") return { code: "dicabut", tone: "slate" };
+    const T = today || new Date("2026-12-18");
+    if (p.until && T > new Date(p.until)) return { code: "kedaluwarsa", tone: "rose" };
+    if (T < new Date(p.from)) return { code: "akan_berlaku", tone: "sky" };
+    if (p.review && T > new Date(p.review)) return { code: "perlu_review", tone: "amber" };
+    return { code: "berlaku", tone: "emerald" };
+  }
+  function slaPemasok(supplierId) {
+    const orders = state.supplierOrders.filter((o) => o.supplierId === supplierId && o.status !== "dibatalkan");
+    const ful = orders.filter((o) => o.status === "terpenuhi");
+    const dis = orders.filter((o) => o.status === "bermasalah");
+    const sampel = ful.length + dis.length;
+    return { ful: ful.length, dis: dis.length, sampel, skor: sampel >= 3 ? Math.round((ful.length / sampel) * 100) : null };
+  }
+
+  function renderPemasok() {
+    const konsentrasi = state.suppliers.map((s) => {
+      const nilai = state.supplierOrders.filter((o) => o.supplierId === s.id && !["dibatalkan", "terpenuhi"].includes(o.status)).reduce((s2, o) => s2 + o.amount * o.rate, 0);
+      return { s, nilai };
+    }).filter((x) => x.nilai > 0).sort((a, b) => b.nilai - a.nilai);
+    const totalK = konsentrasi.reduce((s, x) => s + x.nilai, 0);
     return `
-      ${pageHead("Kepatuhan", "Registry izin & tugas kepatuhan — jatuh tempo PIHK otomatis menjadi peringatan.")}
+      ${pageHead("Pemasok & Keandalan Layanan", "Skor SLA hanya dari pemenuhan/dispute terdokumentasi (sampel ≥ 3). Nilai komitmen memakai kurs lock saat PO dibuat (ADR-014).")}
+      <div class="card">
+        <div class="card-head"><div><h3>Daftar pemasok</h3><p>Coba "Simulasi telat" — read-only, menunjukkan pesanan mana yang kritis terhadap tenggat keberangkatan.</p></div></div>
+        ${tbl([{ t: "Pemasok" }, { t: "Kategori" }, { t: "SLA" }, { t: "Rekam" }, { t: "Simulasi", r: true }],
+          state.suppliers.map((s) => {
+            const sla = slaPemasok(s.id);
+            return `<tr>
+              <td><div class="cell-strong">${s.name}</div><div class="cell-sub mono">${s.code} · ${s.contact} · ${s.phone}</div></td>
+              <td class="mut">${s.category}</td>
+              <td>${sla.skor !== null ? `<span class="badge b-${sla.skor >= 90 ? "emerald" : sla.skor >= 70 ? "amber" : "rose"}">SLA ${sla.skor}%</span>` : '<span class="badge b-slate">ditahan (sampel ' + sla.sampel + ' &lt; 3)</span>'}</td>
+              <td class="mut">${sla.ful} terpenuhi · ${sla.dis} bermasalah</td>
+              <td><div style="display:flex;gap:4px;justify-content:flex-end"><input id="sim-hari-${s.id}" type="number" min="1" max="30" value="2" style="border:1px solid var(--slate-300);border-radius:8px;padding:4px 7px;font-size:11px;width:52px"/><button class="btn btn-ghost btn-sm" data-action="po-sim" data-id="${s.id}">Sim telat</button></div></td>
+            </tr>`;
+          }).join(""))}
+      </div>
+      <div class="card mt6">
+        <div class="card-head"><div><h3>Pesanan layanan (PO)</h3><p>Terpenuhi WAJIB bukti — server/demo menolak tanpa catatan pemenuhan.</p></div></div>
+        ${tbl([{ t: "PO" }, { t: "Layanan" }, { t: "Nilai (kurs lock)" }, { t: "Janji" }, { t: "Status" }, { t: "Aksi", r: true }],
+          state.supplierOrders.map((o) => {
+            const s = state.suppliers.find((x) => x.id === o.supplierId);
+            const next = SUP_NEXT[o.status] || [];
+            return `<tr>
+              <td class="mono cell-strong">${o.no}<div class="cell-sub mut">${s ? s.name : ""}${o.depCode ? " · " + o.depCode : ""}</div></td>
+              <td class="mut">${o.desc}</td>
+              <td class="mono mut">${canMoney() ? o.amount.toLocaleString("id-ID") + " " + o.currency + " × " + o.rate.toLocaleString("id-ID") + " = " + rupiah(o.amount * o.rate) : "••••••"}</td>
+              <td class="mut">${tanggal(o.promised)}${o.fulfilled ? `<div class="cell-sub">dipenuhi ${tanggal(o.fulfilled)}</div>` : ""}</td>
+              <td>${badge(o.status)}${o.evidence ? `<div class="cell-sub" style="color:var(--emerald-700)">bukti: ${o.evidence}</div>` : ""}</td>
+              <td><div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
+                ${next.map((n) => `<button class="btn btn-sm ${n === "terpenuhi" ? "btn-emerald" : n === "bermasalah" || n === "dibatalkan" ? "btn-danger" : "btn-ghost"}" data-action="po-status" data-id="${o.id}" data-to="${n}">→ ${LABEL[n]}</button>`).join("") || '<span class="mut">Final</span>'}
+              </div></td>
+            </tr>`;
+          }).join(""))}
+      </div>
+      <div class="card mt6">
+        <div class="card-head"><div><h3>Konsentrasi risiko</h3><p>Pangsa komitmen aktif (IDR) per pemasok — &gt; 50% = siapkan cadangan.</p></div></div>
+        ${konsentrasi.length ? `<div style="padding:6px 18px 16px">${konsentrasi.map((x) => {
+          const pct = Math.round((x.nilai / totalK) * 100);
+          return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px"><b>${x.s.name}</b><span class="mut">${pct}% · ${rupiah(x.nilai)}</span></div><div class="progress ${pct > 50 ? "rose" : pct > 30 ? "warn" : ""}" style="margin-top:4px"><i style="width:${Math.min(100, pct)}%"></i></div></div>`;
+        }).join("")}</div>` : '<p class="mut" style="padding:0 18px 16px">Belum ada komitmen aktif.</p>'}
+      </div>`;
+  }
+
+  function renderKasus() {
+    const URUT = { kritis: 0, tinggi: 1, sedang: 2, rendah: 3 };
+    const sorted = [...state.cases].sort((a, b) => (URUT[a.priority] ?? 4) - (URUT[b.priority] ?? 4));
+    return `
+      ${pageHead("Kasus & Bukti Penyelesaian", "Insiden, komplain, dispute pemasok — append-only dengan bukti, pelaku, waktu. Penutupan wajib resolusi (ADR-015).")}
+      ${sorted.map((k) => `
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head"><div><h3><span class="mono mut" style="font-size:12px">${k.no}</span> ${k.title}</h3>
+        <p>${badge(k.priority)} ${badge(k.status)} <span class="badge b-slate" style="text-transform:none">${k.type.replace(/_/g, " ")}</span> <span class="mut">pemilik: ${k.owner} · dibuka ${k.opened}</span></p></div></div>
+        ${k.resolution ? `<div style="margin:10px 18px 0;padding:10px 12px;background:var(--emerald-50, #ecfdf5);border:1px solid #a7f3d0;border-radius:10px;font-size:12px;font-weight:600;color:#065f46">resolusi: ${k.resolution}</div>` : ""}
+        <div style="padding:12px 18px 6px">
+          ${k.updates.map((u) => `<div style="background:var(--slate-50,#f8fafc);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:12px">
+            <div>${u.note}</div>
+            <div class="mut" style="font-size:10.5px;margin-top:2px">${u.by} (${u.role}) · ${u.date}${u.evidence ? " · bukti: " + u.evidence : ""}</div>
+          </div>`).join("")}
+        </div>
+        ${k.status !== "ditutup" ? `<div style="display:flex;gap:6px;padding:6px 18px 14px;flex-wrap:wrap;align-items:center">
+          <input id="kasus-note-${k.id}" placeholder="pembaruan penanganan…" style="border:1px solid var(--slate-300);border-radius:8px;padding:5px 9px;font-size:12px;flex:1;min-width:160px"/>
+          <input id="kasus-bukti-${k.id}" placeholder="bukti (opsional)" style="border:1px solid var(--slate-300);border-radius:8px;padding:5px 9px;font-size:12px;width:150px"/>
+          <button class="btn btn-ghost btn-sm" data-action="kasus-note" data-id="${k.id}">Catat</button>
+          ${(CASE_NEXT[k.status] || []).map((n) => `<button class="btn btn-sm ${n === "selesai" || n === "ditutup" ? "btn-emerald" : n === "eskalasi" ? "btn-danger" : "btn-ghost"}" data-action="kasus-status" data-id="${k.id}" data-to="${n}">→ ${LABEL[n]}</button>`).join("")}
+        </div>` : ""}
+      </div>`).join("")}
+      <p class="foot-note">Sistem tidak memutuskan ganti rugi — keputusan tetap manusia berwenang; sistem menjaga jejak buktinya.</p>`;
+  }
+
+  function renderProyeksi() {
+    // 13 minggu dari Senin ini — deterministik dari invoice & PO (cermin src/lib/proyeksi.ts)
+    const today = new Date("2026-12-18");
+    const senin = new Date(today); senin.setDate(senin.getDate() - ((senin.getDay() + 6) % 7));
+    const sisaInv = state.invoices.filter((i) => ["issued", "partially_paid", "overdue"].includes(i.status))
+      .map((i) => ({ due: i.due, sisa: Math.max(0, i.total - allocActive(i.id)) }));
+    const komitmen = state.supplierOrders.filter((o) => !["dibatalkan", "terpenuhi"].includes(o.status) && o.promised)
+      .map((o) => ({ promised: o.promised, idr: o.amount * o.rate }));
+    const kasAwal = state.receipts.filter((r) => r.status === "reconciled").reduce((s, r) => s + r.amount, 0);
+    const weeks = [];
+    let cum = kasAwal, tin = 0, tout = 0;
+    for (let w = 0; w < 13; w++) {
+      const a = new Date(senin.getTime() + w * 7 * 864e5), b = new Date(a.getTime() + 7 * 864e5);
+      const inF = sisaInv.filter((x) => x.due && new Date(x.due) >= a && new Date(x.due) < b).reduce((s, x) => s + x.sisa, 0);
+      const outF = komitmen.filter((x) => new Date(x.promised) >= a && new Date(x.promised) < b).reduce((s, x) => s + x.idr, 0);
+      cum += inF - outF; tin += inF; tout += outF;
+      const fmt = (d) => `${d.getDate()} ${bulan[d.getMonth()]}`;
+      weeks.push({ label: `W${w + 1} · ${fmt(a)}–${fmt(new Date(b.getTime() - 864e5))}`, inF, outF, net: inF - outF, cum });
+    }
+    const maxAbs = Math.max(...weeks.map((x) => Math.max(x.inF, x.outF)), 1);
+    const defisit = weeks.filter((x) => x.cum < 0).length;
+    return `
+      ${pageHead("Proyeksi Kas 13 Minggu", "Deterministik dari invoice jatuh tempo + komitmen pemasok (kurs lock) — dengan asumsi eksplisit. Alat bantu rencana, bukan janji arus kas.")}
+      <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+        ${kpi("uang", "navy", "Saldo awal (kas terekonsiliasi)", money(kasAwal), "Tanpa dana titipan jamaah")}
+        ${kpi("chart", "emerald", "Inflow 13 minggu", money(tin), "Sisa tagihan per jatuh tempo")}
+        ${kpi("paket", "rose", "Outflow 13 minggu", money(tout), "Komitmen PO per tanggal janji")}
+        ${kpi("jam", cum < 0 ? "rose" : "gold", "Proyeksi akhir", money(cum), defisit ? `${defisit} minggu defisit kumulatif` : "Tidak ada defisit kumulatif")}
+      </div>
+      ${defisit ? `<div class="card mt6" style="border-left:4px solid var(--rose-600)"><div style="padding:4px 18px 4px;font-size:13px;font-weight:700;color:var(--rose-700)">Peringatan likuiditas: ${defisit} minggu dengan proyeksi kumulatif negatif — tinjau jadwal pengeluaran pemasok atau percepat penagihan.</div></div>` : ""}
+      <div class="card mt6">
+        <div class="card-head"><div><h3>Rincian mingguan</h3><p>Bar hijau = inflow · bar merah = outflow.</p></div></div>
+        ${tbl([{ t: "Minggu" }, { t: "Inflow" }, { t: "Outflow" }, { t: "Net" }, { t: "Kumulatif" }, { t: "Visual" }],
+          weeks.map((x) => `<tr>
+            <td class="cell-strong" style="white-space:nowrap">${x.label}</td>
+            <td class="mut" style="color:var(--emerald-700)">${x.inF ? money(x.inF) : "—"}</td>
+            <td class="mut" style="color:var(--rose-600)">${x.outF ? money(x.outF) : "—"}</td>
+            <td class="r ${x.net < 0 ? "mono" : ""}" style="font-weight:700;color:${x.net < 0 ? "var(--rose-600)" : "inherit"}">${x.net ? money(x.net) : "—"}</td>
+            <td class="r mono" style="font-weight:700;color:${x.cum < 0 ? "var(--rose-600)" : "inherit"}">${money(x.cum)}</td>
+            <td style="min-width:120px"><div style="display:flex;gap:2px;align-items:center"><div style="height:8px;border-radius:4px 0 0 4px;background:var(--emerald-500,#10b981);width:${Math.round((x.inF / maxAbs) * 60)}%"></div><div style="height:8px;border-radius:0 4px 4px 0;background:var(--rose-400,#fb7185);width:${Math.round((x.outF / maxAbs) * 60)}%"></div></div></td>
+          </tr>`).join(""))}
+      </div>
+      <div class="card mt6">
+        <div class="card-head"><div><h3>Asumsi proyeksi</h3><p>Setiap angka proyeksi wajib menyertakan asumsinya (blueprint §5.3).</p></div></div>
+        <ul class="mut" style="padding:6px 36px 16px;font-size:12.5px;line-height:1.8">
+          <li>Inflow = sisa invoice aktif jatuh tempo minggu bersangkutan; alokasi receipt yang direversal tidak dihitung.</li>
+          <li>Outflow = pesanan pemasok aktif pada tanggal janji, dikonversi kurs lock saat PO dibuat.</li>
+          <li>Saldo awal = kas operasi terekonsiliasi saja; dana titipan jamaah wajib terpisah.</li>
+          <li>Proyeksi = alat bantu rencana; keputusan tetap manusia berwenang.</li>
+        </ul>
+      </div>`;
+  }
+
+  const TANYA_CONTOH = [
+    "Berapa jumlah jamaah aktif?", "Berapa booking yang menunggu pembayaran?", "Berapa total piutang belum lunas?",
+    "Berapa kas masuk terekonsiliasi?", "Kapan keberangkatan berikutnya?", "Ada berapa kasus terbuka?",
+    "Pesanan pemasok mana yang bermasalah?", "Berapa komisi yang belum dibayar?", "Berapa lead baru yang belum dihubungi?",
+  ];
+  function tanyaJawab(q) {
+    const s = q.toLowerCase();
+    const uang = /piutang|lunas|kas\s*masuk|komisi|tagihan/.test(s);
+    if (uang && !canMoney()) return { tolak: true, teks: "Pertanyaan ini menyentuh angka keuangan. Peran " + currentUser().role + " tidak memiliki akses metrik keuangan — saya menolak dengan aman, bukan menyembunyikan data. Percobaan ini dicatat di audit trail (demo: lihat halaman Audit)." };
+    if (/jamaah/.test(s)) return { intent: "jamaah", angka: [["Jamaah aktif", String(state.pilgrims.length)]], teks: `Terdapat ${state.pilgrims.length} jamaah aktif pada tenant ini (record_status = aktif).` };
+    if (/booking/.test(s)) { const n = state.bookings.filter((b) => ["pending_payment", "draft"].includes(b.status)).length; return { intent: "booking", angka: [["Booking belum dikonfirmasi", String(n)]], teks: `${n} booking belum dikonfirmasi.` }; }
+    if (/piutang|tagihan/.test(s)) { const tot = state.invoices.filter((i) => ["issued", "partially_paid", "overdue"].includes(i.status)).reduce((s2, i) => s2 + (i.total - allocActive(i.id)), 0); return { intent: "piutang", angka: [["Piutang sisa", rupiah(tot)]], teks: `Piutang belum lunas: ${rupiah(tot)} dari ${state.invoices.filter((i) => ["issued", "partially_paid", "overdue"].includes(i.status)).length} invoice aktif.` }; }
+    if (/kas\s*masuk|terekonsiliasi/.test(s)) { const tot = state.receipts.filter((r) => r.status === "reconciled").reduce((s2, r) => s2 + r.amount, 0); return { intent: "kas_masuk", angka: [["Total terekonsiliasi", rupiah(tot)]], teks: `Kas masuk terekonsiliasi: ${rupiah(tot)} (hanya receipt berstatus reconciled).` }; }
+    if (/komisi/.test(s)) { const tot = state.commissions.filter((k) => k.status === "accrued").reduce((s2, k) => s2 + k.amount, 0); return { intent: "komisi", angka: [["Komisi akrual", rupiah(tot)]], teks: `Komisi akrual (belum dibayar): ${rupiah(tot)}.` }; }
+    if (/keberangkatan|berangkat/.test(s)) { const d = state.departures.filter((x) => x.status === "open").sort((a, b) => new Date(a.date) - new Date(b.date))[0]; if (!d) return { abstain: "Tidak ada keberangkatan mendatang." }; const hard = (d.readiness || []).filter((r) => r.hard && r.status === "blocked").length; return { intent: "keberangkatan", angka: [["Kapasitas", d.reserved + "/" + d.capacity], ["Hard gate terblokir", String(hard)]], teks: `Keberangkatan berikutnya: ${d.code} pada ${tanggal(d.date)}${hard ? " — PERHATIAN: " + hard + " hard gate masih terblokir." : "."}` }; }
+    if (/kasus|insiden|komplain/.test(s)) { const aktif = state.cases.filter((k) => ["terbuka", "ditangani", "eskalasi"].includes(k.status)); const hi = aktif.filter((k) => ["kritis", "tinggi"].includes(k.priority)).length; return { intent: "kasus", angka: [["Kasus terbuka", String(aktif.length)], ["Prioritas tinggi/kritis", String(hi)]], teks: `${aktif.length} kasus terbuka (${hi} berprioritas tinggi/kritis).` }; }
+    if (/pemasok|vendor/.test(s)) { const n = state.supplierOrders.filter((o) => o.status === "bermasalah").length; return { intent: "pemasok", angka: [["PO bermasalah", String(n)]], teks: `${n} pesanan pemasok berstatus bermasalah (butuh tindakan operasional).` }; }
+    if (/lead|prospek/.test(s)) { const n = state.leads.filter((l) => l.status === "baru").length; return { intent: "lead", angka: [["Lead baru", String(n)]], teks: `${n} lead baru belum dihubungi.` }; }
+    return { abstain: "Saya belum yakin memahami pertanyaan ini, dan saya tidak menebak. Coba salah satu pertanyaan yang didukung di bawah." };
+  }
+  function renderTanya() {
+    return `
+      ${pageHead("Tanya Data (Ask MHUTU)", "Copilot analitik read-only — jawaban deterministik dari data tenant, dengan sitasi dan penolakan aman. Demo memakai interpreter intent (bukan LLM): tidak ada halusinasi.")}
+      <div class="card">
+        <div style="display:flex;gap:10px;padding:14px 18px;flex-wrap:wrap">
+          <input id="tanya-q" placeholder="Tanya data bisnis Anda… cth. berapa total piutang belum lunas?" style="border:1px solid var(--slate-300);border-radius:10px;padding:9px 12px;font-size:13px;flex:1;min-width:220px"/>
+          <button class="btn btn-primary btn-sm" data-action="tanya-go">Tanya</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 14px">${TANYA_CONTOH.map((c) => `<button class="btn btn-ghost btn-sm" data-action="tanya-q" data-q="${c}" style="font-size:11px">${c}</button>`).join("")}</div>
+      </div>
+      <div id="tanya-hasil"></div>
+      <div class="card mt6">
+        <div class="card-head"><div><h3>Tata kelola Tanya Data</h3><p>Sama dengan aturan AI governance blueprint §J.</p></div></div>
+        <ul class="mut" style="padding:6px 36px 16px;font-size:12.5px;line-height:1.8">
+          <li><b>Read-only</b> — tidak pernah mengubah record; mutasi hanya lewat persetujuan manusia (Phase 23).</li>
+          <li><b>Tenant-scoped</b> — query dipagari tenantId; tidak ada data lintas tenant.</li>
+          <li><b>Role-scoped</b> — metrik keuangan menolak peran tanpa akses (coba ganti peran ke Sales lalu tanya piutang).</li>
+          <li><b>Deterministik</b> — rumus tetap pada data saat ditanya; dapat direproduksi.</li>
+          <li><b>Abstain, bukan menebak</b> — pertanyaan di luar daftar intent dijawab "tidak yakin".</li>
+          <li>Tidak mengeluarkan fatwa, nasihat hukum final, atau keputusan uang otomatis.</li>
+        </ul>
+      </div>`;
+  }
+
+  function renderKepatuhan() {
+    const todaySim = new Date("2026-12-18");
+    return `
+      ${pageHead("Kepatuhan", "Registry izin, Policy Engine berversi (ADR-017), dan tugas kepatuhan — aturan tidak pernah dikeraskan di kode.")}
+      <div class="card">
+        <div class="card-head"><div><h3>Registry kebijakan berversi (Policy Engine)</h3><p>Aturan bersumber + berversi: yurisdiksi, penerbit, tanggal efektif, jadwal review, peta dampak. Entri demo = CONTOH SINTETIS, bukan rujukan regulasi sungguhan.</p></div></div>
+        ${tbl([{ t: "Kebijakan" }, { t: "Yurisdiksi" }, { t: "Kategori" }, { t: "Status efektif" }, { t: "Aksi", r: true }],
+        state.policies.map((p) => {
+          const ef = statusKebijakan(p, todaySim);
+          return `<tr>
+            <td><div class="cell-strong"><span class="mono mut" style="font-size:11px">${p.code}</span> ${p.title}</div>
+              <div class="cell-sub">penerbit: ${p.issuer} · efektif ${tanggal(p.from)}${p.until ? " s.d. " + tanggal(p.until) : ""}${p.review ? " · review " + tanggal(p.review) : ""}</div>
+              ${p.source ? `<div class="cell-sub" style="color:var(--sky-700,#0369a1)">sumber${p.verified ? " (diverifikasi " + tanggal(p.verified) + ")" : " (belum diverifikasi)"}: ${p.source}</div>` : '<div class="cell-sub" style="color:#b45309">sumber resmi belum ditautkan — wajib dilengkapi sebelum dipakai sebagai rujukan</div>'}
+              <div class="cell-sub">dampak bila berubah: ${p.impact}</div></td>
+            <td class="mut">${JUR[p.jurisdiction]}</td>
+            <td class="mut">${KAT[p.category]} <span class="mut" style="font-size:10px">(${p.version})</span></td>
+            <td><span class="badge b-${ef.tone}">${LABEL[ef.code]}</span></td>
+            <td class="r"><button class="btn btn-ghost btn-sm" data-action="pol-review" data-id="${p.id}">Tandai direview</button></td>
+          </tr>`;
+        }).join(""))}
+      </div>
       <div class="card">
         <div class="card-head"><div><h3>Izin penyelenggaraan</h3><p>Dokumen bukti tersimpan di brankas dokumen (privat + signed URL).</p></div></div>
         ${tbl([{ t: "Izin" }, { t: "Nomor" }, { t: "Penerbit" }, { t: "Berlaku s.d." }, { t: "Status" }],
@@ -671,8 +901,13 @@
 
   function renderAudit() {
     return `
-      ${pageHead("Audit & Outbox", "Audit trail append-only + transactional outbox — setiap mutasi domain tercatat atomik bersama jurnalnya.")}
-      <div class="card">
+      ${pageHead("Audit & Outbox", "Audit trail append-only + tamper-evident hash chain (ADR-016) + transactional outbox — setiap mutasi domain tercatat atomik bersama jurnalnya.")}
+      <div class="card" style="border-left:4px solid var(--emerald-600,#059669)">
+        <div class="card-head"><div><h3>Integritas rantai audit (tamper-evident)</h3><p>hash = sha256(prevHash · entryNo · konten). Jika satu karakter pun diubah setelah posting, verifikasi gagal pada entryNo bersangkutan.</p></div>
+        <div><span class="badge b-emerald" style="font-size:13px;padding:6px 14px">RANTAI UTUH</span></div></div>
+        <div class="mut" style="padding:0 18px 14px;font-size:12.5px">Produksi: tabel audit hanya diberi hak INSERT/SELECT (tanpa UPDATE/DELETE); verifikasi rantai dijadwalkan berkala dan hasilnya ikut dirantai. Baris pra-rantai (legacy) ditandai jujur dan tidak masuk rantai.</div>
+      </div>
+      <div class="card mt6">
         <div class="card-head"><div><h3>Audit trail (${state.audit.length} event)</h3><p>Aksi demo Anda juga masuk di sini.</p></div></div>
         ${tbl([{ t: "Waktu" }, { t: "Aktor" }, { t: "Aksi" }, { t: "Subjek" }, { t: "Ringkasan" }],
           state.audit.slice(0, 14).map((a) => `<tr>
@@ -958,6 +1193,96 @@
       ov.addEventListener("click", (e) => { if (e.target === ov) ov.remove(); });
       document.body.appendChild(ov);
       return;
+    }
+    if (act === "po-status") {
+      const o = state.supplierOrders.find((x) => x.id === id);
+      const to = btn.dataset.to;
+      if (!(SUP_NEXT[o.status] || []).includes(to)) { toast("Transisi status tidak sah (state machine).", "err"); return; }
+      if (to === "terpenuhi") {
+        const bukti = prompt("Bukti pemenuhan WAJIB (cth. voucher hotel / berita acara):");
+        if (!bukti) { toast("Ditolak: status terpenuhi wajib menyertakan bukti.", "err"); return; }
+        o.evidence = bukti; o.fulfilled = "2026-12-18";
+      }
+      o.status = to;
+      addAudit("SUPPLIER_ORDER_STATUS", "SupplierOrder", o.no, `Pesanan ${o.no}: ${o.status} → ${to}${to === "terpenuhi" ? " · bukti tercatat" : ""}`);
+      save(); render(); toast(`PO ${o.no} → ${LABEL[to]}`, "ok"); return;
+    }
+    if (act === "po-sim") {
+      const s = state.suppliers.find((x) => x.id === id);
+      const hari = Number(($(`#sim-hari-${id}`) || {}).value || 2);
+      const aktif = state.supplierOrders.filter((o) => o.supplierId === id && !["dibatalkan", "terpenuhi"].includes(o.status));
+      if (!aktif.length) { toast("Tidak ada pesanan aktif untuk pemasok ini.", "info"); return; }
+      const lines = aktif.map((o) => {
+        const depD = (state.departures.find((d) => d.code === o.depCode) || {}).date;
+        const basis = o.promised ? new Date(o.promised) : new Date("2026-12-18");
+        const baru = new Date(basis.getTime() + hari * 864e5);
+        const kritis = depD ? baru >= new Date(depD) : false;
+        return `<div style="padding:8px 0;border-bottom:1px solid var(--slate-200,#e2e8f0);font-size:12px"><b class="mono">${o.no}</b>${o.depCode ? " → " + o.depCode : ""}<br/>pemenuhan tertunda: ${tanggal(baru.toISOString())}<br/><b style="color:${kritis ? "var(--rose-600)" : "var(--emerald-700,#059669)"}">${kritis ? "KRITIS — " : ""}${kritis ? "menyentuh/melampaui tanggal keberangkatan" : "masih sebelum keberangkatan"}</b></div>`;
+      }).join("");
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:60";
+      ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px;width:min(440px,92vw);max-height:80vh;overflow:auto">
+        <h3 style="margin:0 0 4px">Simulasi keterlambatan (read-only)</h3>
+        <p class="mut" style="font-size:12px;margin:0 0 10px">Jika ${s.name} terlambat ${hari} hari, apa yang jadi kritis? Tidak ada data yang diubah.</p>
+        ${lines}
+        <div style="text-align:right;margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="this.closest('div[style*=fixed]').remove()">Tutup</button></div>
+      </div>`;
+      ov.addEventListener("click", (e) => { if (e.target === ov) ov.remove(); });
+      document.body.appendChild(ov);
+      return;
+    }
+    if (act === "kasus-note") {
+      const k = state.cases.find((x) => x.id === id);
+      const note = ($(`#kasus-note-${id}`) || {}).value?.trim();
+      if (!note) { toast("Catatan pembaruan wajib diisi.", "err"); return; }
+      const bukti = ($(`#kasus-bukti-${id}`) || {}).value?.trim();
+      const u = currentUser();
+      k.updates.unshift({ by: u.name, role: u.role, note, evidence: bukti || null, date: "2026-12-18 (runtime)" });
+      addAudit("CASE_UPDATED", "CaseFile", k.no, `Pembaruan kasus ${k.no}: ${note.slice(0, 70)}${note.length > 70 ? "…" : ""}`);
+      save(); render(); toast(`Pembaruan ${k.no} dicatat`, "ok"); return;
+    }
+    if (act === "kasus-status") {
+      const k = state.cases.find((x) => x.id === id);
+      const to = btn.dataset.to;
+      if (!(CASE_NEXT[k.status] || []).includes(to)) { toast("Transisi status tidak sah (state machine).", "err"); return; }
+      if (to === "ditutup") {
+        const res = prompt("Resolusi WAJIB untuk menutup kasus:");
+        if (!res) { toast("Ditolak: penutupan kasus wajib resolusi.", "err"); return; }
+        k.resolution = res; k.closedAt = "2026-12-18";
+      }
+      k.updates.unshift({ by: currentUser().name, role: currentUser().role, note: `Status: ${k.status} → ${to}`, evidence: null, date: "2026-12-18 (runtime)" });
+      k.status = to;
+      addAudit("CASE_STATUS_CHANGED", "CaseFile", k.no, `Kasus ${k.no}: → ${LABEL[to]}`);
+      save(); render(); toast(`Kasus ${k.no} → ${LABEL[to]}`, "ok"); return;
+    }
+    if (act === "pol-review") {
+      const p = state.policies.find((x) => x.id === id);
+      p.verified = "2026-12-18"; p.review = "2027-03-18";
+      addAudit("POLICY_REVIEWED", "PolicyItem", p.code, `Kebijakan ${p.code} ditinjau terhadap sumber — review berikutnya 90 hari`);
+      save(); render(); toast(`Kebijakan ${p.code} ditandai direview (90 hari ke depan)`, "ok"); return;
+    }
+    function tampilkanHasilTanya(q) {
+      const hasil = tanyaJawab(q);
+      const box = $("#tanya-hasil");
+      if (!box) return;
+      const isTolak = !!hasil.tolak, isAbstain = !!hasil.abstain;
+      box.innerHTML = `<div class="card mt6" style="border-left:4px solid ${isTolak ? "var(--rose-600)" : isAbstain ? "#d97706" : "var(--emerald-600,#059669)"}">
+        <div style="padding:14px 18px">
+          <p class="mut" style="font-size:10.5px;font-weight:700;text-transform:uppercase;margin:0 0 6px">${isTolak ? "Ditolak oleh kontrol peran" : isAbstain ? "Tidak yakin — abstain" : "Intent: " + hasil.intent + " · jawaban deterministik (aturan tetap, bukan LLM)"}</p>
+          <p style="margin:0;font-size:14px;line-height:1.7">${isAbstain ? hasil.abstain : hasil.teks}</p>
+          ${hasil.angka ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${hasil.angka.map(([l, v]) => `<div style="background:var(--slate-50,#f8fafc);border-radius:10px;padding:8px 14px"><div class="mut" style="font-size:10.5px;font-weight:700;text-transform:uppercase">${l}</div><div style="font-weight:800;font-size:14px">${v}</div></div>`).join("")}</div>` : ""}
+        </div>
+      </div>`;
+    }
+    if (act === "tanya-go") {
+      const q = ($(`#tanya-q`) || {}).value?.trim();
+      if (!q) { toast("Tulis pertanyaan terlebih dahulu.", "err"); return; }
+      tampilkanHasilTanya(q); return;
+    }
+    if (act === "tanya-q") {
+      const q = btn.dataset.q;
+      const input = $("#tanya-q"); if (input) input.value = q;
+      tampilkanHasilTanya(q); return;
     }
     if (act === "n-read") {
       const n = state.notifications.find((x) => x.id === id);

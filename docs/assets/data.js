@@ -217,4 +217,49 @@ window.MHUTU_DATA = {
     { id: 4, title: "Audit internal kepatuhan (trimester 4)", category: "legal", due: null, status: "selesai", owner: "KEPATUHAN" },
     { id: 5, title: "Pembaruan SOP manasik & jalur eskalasi pembimbing", category: "operasional", due: "2027-02-01", status: "terbuka", owner: "OPERASIONAL" },
   ],
+
+  // ===== Batch 4.5 — Engine 5.1: Policy & Compliance Registry (ENTRI DEMO SINTETIS) =====
+  policies: [
+    { id: 1, code: "POL-2026-001", title: "Ketentuan masa berlaku paspor jamaah untuk keberangkatan umrah (contoh demo)", jurisdiction: "id", issuer: "Penerbit yurisdiksi Indonesia (contoh)", source: "https://contoh-sumber-demo.example/ketentuan-paspor", verified: "2026-11-20", category: "dokumen_jamaah", version: "v1.2", from: "2026-01-01", until: null, review: "2027-02-20", owner: "KEPATUHAN", impact: "Checklist paspor jamaah, peringatan H-60 di halaman keberangkatan, gate dokumen jamaah" },
+    { id: 2, code: "POL-2026-002", title: "Kelengkapan dokumen visum & manasik bagi peziarah (contoh demo)", jurisdiction: "sa", issuer: "Penerbit yurisdiksi Arab Saudi (contoh)", source: null, verified: null, category: "dokumen_jamaah", version: "v1.0", from: "2026-06-01", until: null, review: "2027-01-15", owner: "OPERASIONAL", impact: "Gate visa keberangkatan, checklist dokumen, format manifest" },
+    { id: 3, code: "POL-2026-003", title: "Dana titipan jamaah wajib terpisah dari kas operasional (contoh demo)", jurisdiction: "id", issuer: "Kebijakan akuntansi internal tenant (contoh)", source: null, verified: null, category: "keuangan", version: "v2.0", from: "2026-03-01", until: null, review: "2026-12-20", owner: "FINANCE", impact: "Struktur jurnal, pemisahan kas, laporan per keberangkatan" },
+    { id: 4, code: "POL-2026-004", title: "Basis pemrosesan data pribadi jamaah & retensi dokumen paspor (contoh demo)", jurisdiction: "id", issuer: "Penerbit yurisdiksi Indonesia (contoh)", source: "https://contoh-sumber-demo.example/pdp", verified: "2026-10-05", category: "privasi", version: "v1.1", from: "2025-10-17", until: null, review: "2026-12-10", owner: "KEPATUHAN", impact: "Formulir consent, retensi vault, ekspor data, redaksi sebelum AI" },
+    { id: 5, code: "POL-2026-005", title: "Etika pesan massal: consent kanal, frekuensi, dan suppression list (contoh demo)", jurisdiction: "global", issuer: "Kebijakan pemasaran internal tenant (contoh)", source: null, verified: null, category: "pemasaran", version: "v1.0", from: "2026-02-01", until: null, review: "2027-02-01", owner: "SALES", impact: "Template broadcast, suppression list lintas kanal, atribusi kampanye" },
+  ],
+
+  // ===== Batch 4.5 — Engine 5.4: Supplier Reliability =====
+  suppliers: [
+    { id: 1, code: "SUP-001", name: "Hotel Dar Al Eiman Al Safwa (demo)", category: "hotel", contact: "Mohammed A.", phone: "+966 12-555-0101", country: "SA", note: "Allotment 24 kamar per keberangkatan." },
+    { id: 2, code: "SUP-002", name: "Transport Safa Line (demo)", category: "transport", contact: "Ahmed K.", phone: "+966 55-555-0102", country: "SA", note: "Bus 45 seat + driver, inklusive BBM." },
+    { id: 3, code: "SUP-003", name: "Katering Zahra Foods (demo)", category: "catering", contact: "Bu Siti", phone: "+62 812-555-0103", country: "ID", note: "Diet menu & catering manasik." },
+    { id: 4, code: "SUP-004", name: "Handling Nur Muthmainnah (demo)", category: "handling", contact: "Iqbal", phone: "+62 813-555-0104", country: "ID", note: "Handling + mutawwif pendampingan." },
+  ],
+
+  supplierOrders: [
+    { id: 1, no: "PO-2026-0001", supplierId: 1, depCode: "UMR-0101", desc: "24 kamar Makkah 5 malam", currency: "SAR", amount: 58000, rate: 4200, status: "dikonfirmasi", promised: "2027-01-05", fulfilled: null, evidence: null },
+    { id: 2, no: "PO-2026-0002", supplierId: 2, depCode: "UMR-0101", desc: "Bus 45 seat full program", currency: "SAR", amount: 9500, rate: 4200, status: "dipesan", promised: "2027-01-08", fulfilled: null, evidence: null },
+    { id: 3, no: "PO-2026-0003", supplierId: 3, depCode: "UMR-0101", desc: "Box meal 37 pax manasik akbar", currency: "IDR", amount: 4250000, rate: 1, status: "terpenuhi", promised: "2026-12-28", fulfilled: "2026-12-27", evidence: "Berita acara penerimaan + foto distribusi (demo)" },
+    { id: 4, no: "PO-2026-0004", supplierId: 4, depCode: "UMR-0202", desc: "Handling & mutawwif 24 pax", currency: "USD", amount: 3100, rate: 15800, status: "dipesan", promised: "2027-01-28", fulfilled: null, evidence: null },
+    { id: 5, no: "PO-2026-0005", supplierId: 2, depCode: "UMR-0501", desc: "Bus keberangkatan November", currency: "SAR", amount: 9000, rate: 4150, status: "bermasalah", promised: "2026-11-06", fulfilled: null, evidence: null },
+    { id: 6, no: "PO-2026-0006", supplierId: 1, depCode: "UMR-0202", desc: "18 kamar Madinah 6 malam", currency: "SAR", amount: 33000, rate: 4200, status: "dikonfirmasi", promised: "2027-01-30", fulfilled: null, evidence: null },
+  ],
+
+  // ===== Batch 4.5 — Engine 5.5: Case Management =====
+  cases: [
+    { id: 1, no: "CASE-2026-0001", type: "dokumen_darurat", title: "3 jamaah BKG-2026-003 belum menyerahkan paspor", priority: "tinggi", status: "ditangani", owner: "OPERASIONAL", opened: "2026-12-16 09:30", resolution: null,
+      updates: [
+        { by: "Ahmad Fauzi", role: "OPERASIONAL", note: "Kasus dibuka — kontak keluarga via WA resmi.", evidence: "Log WA ke agen (demo)", date: "2026-12-16 09:35" },
+        { by: "Ahmad Fauzi", role: "OPERASIONAL", note: "1 paspor diterima; 2 sisanya serah terima Sabtu.", evidence: null, date: "2026-12-17 10:15" },
+      ] },
+    { id: 2, no: "CASE-2026-0002", type: "dispute_vendor", title: "Bus UMR-0501 terlambat 90 menit dari janji (PO-2026-0005)", priority: "sedang", status: "eskalasi", owner: "DIREKTUR", opened: "2026-11-08 20:10", resolution: null,
+      updates: [
+        { by: "Dra. Halimah Zahra", role: "KEPATUHAN", note: "Dispute dicatat sebagai bukti SLA pemasok.", evidence: "Kuitansi waktu boarding (demo)", date: "2026-11-08 20:20" },
+        { by: "Hj. Suryadi Wibowo", role: "DIREKTUR", note: "Eskalasi: tunda pembayaran PO berikutnya sampai nota resmi.", evidence: null, date: "2026-11-10 08:00" },
+      ] },
+    { id: 3, no: "CASE-2026-0003", type: "komplain", title: "Rooming list tidak sesuai permintaan bertetangga (BKG-2026-005)", priority: "rendah", status: "selesai", owner: "OPERASIONAL", opened: "2026-12-10 11:00", resolution: "Rooming list direvisi; konfirmasi tertulis dikirim ke jamaah (demo).",
+      updates: [
+        { by: "Ahmad Fauzi", role: "OPERASIONAL", note: "Permintaan jamaah dicatat lalu dipenuhi hotel.", evidence: null, date: "2026-12-10 13:30" },
+        { by: "Ahmad Fauzi", role: "OPERASIONAL", note: "Rooming direvisi dan dikonfirmasi.", evidence: null, date: "2026-12-11 09:00" },
+      ] },
+  ],
 };
