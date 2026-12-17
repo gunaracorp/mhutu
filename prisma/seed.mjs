@@ -1,0 +1,418 @@
+// Seed MHUTU demo — seluruh data SINTETIS, tidak ada data jamaah sungguhan.
+import { PrismaClient } from "@prisma/client";
+import { createHash, randomUUID } from "crypto";
+import { mkdirSync, writeFileSync } from "fs";
+import path from "path";
+
+const db = new PrismaClient();
+
+const D = (s) => new Date(s); // helper tanggal ISO
+const M = (juta) => juta * 1_000_000; // rupiah integer
+
+async function main() {
+  await db.commission.deleteMany();
+  await db.refund.deleteMany();
+  await db.auditEvent.deleteMany();
+  await db.outboxEvent.deleteMany();
+  await db.notification.deleteMany();
+  await db.vaultFile.deleteMany();
+  await db.journalLine.deleteMany();
+  await db.journalEntry.deleteMany();
+  await db.allocation.deleteMany();
+  await db.receipt.deleteMany();
+  await db.invoiceLine.deleteMany();
+  await db.invoice.deleteMany();
+  await db.bookingPilgrim.deleteMany();
+  await db.booking.deleteMany();
+  await db.readinessCheck.deleteMany();
+  await db.departure.deleteMany();
+  await db.package.deleteMany();
+  await db.agent.deleteMany();
+  await db.consent.deleteMany();
+  await db.documentItem.deleteMany();
+  await db.pilgrim.deleteMany();
+  await db.lead.deleteMany();
+  await db.complianceItem.deleteMany();
+  await db.license.deleteMany();
+  await db.user.deleteMany();
+  await db.tenant.deleteMany();
+
+  const tenant = await db.tenant.create({
+    data: {
+      name: "Travel Amanah Nusantara (Demo)",
+      slug: "amanah-demo",
+      status: "active",
+    },
+  });
+
+  const users = await Promise.all([
+    { name: "Hj. Suryadi Wibowo", email: "direktur@demo.mhutu.id", role: "DIREKTUR" },
+    { name: "Rina Marlina", email: "finance@demo.mhutu.id", role: "FINANCE" },
+    { name: "Bayu Prasetyo", email: "sales@demo.mhutu.id", role: "SALES" },
+    { name: "Ahmad Fauzi", email: "ops@demo.mhutu.id", role: "OPERASIONAL" },
+    { name: "Dra. Halimah Zahra", email: "compliance@demo.mhutu.id", role: "KEPATUHAN" },
+  ].map((u) => db.user.create({ data: { ...u, tenantId: tenant.id } })));
+  const [direktur, finance, sales, ops, kepatuhan] = users;
+
+  const agents = await Promise.all([
+    db.agent.create({ data: { tenantId: tenant.id, code: "AG-001", displayName: "Agen Cahaya Madinah", phone: "+62 812-3300-1101", commissionMode: "rate_bps", commissionRateBps: 250 } }),
+    db.agent.create({ data: { tenantId: tenant.id, code: "AG-002", displayName: "Mitra Safwa Travel", phone: "+62 813-4400-2202", commissionMode: "fixed", commissionFixedAmount: M(0.5) } }),
+    db.agent.create({ data: { tenantId: tenant.id, code: "AG-003", displayName: "Agen Batu Hijau", phone: "+62 811-5500-3303", commissionMode: "rate_bps", commissionRateBps: 150 } }),
+  ]);
+
+  const packages = await Promise.all([
+    db.package.create({ data: { tenantId: tenant.id, code: "PKG-UMR-009", name: "Umrah Reguler 9 Hari", type: "umrah", description: "Makkah 5 malam + Madinah 4 malam, hotel bintang 4, naik Garuda.", durationDays: 9, publishedPriceAmount: M(28.5) } }),
+    db.package.create({ data: { tenantId: tenant.id, code: "PKG-UMR-T12", name: "Umrah Plus Turki 12 Hari", type: "umrah_plus", description: "Makkah-Madinah + Istanbul & Bursa, program wisata halal.", durationDays: 12, publishedPriceAmount: M(36.9) } }),
+    db.package.create({ data: { tenantId: tenant.id, code: "PKG-UMR-VIP", name: "Umrah VIP Private 7 Hari", type: "umrah_vip", description: "Hotel dekat Masjidil Haram, kendaraan private, pendamping khusus.", durationDays: 7, publishedPriceAmount: M(52) } }),
+    db.package.create({ data: { tenantId: tenant.id, code: "PKG-HK-040", name: "Haji Khusus 40 Hari (Simulasi)", type: "haji_khusus", description: "Paket simulasi untuk demonstrasi alur PIHK — bukan penawaran resmi.", durationDays: 40, publishedPriceAmount: M(275) } }),
+  ]);
+
+  const deps = await Promise.all([
+    db.departure.create({ data: { tenantId: tenant.id, packageId: packages[0].id, code: "UMR-0101", departureDate: D("2027-01-12"), returnDate: D("2027-01-20"), capacity: 40, reserved: 37, status: "open", salesCutoffAt: D("2026-12-28") } }),
+    db.departure.create({ data: { tenantId: tenant.id, packageId: packages[1].id, code: "UMR-T0202", departureDate: D("2027-02-05"), returnDate: D("2027-02-16"), capacity: 30, reserved: 22, status: "open", salesCutoffAt: D("2027-01-10") } }),
+    db.departure.create({ data: { tenantId: tenant.id, packageId: packages[2].id, code: "UMR-V0203", departureDate: D("2027-02-20"), returnDate: D("2027-02-26"), capacity: 10, reserved: 4, status: "open", salesCutoffAt: D("2027-02-01") } }),
+    db.departure.create({ data: { tenantId: tenant.id, packageId: packages[3].id, code: "HK-0404", departureDate: D("2027-05-10"), returnDate: D("2027-06-18"), capacity: 25, reserved: 9, status: "open", salesCutoffAt: D("2027-04-01") } }),
+    db.departure.create({ data: { tenantId: tenant.id, packageId: packages[0].id, code: "UMR-0305", departureDate: D("2027-03-03"), returnDate: D("2027-03-11"), capacity: 40, reserved: 12, status: "open", salesCutoffAt: D("2027-02-15") } }),
+    db.departure.create({ data: { tenantId: tenant.id, packageId: packages[0].id, code: "UMR-2611", departureDate: D("2026-11-08"), returnDate: D("2026-11-16"), capacity: 40, reserved: 40, status: "completed" } }),
+  ]);
+
+  // Readiness — UMR-0101 (terdekat, penuh peringatan)
+  await db.readinessCheck.createMany({
+    data: [
+      { departureId: deps[0].id, checkCode: "legal_kontrak", label: "Legalitas & kontrak penyelenggaraan", status: "ready", isHardBlocker: true, ownerRole: "KEPATUHAN", notes: "Izin PPIU aktif, kontrak vendor tertandatangani." },
+      { departureId: deps[0].id, checkCode: "dokumen_jamaah", label: "Kelengkapan dokumen jamaah", status: "at_risk", ownerRole: "OPERASIONAL", notes: "3 jamaah belum mengajukan paspor (BKG-2026-003)." },
+      { departureId: deps[0].id, checkCode: "visa", label: "Proses visa (simulasi)", status: "unknown", ownerRole: "OPERASIONAL", notes: "Batch visa direncanakan H-30." },
+      { departureId: deps[0].id, checkCode: "tiket", label: "Konfirmasi tiket & seat maskapai", status: "at_risk", ownerRole: "FINANCE", notes: "Menunggu pelunasan vendor tiket." },
+      { departureId: deps[0].id, checkCode: "hotel", label: "Konfirmasi hotel & kamar", status: "ready", ownerRole: "OPERASIONAL", notes: "Makkah: Amjad Al Diyafah 24 kamar; Madinah: Al Madinah Harmony 24 kamar." },
+      { departureId: deps[0].id, checkCode: "rooming", label: "Rooming list", status: "at_risk", ownerRole: "OPERASIONAL", notes: "Rooming list baru terisi 28/37." },
+      { departureId: deps[0].id, checkCode: "perlengkapan", label: "Perlengkapan & seragam", status: "at_risk", ownerRole: "OPERASIONAL", notes: "Koper & seragam tersedia 30 dari 37 set." },
+      { departureId: deps[0].id, checkCode: "manasik", label: "Manasik & briefing", status: "ready", ownerRole: "OPERASIONAL", notes: "Manasik akbar terjadwal 28 Des 2026." },
+    ],
+  });
+  await db.readinessCheck.createMany({
+    data: [
+      { departureId: deps[1].id, checkCode: "legal_kontrak", label: "Legalitas & kontrak penyelenggaraan", status: "ready", isHardBlocker: true, ownerRole: "KEPATUHAN" },
+      { departureId: deps[1].id, checkCode: "dokumen_jamaah", label: "Kelengkapan dokumen jamaah", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[1].id, checkCode: "visa", label: "Proses visa (simulasi)", status: "unknown", ownerRole: "OPERASIONAL", notes: "Menunggu batch pembukaan kuota visa." },
+      { departureId: deps[1].id, checkCode: "tiket", label: "Konfirmasi tiket & seat maskapai", status: "ready", ownerRole: "FINANCE" },
+      { departureId: deps[1].id, checkCode: "hotel", label: "Konfirmasi hotel & kamar", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[1].id, checkCode: "rooming", label: "Rooming list", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[1].id, checkCode: "perlengkapan", label: "Perlengkapan & seragam", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[1].id, checkCode: "manasik", label: "Manasik & briefing", status: "ready", ownerRole: "OPERASIONAL" },
+    ],
+  });
+  await db.readinessCheck.createMany({
+    data: [
+      { departureId: deps[2].id, checkCode: "legal_kontrak", label: "Legalitas & kontrak penyelenggaraan", status: "ready", isHardBlocker: true, ownerRole: "KEPATUHAN" },
+      { departureId: deps[2].id, checkCode: "dokumen_jamaah", label: "Kelengkapan dokumen jamaah", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[2].id, checkCode: "visa", label: "Proses visa (simulasi)", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[2].id, checkCode: "tiket", label: "Konfirmasi tiket & seat maskapai", status: "ready", ownerRole: "FINANCE" },
+      { departureId: deps[2].id, checkCode: "hotel", label: "Konfirmasi hotel & kamar", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[2].id, checkCode: "rooming", label: "Rooming list", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[2].id, checkCode: "perlengkapan", label: "Perlengkapan & seragam", status: "ready", ownerRole: "OPERASIONAL" },
+      { departureId: deps[2].id, checkCode: "manasik", label: "Manasik & briefing", status: "ready", ownerRole: "OPERASIONAL" },
+    ],
+  });
+
+  const leads = await Promise.all([
+    { name: "Hendra Gunawan", phone: "+62 812-9000-1121", email: "hendra.g@example.id", source: "WhatsApp", status: "baru", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-20"), notes: "Tanya paket umrah 9 hari, minta brosur." },
+    { name: "Siti Aminah", phone: "+62 813-9000-1122", email: "siti.aminah@example.id", source: "Instagram", status: "baru", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-21"), notes: "Datang dari iklan reels, minta harga grup keluarga." },
+    { name: "Joko Susilo", phone: "+62 812-9000-1123", email: "joko.s@example.id", source: "Referral", status: "dihubungi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-19"), notes: "Referral dari jamaah batch November 2026." },
+    { name: "Fatimah Zahra", phone: "+62 811-9000-1124", email: "fatimah.z@example.id", source: "Pameran", status: "dihubungi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-23"), notes: "Kenal di pameran IHSAN, tertarik Umrah Plus Turki." },
+    { name: "Rudi Hartono", phone: "+62 812-9000-1125", email: "rudi.h@example.id", source: "Google", status: "kualifikasi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-22"), notes: "Punya paspor aktif, target keberangkatan Februari." },
+    { name: "Keluarga Mahfud Ridwan", phone: "+62 813-9000-1126", email: "mahfud.r@example.id", source: "WhatsApp", status: "kualifikasi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-21"), notes: "4 orang (2 dewasa, 2 anak), minta kamar connecting." },
+    { name: "Nurhayati Simatupang", phone: "+62 812-9000-1127", email: "nurhayati.s@example.id", source: "Referral", status: "konversi", assignedUserId: sales.id, notes: "Terdaftar UMR-0101 bersama suami." },
+    { name: "Abdullah Syafiq", phone: "+62 811-9000-1128", email: "abdullah.sy@example.id", source: "WhatsApp", status: "konversi", assignedUserId: sales.id, notes: "Terdaftar UMR-0101, pembayaran cicilan." },
+    { name: "Ratna Dewi", phone: "+62 812-9000-1129", email: "ratna.d@example.id", source: "Referral", status: "hilang", assignedUserId: sales.id, notes: "Memilih penyelenggara lain karena harga (alasan tercatat)." },
+    { name: "Taufik Hidayat", phone: "+62 813-9000-1130", email: "taufik.h@example.id", source: "Pameran", status: "baru", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-24"), notes: "Minat haji khusus, minta jadwal konsultasi." },
+    { name: "Keluarga Bambang Wijaya", phone: "+62 811-9000-1131", email: "bambang.w@example.id", source: "WhatsApp", status: "dihubungi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-26"), notes: "Rencana umrah 3 keluarga (9 orang)." },
+    { name: "Desi Ratnasari", phone: "+62 812-9000-1132", email: "desi.r@example.id", source: "Google", status: "baru", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-27"), notes: "Form website, minta dihubungi jam kantor." },
+    { name: "H. Mahmud Yunus", phone: "+62 813-9000-1133", email: "mahmud.y@example.id", source: "Referral", status: "kualifikasi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-29"), notes: "Umrah tahunan bersama jemaah majelis." },
+    { name: "Aisyah Putri", phone: "+62 811-9000-1134", email: "aisyah.p@example.id", source: "Instagram", status: "baru", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-25"), notes: "Belum punya paspor, tanya syarat pembuatan." },
+  ].map((l) => db.lead.create({ data: { tenantId: tenant.id, ...l } })));
+
+  const docSet = (over = {}) => ({
+    paspor: { docType: "paspor", status: "terverifikasi", notes: null },
+    foto_4x6: { docType: "foto_4x6", status: "terverifikasi" },
+    ktp: { docType: "ktp", status: "terverifikasi" },
+    kartu_vaksin: { docType: "kartu_vaksin", status: "terverifikasi" },
+    buku_manasik: { docType: "buku_manasik", status: "diajukan" },
+    ...over,
+  });
+
+  const pilgrims = [];
+  const mkPilgrim = async (data, docs, consents) => {
+    const p = await db.pilgrim.create({
+      data: {
+        tenantId: tenant.id,
+        ...data,
+        documents: { create: Object.values(docs) },
+        consents: { create: consents },
+      },
+      include: { documents: true },
+    });
+    pilgrims.push(p);
+    return p;
+  };
+
+  await mkPilgrim({ fullName: "Nurhayati Simatupang", preferredName: "Bu Nurha", gender: "P", birthDate: D("1975-04-12"), phone: "+62 812-9000-1127", email: "nurhayati.s@example.id", passportMasked: "X1••••4729", passportExpiry: D("2029-03-15"), emergencyContact: "Suherman (suami) +62 812-9000-2001" },
+    docSet(), [{ purposeCode: "pemrosesan_data" }, { purposeCode: "pemasaran" }]);
+  await mkPilgrim({ fullName: "Suherman", preferredName: "Pak Su", gender: "L", birthDate: D("1972-09-02"), phone: "+62 812-9000-2001", email: "suherman@example.id", passportMasked: "X2••••8831", passportExpiry: D("2028-08-02"), emergencyContact: "Nurhayati (istri) +62 812-9000-1127" },
+    docSet({ buku_manasik: { docType: "buku_manasik", status: "terverifikasi" } }), [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Abdullah Syafiq", gender: "L", birthDate: D("1988-01-25"), phone: "+62 811-9000-1128", email: "abdullah.sy@example.id", passportMasked: "A1••••5562", passportExpiry: D("2027-02-20"), emergencyContact: "Maryam Ulfa (istri) +62 812-9000-3002" },
+    docSet({ buku_manasik: { docType: "buku_manasik", status: "diajukan" } }), [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Maryam Ulfa", gender: "P", birthDate: D("1990-07-30"), phone: "+62 812-9000-3002", email: "maryam.ulfa@example.id", passportMasked: "A1••••9044", passportExpiry: D("2029-01-10") },
+    docSet(), [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Fatimah Azzahra", gender: "P", birthDate: D("1995-11-18"), phone: "+62 813-9000-4001", email: "fatimah.az@example.id", passportMasked: "B2••••1170", passportExpiry: D("2030-06-01") },
+    { paspor: { docType: "paspor", status: "terverifikasi" }, foto_4x6: { docType: "foto_4x6", status: "diajukan" }, ktp: { docType: "ktp", status: "terverifikasi" }, kartu_vaksin: { docType: "kartu_vaksin", status: "belum_ada" }, buku_manasik: { docType: "buku_manasik", status: "belum_ada" } },
+    [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Muhammad Ridwan", gender: "L", birthDate: D("1993-03-08"), phone: "+62 812-9000-4002", email: "m.ridwan@example.id" },
+    { paspor: { docType: "paspor", status: "diajukan", notes: "Paspor baru dalam proses passports" }, foto_4x6: { docType: "foto_4x6", status: "diajukan" }, ktp: { docType: "ktp", status: "terverifikasi" }, kartu_vaksin: { docType: "kartu_vaksin", status: "belum_ada" }, buku_manasik: { docType: "buku_manasik", status: "belum_ada" } },
+    [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Khadijah Rahmawati", gender: "P", birthDate: D("1979-12-21"), phone: "+62 811-9000-4003", email: "khadijah.r@example.id", passportMasked: "C3••••2255", passportExpiry: D("2028-11-30") },
+    { paspor: { docType: "paspor", status: "terverifikasi" }, foto_4x6: { docType: "foto_4x6", status: "terverifikasi" }, ktp: { docType: "ktp", status: "terverifikasi" }, kartu_vaksin: { docType: "kartu_vaksin", status: "belum_ada" }, buku_manasik: { docType: "buku_manasik", status: "belum_ada" } },
+    [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Iwan Setiawan", gender: "L", birthDate: D("1982-05-17"), phone: "+62 812-9000-5001", email: "iwan.s@example.id", passportMasked: "D4••••3366", passportExpiry: D("2029-09-09") },
+    docSet({ buku_manasik: { docType: "buku_manasik", status: "terverifikasi" } }), [{ purposeCode: "pemrosesan_data" }, { purposeCode: "pemasaran" }]);
+  await mkPilgrim({ fullName: "Lestari Ningrum", gender: "P", birthDate: D("1985-08-09"), phone: "+62 813-9000-5002", email: "lestari.n@example.id", passportMasked: "D4••••4477", passportExpiry: D("2028-04-25") },
+    docSet(), [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "H. Abdul Karim", gender: "L", birthDate: D("1958-02-14"), phone: "+62 812-9000-5003", email: "abdul.karim@example.id", passportMasked: "E5••••5588", passportExpiry: D("2027-07-19"), emergencyContact: "Iwan Setiawan (anak) +62 812-9000-5001" },
+    docSet({ buku_manasik: { docType: "buku_manasik", status: "terverifikasi" } }), [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Hajjah Rohmah", gender: "P", birthDate: D("1960-10-06"), phone: "+62 811-9000-5004", email: "hj.rohmah@example.id", passportMasked: "E5••••6699", passportExpiry: D("2027-10-02"), emergencyContact: "Lestari Ningrum (menantu) +62 813-9000-5002" },
+    docSet(), [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Gilang Ramadhan", gender: "L", birthDate: D("1996-06-27"), phone: "+62 812-9000-6001", email: "gilang.r@example.id", passportMasked: "F6••••7700", passportExpiry: D("2031-02-14") },
+    docSet(), [{ purposeCode: "pemrosesan_data" }, { purposeCode: "pemasaran" }]);
+  await mkPilgrim({ fullName: "Bagus Prakoso", gender: "L", birthDate: D("1987-09-15"), phone: "+62 813-9000-6002", email: "bagus.p@example.id", passportMasked: "G7••••8811", passportExpiry: D("2029-05-23") },
+    { paspor: { docType: "paspor", status: "terverifikasi" }, foto_4x6: { docType: "foto_4x6", status: "belum_ada" }, ktp: { docType: "ktp", status: "terverifikasi" }, kartu_vaksin: { docType: "kartu_vaksin", status: "belum_ada" }, buku_manasik: { docType: "buku_manasik", status: "belum_ada" } },
+    [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Dewi Anggraini", gender: "P", birthDate: D("1991-02-03"), phone: "+62 811-9000-6003", email: "dewi.a@example.id" },
+    { paspor: { docType: "paspor", status: "diajukan" }, foto_4x6: { docType: "foto_4x6", status: "belum_ada" }, ktp: { docType: "ktp", status: "terverifikasi" }, kartu_vaksin: { docType: "kartu_vaksin", status: "belum_ada" }, buku_manasik: { docType: "buku_manasik", status: "belum_ada" } },
+    [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "H. Mursyid Pawiro", gender: "L", birthDate: D("1955-04-29"), phone: "+62 812-9000-6004", email: "mursyid.p@example.id", passportMasked: "H8••••9922", passportExpiry: D("2027-03-11"), emergencyContact: "Siti Badriah (istri) +62 813-9000-6005" },
+    docSet({ buku_manasik: { docType: "buku_manasik", status: "terverifikasi" } }), [{ purposeCode: "pemrosesan_data" }]);
+  await mkPilgrim({ fullName: "Siti Badriah", gender: "P", birthDate: D("1959-07-11"), phone: "+62 813-9000-6005", email: "siti.b@example.id", passportMasked: "H8••••1033", passportExpiry: D("2027-03-11"), emergencyContact: "H. Mursyid Pawiro (suami) +62 812-9000-6004" },
+    docSet(), [{ purposeCode: "pemrosesan_data" }]);
+
+  const pp = (pilgrim, price, type = "dewasa") => ({ pilgrimId: pilgrim.id, passengerType: type, priceAmount: price });
+
+  // ===== Bookings =====
+  const b1 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-001", departureId: deps[0].id, leadId: leads[6].id, status: "confirmed", grossAmount: M(57), discountAmount: 0, netAmount: M(57), createdByUserId: sales.id, confirmedAt: D("2026-12-05"), pilgrims: { create: [pp(pilgrims[0], M(28.5)), pp(pilgrims[1], M(28.5))] } } });
+  const b2 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-002", departureId: deps[0].id, leadId: leads[7].id, status: "pending_payment", grossAmount: M(57), discountAmount: 0, netAmount: M(57), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[2], M(28.5)), pp(pilgrims[3], M(28.5))] } } });
+  const b3 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-003", departureId: deps[0].id, status: "draft", grossAmount: M(85.5), discountAmount: M(2), netAmount: M(83.5), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[4], M(28.5)), pp(pilgrims[5], M(28.5)), pp(pilgrims[6], M(28.5))] } } });
+  const b4 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-004", departureId: deps[1].id, agentId: agents[0].id, status: "confirmed", grossAmount: M(147.6), discountAmount: 0, netAmount: M(147.6), createdByUserId: sales.id, confirmedAt: D("2026-12-08"), pilgrims: { create: [pp(pilgrims[7], M(36.9)), pp(pilgrims[8], M(36.9)), pp(pilgrims[9], M(36.9)), pp(pilgrims[10], M(36.9))] } } });
+  const b5 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-005", departureId: deps[2].id, status: "pending_payment", grossAmount: M(52), discountAmount: 0, netAmount: M(52), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[11], M(52))] } } });
+  const b6 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-006", departureId: deps[4].id, agentId: agents[1].id, status: "draft", grossAmount: M(57), discountAmount: 0, netAmount: M(57), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[12], M(28.5)), pp(pilgrims[13], M(28.5))] } } });
+  const b7 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-007", departureId: deps[4].id, agentId: agents[2].id, status: "pending_payment", grossAmount: M(57), discountAmount: M(1.5), netAmount: M(55.5), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[14], M(28.5)), pp(pilgrims[15], M(28.5))] } } });
+  const b8 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-008", departureId: deps[5].id, status: "completed", grossAmount: M(57), discountAmount: 0, netAmount: M(57), createdByUserId: sales.id, confirmedAt: D("2026-10-20"), pilgrims: { create: [pp(pilgrims[0], M(28.5)), pp(pilgrims[1], M(28.5))] } } });
+  const b9 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-009", departureId: deps[5].id, status: "completed", grossAmount: M(28.5), discountAmount: 0, netAmount: M(28.5), createdByUserId: sales.id, confirmedAt: D("2026-10-22"), pilgrims: { create: [pp(pilgrims[3], M(28.5))] } } });
+  // perbaiki b4 pilgrims price (36.9jt)
+  await db.bookingPilgrim.updateMany({ where: { bookingId: b4.id }, data: { priceAmount: M(36.9) } });
+  await db.bookingPilgrim.updateMany({ where: { bookingId: b5.id }, data: { priceAmount: M(52) } });
+  await db.bookingPilgrim.updateMany({ where: { bookingId: b8.id }, data: { priceAmount: M(28.5) } });
+  await db.bookingPilgrim.updateMany({ where: { bookingId: b9.id }, data: { priceAmount: M(28.5) } });
+
+  // ===== Invoices =====
+  const mkInvoice = async (booking, number, status, total, opts = {}) =>
+    db.invoice.create({ data: {
+      tenantId: tenant.id, bookingId: booking.id, number, status,
+      subtotalAmount: total, discountAmount: booking.discountAmount, totalAmount: total - booking.discountAmount,
+      currency: "IDR",
+      dueAt: opts.dueAt ?? null, issuedAt: opts.issuedAt ?? null,
+      lines: { create: (opts.lines ?? [{ lineNo: 1, description: `Paket ${booking.code} — ${opts.pilgrims ?? 1} jamaah`, quantity: opts.pilgrims ?? 1, unitPriceAmount: Math.round((total - booking.discountAmount) / Math.max(opts.pilgrims ?? 1, 1)), lineTotalAmount: total - booking.discountAmount }]) },
+    } });
+
+  const i1 = await mkInvoice(b1, "INV-2026-0001", "paid", M(57), { issuedAt: D("2026-11-28"), dueAt: D("2026-12-10"), pilgrims: 2 });
+  const i2 = await mkInvoice(b2, "INV-2026-0002", "partially_paid", M(57), { issuedAt: D("2026-12-01"), dueAt: D("2026-12-30"), pilgrims: 2 });
+  const i4 = await mkInvoice(b4, "INV-2026-0004", "partially_paid", M(147.6), { issuedAt: D("2026-12-02"), dueAt: D("2027-01-05"), pilgrims: 4 });
+  const i5 = await mkInvoice(b5, "INV-2026-0005", "overdue", M(52), { issuedAt: D("2026-11-20"), dueAt: D("2026-12-15"), pilgrims: 1 });
+  const i7 = await mkInvoice(b7, "INV-2026-0006", "issued", M(55.5), { issuedAt: D("2026-12-10"), dueAt: D("2027-01-20"), pilgrims: 2 });
+  const i8 = await mkInvoice(b8, "INV-2026-0007", "paid", M(57), { issuedAt: D("2026-10-15"), dueAt: D("2026-10-30"), pilgrims: 2 });
+  const i9 = await mkInvoice(b9, "INV-2026-0008", "paid", M(28.5), { issuedAt: D("2026-10-16"), dueAt: D("2026-10-30"), pilgrims: 1 });
+
+  // ===== Receipts + Allocations =====
+  const mkReceipt = async (booking, invoice, number, channel, amount, status, receivedAt, opts = {}) =>
+    db.receipt.create({ data: {
+      tenantId: tenant.id, bookingId: booking.id, invoiceId: invoice?.id ?? null,
+      number, channel, amount, currency: "IDR", receivedAt,
+      verificationStatus: status, providerRef: opts.ref ?? null, note: opts.note ?? null,
+      verifiedAt: status === "reconciled" ? receivedAt : null,
+      allocations: invoice ? { create: [{ invoiceId: invoice.id, amount: opts.allocated ?? amount, allocatedAt: receivedAt }] } : undefined,
+    } });
+
+  await mkReceipt(b1, i1, "RCP-2026-0001", "transfer_bca", M(30), "reconciled", D("2026-11-29"), { ref: "BCA/FT/20261129/0091" });
+  await mkReceipt(b1, i1, "RCP-2026-0002", "va_mandiri", M(27), "reconciled", D("2026-12-04"), { ref: "MDR/VA/95620212" });
+  await mkReceipt(b2, i2, "RCP-2026-0003", "transfer_bca", M(30), "pending_reconciliation", D("2026-12-14"), { ref: "BCA/FT/20261214/0310" });
+  const r4 = await mkReceipt(b4, i4, "RCP-2026-0004", "va_mandiri", M(80), "reconciled", D("2026-12-09"), { ref: "MDR/VA/95620881" });
+  await mkReceipt(b4, i4, "RCP-2026-0007", "gateway", M(10), "exception", D("2026-12-16"), { ref: "GW/XND/78841", note: "Nomor referensi tidak ditemukan pada mutasi bank — perlu cek manual finance." });
+  await mkReceipt(b8, i8, "RCP-2026-0005", "transfer_bca", M(57), "reconciled", D("2026-10-18"), { ref: "BCA/FT/20261018/0442" });
+  const r6 = await mkReceipt(b9, i9, "RCP-2026-0006", "tunai", M(28.5), "reconciled", D("2026-10-19"), { note: "Diterima kantor cabang, bukti kwitansi No. 452." });
+
+  // ===== Licenses =====
+  await db.license.createMany({ data: [
+    { tenantId: tenant.id, orgName: "Travel Amanah Nusantara (Demo)", licenseType: "Izin Penyelenggaraan Umrah (PPIU)", licenseNumber: "U-742/DEMO/2024", issuedBy: "Kementerian Agama RI (simulasi)", issuedAt: D("2024-07-01"), expiresAt: D("2027-06-30"), status: "aktif", evidenceNote: "Bukti tersimpan di brankas dokumen (demo)." },
+    { tenantId: tenant.id, orgName: "Travel Amanah Nusantara (Demo)", licenseType: "Izin Penyelenggaraan Haji Khusus (PIHK)", licenseNumber: "K-118/DEMO/2023", issuedBy: "Kementerian Agama RI (simulasi)", issuedAt: D("2023-01-20"), expiresAt: D("2027-01-15"), status: "aktif", evidenceNote: "PERINGATAN: jatuh tempo 28 hari — segera ajukan perpanjangan." },
+    { tenantId: tenant.id, orgName: "Travel Amanah Nusantara (Demo)", licenseType: "Sertifikat Standar PSE (PSTE)", licenseNumber: "005412.PSE.DEMO.2025", issuedBy: "Kementerian Komunikasi & Digital (simulasi)", issuedAt: D("2025-04-02"), expiresAt: D("2028-03-31"), status: "aktif" },
+  ]});
+
+  // ===== Compliance items =====
+  await db.complianceItem.createMany({ data: [
+    { tenantId: tenant.id, title: "Laporan berkala Siskopatuh Q4/2026", category: "laporan", dueDate: D("2027-01-10"), status: "terbuka", ownerRole: "KEPATUHAN" },
+    { tenantId: tenant.id, title: "Pembaruan DPA & peta data PDP (UU 27/2022)", category: "privasi", dueDate: D("2027-01-31"), status: "terbuka", ownerRole: "DIREKTUR" },
+    { tenantId: tenant.id, title: "Verifikasi rekening penampungan & asuransi jamaah batch Januari", category: "legal", dueDate: D("2027-01-05"), status: "terbuka", ownerRole: "FINANCE" },
+    { tenantId: tenant.id, title: "Audit internal kepatuhan (trimester 4)", category: "legal", status: "selesai", ownerRole: "KEPATUHAN" },
+    { tenantId: tenant.id, title: "Pembaruan SOP manasik & jalur eskalasi pembimbing", category: "operasional", dueDate: D("2027-02-01"), status: "terbuka", ownerRole: "OPERASIONAL" },
+  ]});
+
+  // ===== Audit events (riwayat sintetis) =====
+  const audit = (actorName, actorRole, actionCode, subjectType, subjectId, summary, occurredAt, meta) =>
+    ({ tenantId: tenant.id, actorName, actorRole, actionCode, subjectType, subjectId: String(subjectId), summary, occurredAt, meta: meta ? JSON.stringify(meta) : null });
+  await db.auditEvent.createMany({ data: [
+    audit("Bayu Prasetyo", "SALES", "LEAD_CREATED", "Lead", leads[6].id, "Lead baru: Nurhayati Simatupang (Referral)", D("2026-11-20T09:15:00")),
+    audit("Bayu Prasetyo", "SALES", "LEAD_QUALIFIED", "Lead", leads[6].id, "Lead dinilai kualifikasi — paspor & tanggal siap", D("2026-11-22T10:02:00")),
+    audit("Bayu Prasetyo", "SALES", "BOOKING_CREATED", "Booking", b1.code, "Booking BKG-2026-001 dibuat (2 jamaah, UMR-0101)", D("2026-11-25T11:30:00")),
+    audit("Ahmad Fauzi", "OPERASIONAL", "DOCUMENT_VERIFIED", "DocumentItem", "paspor", "Paspor Nurhayati Simatupang terverifikasi", D("2026-11-26T13:45:00")),
+    audit("Rina Marlina", "FINANCE", "INVOICE_ISSUED", "Invoice", i1.number, "Invoice INV-2026-0001 diterbitkan", D("2026-11-28T08:20:00")),
+    audit("Rina Marlina", "FINANCE", "PAYMENT_RECORDED", "Receipt", "RCP-2026-0001", "Penerimaan Rp30.000.000 dicatat (transfer BCA)", D("2026-11-29T09:00:00")),
+    audit("Rina Marlina", "FINANCE", "PAYMENT_RECONCILED", "Receipt", "RCP-2026-0001", "Rekonsiliasi cocok dengan mutasi bank", D("2026-11-29T15:10:00")),
+    audit("Rina Marlina", "FINANCE", "PAYMENT_RECONCILED", "Receipt", "RCP-2026-0002", "Rekonsiliasi VA Mandiri cocok — invoice lunas", D("2026-12-04T16:40:00")),
+    audit("Bayu Prasetyo", "SALES", "BOOKING_CONFIRMED", "Booking", b1.code, "Booking BKG-2026-001 dikonfirmasi setelah lunas", D("2026-12-05T09:30:00")),
+    audit("Bayu Prasetyo", "SALES", "BOOKING_CREATED", "Booking", b3.code, "Booking BKG-2026-003 dibuat (draft, 3 jamaah)", D("2026-12-12T14:05:00")),
+    audit("Rina Marlina", "FINANCE", "PAYMENT_EXCEPTION", "Receipt", "RCP-2026-0007", "Penerimaan gateway Rp10.000.000 berstatus eksepsi — referensi tidak cocok", D("2026-12-16T10:55:00")),
+    audit("Dra. Halimah Zahra", "KEPATUHAN", "LICENSE_REVIEWED", "License", "K-118/DEMO/2023", "Izin PIHK mendekati jatuh tempo (28 hari) — tugas perpanjangan dibuat", D("2026-12-16T11:20:00")),
+    audit("Ahmad Fauzi", "OPERASIONAL", "READINESS_UPDATED", "Departure", deps[0].code, "Readiness UMR-0101 diperbarui — perlengkapan 30/37", D("2026-12-17T15:35:00")),
+    audit("Hj. Suryadi Wibowo", "DIREKTUR", "DEMO_LOGIN", "Session", "-", "Login demo mode (data sintetis)", D("2026-12-18T08:00:00")),
+  ]});
+
+  // ===== Outbox events =====
+  await db.outboxEvent.createMany({ data: [
+    { tenantId: tenant.id, aggregateType: "Lead", aggregateId: String(leads[6].id), eventType: "LeadCreated", payload: JSON.stringify({ leadId: leads[6].id, source: "Referral" }), status: "delivered", processedAt: D("2026-11-20T09:16:00"), availableAt: D("2026-11-20T09:15:00") },
+    { tenantId: tenant.id, aggregateType: "Booking", aggregateId: b1.code, eventType: "BookingReserved", payload: JSON.stringify({ bookingId: b1.code, seats: 2, departure: deps[0].code }), status: "delivered", processedAt: D("2026-11-25T11:31:00"), availableAt: D("2026-11-25T11:30:00") },
+    { tenantId: tenant.id, aggregateType: "Invoice", aggregateId: i1.number, eventType: "InvoiceIssued", payload: JSON.stringify({ invoiceId: i1.number, total: M(57) }), status: "delivered", processedAt: D("2026-11-28T08:21:00"), availableAt: D("2026-11-28T08:20:00") },
+    { tenantId: tenant.id, aggregateType: "Booking", aggregateId: b1.code, eventType: "BookingConfirmed", payload: JSON.stringify({ bookingId: b1.code }), status: "delivered", processedAt: D("2026-12-05T09:31:00"), availableAt: D("2026-12-05T09:30:00") },
+    { tenantId: tenant.id, aggregateType: "Receipt", aggregateId: "RCP-2026-0003", eventType: "PaymentRecorded", payload: JSON.stringify({ receipt: "RCP-2026-0003", amount: M(30) }), status: "pending", availableAt: D("2026-12-14T09:00:00") },
+    { tenantId: tenant.id, aggregateType: "Receipt", aggregateId: "RCP-2026-0007", eventType: "PaymentExceptionRaised", payload: JSON.stringify({ receipt: "RCP-2026-0007", reason: "reference_mismatch" }), status: "pending", availableAt: D("2026-12-16T10:56:00") },
+    { tenantId: tenant.id, aggregateType: "Departure", aggregateId: deps[0].code, eventType: "DepartureReadinessChanged", payload: JSON.stringify({ departure: deps[0].code, changed: ["perlengkapan"] }), status: "processing", availableAt: D("2026-12-17T15:36:00") },
+    { tenantId: tenant.id, aggregateType: "License", aggregateId: "K-118/DEMO/2023", eventType: "LicenseExpiryWarning", payload: JSON.stringify({ daysLeft: 28, license: "K-118/DEMO/2023" }), status: "delivered", processedAt: D("2026-12-16T11:22:00"), availableAt: D("2026-12-16T11:21:00") },
+  ]});
+
+  // ===== Batch 2: Jurnal double-entry (selaras posting otomatis di actions) =====
+  const A = {
+    kas: { kode: "1-1000", nama: "Kas & Bank" },
+    piutang: { kode: "1-1300", nama: "Piutang Jamaah" },
+    utang: { kode: "2-2100", nama: "Utang Pemasok" },
+    utangKomisi: { kode: "2-2200", nama: "Utang Komisi Agen" },
+    ekuitas: { kode: "3-3100", nama: "Ekuitas Pemilik" },
+    pendapatan: { kode: "4-4100", nama: "Pendapatan Paket" },
+    beban: { kode: "5-5100", nama: "Beban Operasional" },
+    bebanKomisi: { kode: "5-5200", nama: "Beban Komisi Agen" },
+  };
+  const L = (akun, debit = 0, credit = 0) => ({ accountCode: akun.kode, accountName: akun.nama, debit, credit });
+  let jrn = 0;
+  const jurnal = (entryDate, memo, source, refType, refId, lines) =>
+    db.journalEntry.create({ data: {
+      tenantId: tenant.id,
+      number: `JRN-2026-${String(++jrn).padStart(4, "0")}`,
+      entryDate, memo, source,
+      refType: refType ?? null, refId: refId ?? null,
+      status: "posted",
+      lines: { create: lines },
+    } });
+
+  await jurnal(D("2026-10-01"), "Saldo awal demo: kas, ekuitas & utang pemasok", "OPENING", null, null,
+    [L(A.kas, M(125), 0), L(A.ekuitas, 0, M(100)), L(A.utang, 0, M(25))]);
+  await jurnal(D("2026-10-15"), `Penerbitan invoice ${i8.number} — ${b8.code}`, "AUTO_INVOICE", "Invoice", i8.number,
+    [L(A.piutang, M(57), 0), L(A.pendapatan, 0, M(57))]);
+  await jurnal(D("2026-10-16"), `Penerbitan invoice ${i9.number} — ${b9.code}`, "AUTO_INVOICE", "Invoice", i9.number,
+    [L(A.piutang, M(28.5), 0), L(A.pendapatan, 0, M(28.5))]);
+  await jurnal(D("2026-11-20"), `Penerbitan invoice ${i5.number} — ${b5.code}`, "AUTO_INVOICE", "Invoice", i5.number,
+    [L(A.piutang, M(52), 0), L(A.pendapatan, 0, M(52))]);
+  await jurnal(D("2026-11-28"), `Penerbitan invoice ${i1.number} — ${b1.code}`, "AUTO_INVOICE", "Invoice", i1.number,
+    [L(A.piutang, M(57), 0), L(A.pendapatan, 0, M(57))]);
+  await jurnal(D("2026-12-01"), `Penerbitan invoice ${i2.number} — ${b2.code}`, "AUTO_INVOICE", "Invoice", i2.number,
+    [L(A.piutang, M(57), 0), L(A.pendapatan, 0, M(57))]);
+  await jurnal(D("2026-12-02"), `Penerbitan invoice ${i4.number} — ${b4.code}`, "AUTO_INVOICE", "Invoice", i4.number,
+    [L(A.piutang, M(147.6), 0), L(A.pendapatan, 0, M(147.6))]);
+  await jurnal(D("2026-12-10"), `Penerbitan invoice ${i7.number} — ${b7.code}`, "AUTO_INVOICE", "Invoice", i7.number,
+    [L(A.piutang, M(55.5), 0), L(A.pendapatan, 0, M(55.5))]);
+  await jurnal(D("2026-10-18"), "Penerimaan terekonsiliasi RCP-2026-0005 — INV-2026-0007", "AUTO_RECEIPT", "Receipt", "RCP-2026-0005",
+    [L(A.kas, M(57), 0), L(A.piutang, 0, M(57))]);
+  await jurnal(D("2026-10-19"), "Penerimaan terekonsiliasi RCP-2026-0006 — INV-2026-0008", "AUTO_RECEIPT", "Receipt", "RCP-2026-0006",
+    [L(A.kas, M(28.5), 0), L(A.piutang, 0, M(28.5))]);
+  await jurnal(D("2026-11-29"), "Penerimaan terekonsiliasi RCP-2026-0001 — INV-2026-0001", "AUTO_RECEIPT", "Receipt", "RCP-2026-0001",
+    [L(A.kas, M(30), 0), L(A.piutang, 0, M(30))]);
+  await jurnal(D("2026-12-04"), "Penerimaan terekonsiliasi RCP-2026-0002 — INV-2026-0001", "AUTO_RECEIPT", "Receipt", "RCP-2026-0002",
+    [L(A.kas, M(27), 0), L(A.piutang, 0, M(27))]);
+  await jurnal(D("2026-12-09"), "Penerimaan terekonsiliasi RCP-2026-0004 — INV-2026-0004", "AUTO_RECEIPT", "Receipt", "RCP-2026-0004",
+    [L(A.kas, M(80), 0), L(A.piutang, 0, M(80))]);
+  await jurnal(D("2026-12-05"), "Beban perlengkapan jamaah & sewa bus manasik (demo)", "MANUAL", null, null,
+    [L(A.beban, M(12.5), 0), L(A.kas, 0, M(12.5))]);
+
+  // ===== Batch 3: Engine komisi agen & refund (ADR-009/010) =====
+  // Akrual komisi AG-001 dari rekonsiliasi RCP-2026-0004: basis Rp80 jt × 250 bps = Rp2 jt
+  const kms1 = await db.commission.create({ data: {
+    tenantId: tenant.id, agentId: agents[0].id, bookingId: b4.id, receiptId: r4.id,
+    number: "KMS-2026-0001", basisAmount: M(80), rateBps: 250, amount: M(2),
+    status: "accrued", accrualAt: D("2026-12-09T16:05:00"), journalRef: "JRN-2026-0015",
+  } });
+  await jurnal(D("2026-12-09"), "Akrual komisi agen KMS-2026-0001 — Agen Cahaya Madinah (BKG-2026-004)", "AUTO_COMMISSION", "Commission", "KMS-2026-0001",
+    [L(A.bebanKomisi, M(2), 0), L(A.utangKomisi, 0, M(2))]);
+
+  // Permintaan refund penuh atas RCP-2026-0006 — menunggu diproses Finance di UI
+  await db.refund.create({ data: {
+    tenantId: tenant.id, bookingId: b9.id, receiptId: r6.id, number: "RFD-2026-0001",
+    amount: M(28.5),
+    reason: "Pembatalan paket oleh jamaah sebelum manasik akhir — dana dikembalikan penuh via transfer BCA (demo).",
+    channel: "transfer_bca", status: "pending", requestedBy: finance.name,
+    createdAt: D("2026-12-17T14:20:00"),
+  } });
+
+  await db.auditEvent.createMany({ data: [
+    audit("Rina Marlina", "FINANCE", "COMMISSION_ACCRUED", "Commission", "KMS-2026-0001", "Akrual komisi KMS-2026-0001 untuk Agen Cahaya Madinah — basis Rp80.000.000, komisi Rp2.000.000", D("2026-12-09T16:05:00")),
+    audit("Rina Marlina", "FINANCE", "REFUND_REQUESTED", "Refund", "RFD-2026-0001", "Refund RFD-2026-0001 diajukan atas receipt RCP-2026-0006 — Rp28.500.000 (pembatalan paket)", D("2026-12-17T14:21:00")),
+  ]});
+  await db.outboxEvent.createMany({ data: [
+    { tenantId: tenant.id, aggregateType: "Commission", aggregateId: "KMS-2026-0001", eventType: "CommissionAccrued", payload: JSON.stringify({ commission: "KMS-2026-0001", agent: "AG-001", amount: M(2) }), status: "delivered", processedAt: D("2026-12-09T16:06:00"), availableAt: D("2026-12-09T16:05:00") },
+    { tenantId: tenant.id, aggregateType: "Refund", aggregateId: "RFD-2026-0001", eventType: "RefundRequested", payload: JSON.stringify({ refund: "RFD-2026-0001", receipt: "RCP-2026-0006", amount: M(28.5) }), status: "pending", availableAt: D("2026-12-17T14:21:00") },
+  ]});
+
+  // ===== Batch 2: Brankas dokumen (berkas sintetis) =====
+  const vaultDir = path.join(process.cwd(), "vault-demo");
+  mkdirSync(path.join(vaultDir, String(tenant.id)), { recursive: true });
+  const pdfDemo = (judul) => Buffer.from(
+    `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 120>>stream\nBT /F1 14 Tf 60 760 Td (${judul}) Tj ET\nBT /F1 10 Tf 60 730 Td (Dokumen sintetis untuk demo MHUTU - bukan dokumen resmi.) Tj ET\nendstream\nendobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`
+  );
+  const png1x1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M+ACzEAAI0BA/iZRdsAAAAASUVORK5CYII=", "base64");
+  const mkVault = async (data, buf, ext) => {
+    const storageKey = `${tenant.id}/${randomUUID()}${ext}`;
+    writeFileSync(path.join(vaultDir, storageKey), buf);
+    return db.vaultFile.create({ data: {
+      ...data, tenantId: tenant.id, sha256: createHash("sha256").update(buf).digest("hex"), storageKey,
+    } });
+  };
+  const pdf1 = pdfDemo("Kontrak Vendor Hotel Makkah (DEMO)");
+  await mkVault({ pilgrimId: null, docType: "kontrak", title: "Kontrak vendor hotel Makkah (batch UMR-0101)", fileName: "kontrak-hotel-makkah-demo.pdf", mimeType: "application/pdf", sizeBytes: pdf1.length, status: "tersimpan", scanNote: "Malware scan (stub demo): magic bytes valid, tidak ada pola berbahaya.", uploadedBy: finance.name, uploadedById: finance.id }, pdf1, ".pdf");
+  const pdf2 = pdfDemo("Izin PIHK K-118/DEMO/2023 (DEMO)");
+  await mkVault({ pilgrimId: null, docType: "izin", title: "Izin PIHK K-118/DEMO/2023", fileName: "izin-pihk-demo.pdf", mimeType: "application/pdf", sizeBytes: pdf2.length, status: "tersimpan", scanNote: "Malware scan (stub demo): magic bytes valid, tidak ada pola berbahaya.", uploadedBy: kepatuhan.name, uploadedById: kepatuhan.id }, pdf2, ".pdf");
+  await mkVault({ pilgrimId: pilgrims[0].id, docType: "foto_4x6", title: "Foto 4x6 Nurhayati Simatupang", fileName: "foto-nurhayati-demo.png", mimeType: "image/png", sizeBytes: png1x1.length, status: "tersimpan", scanNote: "Malware scan (stub demo): magic bytes valid, tidak ada pola berbahaya.", uploadedBy: ops.name, uploadedById: ops.id }, png1x1, ".png");
+
+  // ===== Batch 2: Notifikasi in-app =====
+  await db.notification.createMany({ data: [
+    { tenantId: tenant.id, role: "FINANCE", title: "Eksepsi rekonsiliasi RCP-2026-0007", body: "Penerimaan gateway Rp10.000.000 tidak cocok dengan mutasi bank — perlu pemeriksaan manual.", severity: "danger", channel: "inapp", refType: "Receipt", refId: "RCP-2026-0007", createdAt: D("2026-12-16T10:56:00") },
+    { tenantId: tenant.id, role: "FINANCE", title: "Permintaan refund RFD-2026-0001", body: "Refund Rp28.500.000 atas RCP-2026-0006 (pembatalan paket) menunggu diproses di halaman Keuangan.", severity: "warning", channel: "inapp", refType: "Refund", refId: "RFD-2026-0001", createdAt: D("2026-12-17T14:21:00") },
+    { tenantId: tenant.id, role: "FINANCE", title: "Invoice INV-2026-0005 jatuh tempo", body: "Invoice Rp52.000.000 (BKG-2026-005) melewati jatuh tempo 15 Des 2026 dan belum lunas.", severity: "warning", channel: "inapp", refType: "Invoice", refId: "INV-2026-0005", createdAt: D("2026-12-16T08:00:00") },
+    { tenantId: tenant.id, role: "KEPATUHAN", title: "Izin PIHK jatuh tempo 28 hari", body: "K-118/DEMO/2023 berakhir 15 Jan 2027 — segera ajukan perpanjangan.", severity: "warning", channel: "inapp", refType: "License", refId: "K-118/DEMO/2023", createdAt: D("2026-12-16T11:22:00") },
+    { tenantId: tenant.id, role: "OPERASIONAL", title: "Readiness UMR-0101: perlengkapan 30/37", body: "7 set koper & seragam belum tersedia — jadwal distribusi ulang perlu ditetapkan.", severity: "warning", channel: "inapp", refType: "Departure", refId: "UMR-0101", createdAt: D("2026-12-17T15:36:00") },
+    { tenantId: tenant.id, role: null, title: "Manasik akbar 28 Desember 2026", body: "Seluruh tim dibekali materi manasik terbaru di Pusat Manasik (simulasi).", severity: "info", channel: "inapp", createdAt: D("2026-12-17T09:00:00") },
+    { tenantId: tenant.id, role: "DIREKTUR", title: "Ringkasan mingguan (demo)", body: "Penerimaan terekonsiliasi Rp222,5 jt · 9 booking aktif · 1 eksepsi rekonsiliasi terbuka.", severity: "info", channel: "inapp", createdAt: D("2026-12-18T07:30:00") },
+  ]});
+
+  console.log("Seed selesai:", {
+    users: users.length, leads: leads.length, pilgrims: pilgrims.length,
+    bookings: 9, departures: 6, packages: packages.length,
+    jurnal: jrn, vault: 3, notifikasi: 7, komisi: 1, refund: 1,
+  });
+}
+
+main()
+  .catch((e) => { console.error(e); process.exit(1); })
+  .finally(async () => { await db.$disconnect(); });

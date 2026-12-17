@@ -1,0 +1,563 @@
+-- =============================================================================
+-- MHUTU — Manajemen Haji & Umrah Terpadu
+-- mhutu_core_schema_mysql.sql — Baseline skema MySQL 8.4 (Batch 3)
+-- =============================================================================
+-- Sumber kebenaran: prisma/schema.prisma (diporting 1:1).
+-- Target: shared hosting / VPS dengan MySQL 8.4+ (InnoDB, utf8mb4).
+-- Konvensi:
+--   * id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY
+--   * public_id     CHAR(25) — cuid publik (referensi aman di URL)
+--   * uang          BIGINT — integer rupiah (produksi: minor-unit ISO 4217)
+--   * multi-tenant  tenant_id pada setiap tabel domain + composite UNIQUE
+--   * FK            ON DELETE RESTRICT ON UPDATE CASCADE (tidak ada cascade-delete
+--                   data keuangan/audit — append-only & jaga integritas)
+--   * jurnal        append-only: TIDAK ada UPDATE/TRIGGER penghapus — posting
+--                   koreksi hanya lewat entry pembalik (ADR-007/009/010)
+-- Prasyarat MySQL 8.4: CREATE TABLE IF NOT EXISTS; CHECK di-parse; FK dengan
+-- nama eksplisit agar migrasi Laravel (Batch 3 porting) mudah dipetakan.
+-- =============================================================================
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ---------------------------------------------------------------------------
+-- 1. Tenant & pengguna
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `tenants` (
+  `id`               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`        CHAR(25)    NOT NULL,
+  `name`             VARCHAR(150) NOT NULL,
+  `slug`             VARCHAR(80)  NOT NULL,
+  `status`           ENUM('trial','active','suspended','closed') NOT NULL DEFAULT 'active',
+  `timezone`         VARCHAR(64)  NOT NULL DEFAULT 'Asia/Jakarta',
+  `default_currency` CHAR(3)      NOT NULL DEFAULT 'IDR',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_tenant_public_id` (`public_id`),
+  UNIQUE KEY `uq_tenant_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `users` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`  CHAR(25)     NOT NULL,
+  `name`       VARCHAR(150) NOT NULL,
+  `email`      VARCHAR(190) NOT NULL,
+  `role`       ENUM('DIREKTUR','FINANCE','SALES','OPERASIONAL','KEPATUHAN') NOT NULL,
+  `tenant_id`  BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_user_public_id` (`public_id`),
+  UNIQUE KEY `uq_user_email` (`email`),
+  KEY `fk_user_tenant` (`tenant_id`),
+  CONSTRAINT `fk_user_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 2. CRM — leads, agen
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `leads` (
+  `id`                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`           CHAR(25)     NOT NULL,
+  `tenant_id`           BIGINT UNSIGNED NOT NULL,
+  `name`                VARCHAR(150) NOT NULL,
+  `phone`               VARCHAR(30)  NULL,
+  `email`               VARCHAR(190) NULL,
+  `source`              ENUM('WhatsApp','Instagram','Referral','Pameran','Google','Walk-in') NOT NULL,
+  `status`              ENUM('baru','dihubungi','kualifikasi','konversi','hilang') NOT NULL DEFAULT 'baru',
+  `assigned_user_id`    BIGINT UNSIGNED NULL,
+  `converted_pilgrim_id` BIGINT UNSIGNED NULL, -- FK ditambahkan setelah tabel pilgrims dibuat
+  `next_follow_up_at`   DATETIME(3)  NULL,
+  `notes`               TEXT         NULL,
+  `created_at`          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_lead_public_id` (`public_id`),
+  KEY `fk_lead_tenant` (`tenant_id`),
+  KEY `fk_lead_assignee` (`assigned_user_id`),
+  CONSTRAINT `fk_lead_tenant`   FOREIGN KEY (`tenant_id`)        REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_lead_assignee` FOREIGN KEY (`assigned_user_id`) REFERENCES `users`   (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `agents` (
+  `id`                      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`               CHAR(25)     NOT NULL,
+  `tenant_id`               BIGINT UNSIGNED NOT NULL,
+  `code`                    VARCHAR(30)  NOT NULL,
+  `display_name`            VARCHAR(150) NOT NULL,
+  `phone`                   VARCHAR(30)  NULL,
+  `commission_mode`         ENUM('rate_bps','fixed') NOT NULL DEFAULT 'rate_bps',
+  `commission_rate_bps`     INT          NOT NULL DEFAULT 0,   -- 250 = 2,5%
+  `commission_fixed_amount` BIGINT       NOT NULL DEFAULT 0,
+  `status`                  ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_agent_public_id` (`public_id`),
+  UNIQUE KEY `uq_agent_tenant_code` (`tenant_id`, `code`),
+  KEY `fk_agent_tenant` (`tenant_id`),
+  CONSTRAINT `fk_agent_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 3. Jamaah & dokumen & consent
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `pilgrims` (
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`         CHAR(25)     NOT NULL,
+  `tenant_id`         BIGINT UNSIGNED NOT NULL,
+  `full_name`         VARCHAR(150) NOT NULL,
+  `preferred_name`    VARCHAR(80)  NULL,
+  `gender`            ENUM('L','P') NULL,
+  `birth_date`        DATE         NULL,
+  `phone`             VARCHAR(30)  NULL,
+  `email`             VARCHAR(190) NULL,
+  -- Demo menyimpan versi ter-mask; produksi: ciphertext + HMAC fingerprint (ADR-006)
+  `passport_masked`   VARCHAR(40)  NULL,
+  `passport_expiry`   DATE         NULL,
+  `emergency_contact` VARCHAR(190) NULL,
+  `record_status`     ENUM('aktif','arsip') NOT NULL DEFAULT 'aktif',
+  `created_at`        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pilgrim_public_id` (`public_id`),
+  KEY `fk_pilgrim_tenant` (`tenant_id`),
+  CONSTRAINT `fk_pilgrim_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+ALTER TABLE `leads` ADD CONSTRAINT `fk_lead_conversion`
+  FOREIGN KEY (`converted_pilgrim_id`) REFERENCES `pilgrims` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+CREATE TABLE IF NOT EXISTS `document_items` (
+  `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pilgrim_id`  BIGINT UNSIGNED NOT NULL,
+  `doc_type`    ENUM('paspor','foto_4x6','ktp','kartu_vaksin','buku_manasik','visa') NOT NULL,
+  `status`      ENUM('belum_ada','diajukan','terverifikasi','ditolak') NOT NULL DEFAULT 'belum_ada',
+  `verified_at` DATETIME(3) NULL,
+  `expiry_date` DATE        NULL,
+  `notes`       VARCHAR(255) NULL,
+  `updated_at`  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_doc_pilgrim_type` (`pilgrim_id`, `doc_type`),
+  CONSTRAINT `fk_doc_pilgrim` FOREIGN KEY (`pilgrim_id`) REFERENCES `pilgrims` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `consents` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pilgrim_id`     BIGINT UNSIGNED NOT NULL,
+  `purpose_code`   ENUM('pemasaran','pemrosesan_data','berbagi_keluarga') NOT NULL,
+  `policy_version` VARCHAR(20)  NOT NULL DEFAULT 'v1.0',
+  `status`         ENUM('disetujui','ditarik') NOT NULL DEFAULT 'disetujui',
+  `captured_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `channel`        ENUM('form','wa','web') NOT NULL DEFAULT 'form',
+  PRIMARY KEY (`id`),
+  KEY `fk_consent_pilgrim` (`pilgrim_id`),
+  CONSTRAINT `fk_consent_pilgrim` FOREIGN KEY (`pilgrim_id`) REFERENCES `pilgrims` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 4. Paket, keberangkatan, readiness
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `packages` (
+  `id`                     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`              CHAR(25)     NOT NULL,
+  `tenant_id`              BIGINT UNSIGNED NOT NULL,
+  `code`                   VARCHAR(30)  NOT NULL,
+  `name`                   VARCHAR(150) NOT NULL,
+  `type`                   ENUM('umrah','umrah_plus','umrah_vip','haji_khusus') NOT NULL,
+  `description`            TEXT         NULL,
+  `duration_days`          INT          NOT NULL,
+  `base_currency`          CHAR(3)      NOT NULL DEFAULT 'IDR',
+  `published_price_amount` BIGINT       NOT NULL,
+  `status`                 ENUM('draft','published','archived') NOT NULL DEFAULT 'published',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_package_public_id` (`public_id`),
+  UNIQUE KEY `uq_package_tenant_code` (`tenant_id`, `code`),
+  KEY `fk_package_tenant` (`tenant_id`),
+  CONSTRAINT `fk_package_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `departures` (
+  `id`               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`        CHAR(25)     NOT NULL,
+  `tenant_id`        BIGINT UNSIGNED NOT NULL,
+  `package_id`       BIGINT UNSIGNED NOT NULL,
+  `code`             VARCHAR(30)  NOT NULL,
+  `departure_date`   DATETIME(3)  NOT NULL,
+  `return_date`      DATETIME(3)  NULL,
+  `capacity`         INT          NOT NULL,
+  `reserved`         INT          NOT NULL DEFAULT 0,
+  `status`           ENUM('draft','open','closed','departed','completed') NOT NULL DEFAULT 'open',
+  `sales_cutoff_at`  DATETIME(3)  NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_departure_public_id` (`public_id`),
+  UNIQUE KEY `uq_departure_tenant_code` (`tenant_id`, `code`),
+  CONSTRAINT `chk_departure_capacity` CHECK (`reserved` >= 0 AND `reserved` <= `capacity`),
+  KEY `fk_departure_tenant` (`tenant_id`),
+  KEY `fk_departure_package` (`package_id`),
+  CONSTRAINT `fk_departure_tenant`  FOREIGN KEY (`tenant_id`)  REFERENCES `tenants`  (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_departure_package` FOREIGN KEY (`package_id`) REFERENCES `packages` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `readiness_checks` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `departure_id`   BIGINT UNSIGNED NOT NULL,
+  `check_code`     VARCHAR(50)  NOT NULL,
+  `label`          VARCHAR(150) NOT NULL,
+  `status`         ENUM('unknown','ready','at_risk','blocked') NOT NULL DEFAULT 'unknown',
+  `is_hard_blocker` TINYINT(1)  NOT NULL DEFAULT 0,
+  `owner_role`     ENUM('DIREKTUR','FINANCE','SALES','OPERASIONAL','KEPATUHAN') NULL,
+  `notes`          VARCHAR(255) NULL,
+  `updated_at`     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_readiness_departure_code` (`departure_id`, `check_code`),
+  CONSTRAINT `fk_readiness_departure` FOREIGN KEY (`departure_id`) REFERENCES `departures` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 5. Booking
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `bookings` (
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`         CHAR(25)     NOT NULL,
+  `tenant_id`         BIGINT UNSIGNED NOT NULL,
+  `code`              VARCHAR(30)  NOT NULL,
+  `departure_id`      BIGINT UNSIGNED NOT NULL,
+  `agent_id`          BIGINT UNSIGNED NULL,
+  `lead_id`           BIGINT UNSIGNED NULL,
+  `status`            ENUM('draft','pending_payment','confirmed','cancelled','completed') NOT NULL DEFAULT 'draft',
+  `currency`          CHAR(3)      NOT NULL DEFAULT 'IDR',
+  `gross_amount`      BIGINT       NOT NULL DEFAULT 0,
+  `discount_amount`   BIGINT       NOT NULL DEFAULT 0,
+  `net_amount`        BIGINT       NOT NULL DEFAULT 0,
+  `created_by_user_id` BIGINT UNSIGNED NULL,
+  `confirmed_at`      DATETIME(3)  NULL,
+  `created_at`        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_booking_public_id` (`public_id`),
+  UNIQUE KEY `uq_booking_tenant_code` (`tenant_id`, `code`),
+  KEY `fk_booking_tenant` (`tenant_id`),
+  KEY `fk_booking_departure` (`departure_id`),
+  KEY `fk_booking_agent` (`agent_id`),
+  KEY `fk_booking_lead` (`lead_id`),
+  KEY `fk_booking_creator` (`created_by_user_id`),
+  CONSTRAINT `fk_booking_tenant`   FOREIGN KEY (`tenant_id`)         REFERENCES `tenants`   (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_booking_departure` FOREIGN KEY (`departure_id`)     REFERENCES `departures` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_booking_agent`    FOREIGN KEY (`agent_id`)          REFERENCES `agents`    (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_booking_lead`     FOREIGN KEY (`lead_id`)           REFERENCES `leads`     (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_booking_creator`  FOREIGN KEY (`created_by_user_id`) REFERENCES `users`    (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `booking_pilgrims` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `booking_id`     BIGINT UNSIGNED NOT NULL,
+  `pilgrim_id`     BIGINT UNSIGNED NOT NULL,
+  `passenger_type` ENUM('dewasa','anak','bayi') NOT NULL DEFAULT 'dewasa',
+  `price_amount`   BIGINT       NOT NULL DEFAULT 0,
+  `status`         ENUM('ikut','batal') NOT NULL DEFAULT 'ikut',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_bp_booking_pilgrim` (`booking_id`, `pilgrim_id`),
+  CONSTRAINT `fk_bp_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_bp_pilgrim` FOREIGN KEY (`pilgrim_id`) REFERENCES `pilgrims` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 6. Keuangan — invoice, receipt, alokasi, komisi, refund
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `invoices` (
+  `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`       CHAR(25)     NOT NULL,
+  `tenant_id`       BIGINT UNSIGNED NOT NULL,
+  `booking_id`      BIGINT UNSIGNED NOT NULL,
+  `number`          VARCHAR(30)  NOT NULL,
+  `status`          ENUM('draft','issued','partially_paid','paid','overdue','void') NOT NULL DEFAULT 'draft',
+  `currency`        CHAR(3)      NOT NULL DEFAULT 'IDR',
+  `subtotal_amount` BIGINT       NOT NULL DEFAULT 0,
+  `tax_amount`      BIGINT       NOT NULL DEFAULT 0,
+  `discount_amount` BIGINT       NOT NULL DEFAULT 0,
+  `total_amount`    BIGINT       NOT NULL DEFAULT 0,
+  `due_at`          DATETIME(3)  NULL,
+  `issued_at`       DATETIME(3)  NULL,
+  `created_at`      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_invoice_public_id` (`public_id`),
+  UNIQUE KEY `uq_invoice_tenant_number` (`tenant_id`, `number`),
+  KEY `fk_invoice_booking` (`booking_id`),
+  CONSTRAINT `fk_invoice_tenant`  FOREIGN KEY (`tenant_id`)  REFERENCES `tenants`  (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_invoice_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `invoice_lines` (
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `invoice_id`        BIGINT UNSIGNED NOT NULL,
+  `line_no`           INT          NOT NULL,
+  `description`       VARCHAR(255) NOT NULL,
+  `quantity`          INT          NOT NULL DEFAULT 1,
+  `unit_price_amount` BIGINT       NOT NULL DEFAULT 0,
+  `line_total_amount` BIGINT       NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_invoice_line_no` (`invoice_id`, `line_no`),
+  CONSTRAINT `fk_line_invoice` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `receipts` (
+  `id`                     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`              CHAR(25)     NOT NULL,
+  `tenant_id`              BIGINT UNSIGNED NOT NULL,
+  `booking_id`             BIGINT UNSIGNED NOT NULL,
+  `invoice_id`             BIGINT UNSIGNED NULL,
+  `number`                 VARCHAR(30)  NOT NULL,
+  `channel`                ENUM('transfer_bca','va_mandiri','tunai','gateway') NOT NULL,
+  `provider_ref`           VARCHAR(80)  NULL,
+  `amount`                 BIGINT       NOT NULL,
+  `currency`               CHAR(3)      NOT NULL DEFAULT 'IDR',
+  `received_at`            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `verification_status`    ENUM('pending_reconciliation','reconciled','exception','reversed') NOT NULL DEFAULT 'pending_reconciliation',
+  `verified_at`            DATETIME(3)  NULL,
+  `note`                   VARCHAR(255) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_receipt_public_id` (`public_id`),
+  UNIQUE KEY `uq_receipt_tenant_number` (`tenant_id`, `number`),
+  KEY `fk_receipt_booking` (`booking_id`),
+  KEY `fk_receipt_invoice` (`invoice_id`),
+  CONSTRAINT `fk_receipt_tenant`  FOREIGN KEY (`tenant_id`)  REFERENCES `tenants`  (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_receipt_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_receipt_invoice` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `allocations` (
+  `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `receipt_id`   BIGINT UNSIGNED NOT NULL,
+  `invoice_id`   BIGINT UNSIGNED NOT NULL,
+  `amount`       BIGINT       NOT NULL,
+  `allocated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `fk_alloc_receipt` (`receipt_id`),
+  KEY `fk_alloc_invoice` (`invoice_id`),
+  CONSTRAINT `fk_alloc_receipt` FOREIGN KEY (`receipt_id`) REFERENCES `receipts` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_alloc_invoice` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Batch 3 (ADR-009): engine komisi agen
+CREATE TABLE IF NOT EXISTS `commissions` (
+  `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`    CHAR(25)     NOT NULL,
+  `tenant_id`    BIGINT UNSIGNED NOT NULL,
+  `agent_id`     BIGINT UNSIGNED NOT NULL,
+  `booking_id`   BIGINT UNSIGNED NOT NULL,
+  `receipt_id`   BIGINT UNSIGNED NULL,
+  `number`       VARCHAR(30)  NOT NULL,
+  `basis_amount` BIGINT       NOT NULL,
+  `rate_bps`     INT          NOT NULL DEFAULT 0,
+  `amount`       BIGINT       NOT NULL,
+  `status`       ENUM('accrued','paid','cancelled') NOT NULL DEFAULT 'accrued',
+  `accrual_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `paid_at`      DATETIME(3) NULL,
+  `payout_ref`   VARCHAR(80)  NULL,
+  `journal_ref`  VARCHAR(30)  NULL,
+  `created_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_commission_public_id` (`public_id`),
+  UNIQUE KEY `uq_commission_tenant_number` (`tenant_id`, `number`),
+  KEY `fk_commission_agent` (`agent_id`),
+  KEY `fk_commission_booking` (`booking_id`),
+  KEY `fk_commission_receipt` (`receipt_id`),
+  CONSTRAINT `fk_commission_tenant`  FOREIGN KEY (`tenant_id`)  REFERENCES `tenants`  (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_commission_agent`   FOREIGN KEY (`agent_id`)   REFERENCES `agents`   (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_commission_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_commission_receipt` FOREIGN KEY (`receipt_id`) REFERENCES `receipts` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Batch 3 (ADR-010): refund dana penuh
+CREATE TABLE IF NOT EXISTS `refunds` (
+  `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`    CHAR(25)     NOT NULL,
+  `tenant_id`    BIGINT UNSIGNED NOT NULL,
+  `booking_id`   BIGINT UNSIGNED NOT NULL,
+  `receipt_id`   BIGINT UNSIGNED NOT NULL,
+  `number`       VARCHAR(30)  NOT NULL,
+  `amount`       BIGINT       NOT NULL,
+  `reason`       VARCHAR(255) NOT NULL,
+  `channel`      ENUM('transfer_bca','va_mandiri','tunai','gateway') NOT NULL DEFAULT 'transfer_bca',
+  `provider_ref` VARCHAR(80)  NULL,
+  `status`       ENUM('pending','processed','cancelled') NOT NULL DEFAULT 'pending',
+  `requested_by` VARCHAR(150) NOT NULL,
+  `processed_at` DATETIME(3) NULL,
+  `journal_ref`  VARCHAR(30)  NULL,
+  `created_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_refund_public_id` (`public_id`),
+  UNIQUE KEY `uq_refund_tenant_number` (`tenant_id`, `number`),
+  KEY `fk_refund_booking` (`booking_id`),
+  KEY `fk_refund_receipt` (`receipt_id`),
+  CONSTRAINT `fk_refund_tenant`  FOREIGN KEY (`tenant_id`)  REFERENCES `tenants`  (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_refund_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_refund_receipt` FOREIGN KEY (`receipt_id`) REFERENCES `receipts` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 7. Jurnal double-entry (append-only)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `journal_entries` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`  CHAR(25)     NOT NULL,
+  `tenant_id`  BIGINT UNSIGNED NOT NULL,
+  `number`     VARCHAR(30)  NOT NULL,
+  `entry_date` DATETIME(3)  NOT NULL,
+  `memo`       VARCHAR(255) NOT NULL,
+  `source`     ENUM('OPENING','AUTO_INVOICE','AUTO_RECEIPT','AUTO_COMMISSION','COMMISSION_PAYOUT','REFUND','REVERSAL','MANUAL') NOT NULL DEFAULT 'MANUAL',
+  `ref_type`   VARCHAR(40)  NULL,
+  `ref_id`     VARCHAR(40)  NULL,
+  `status`     ENUM('posted') NOT NULL DEFAULT 'posted',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_journal_public_id` (`public_id`),
+  UNIQUE KEY `uq_journal_tenant_number` (`tenant_id`, `number`),
+  KEY `fk_journal_tenant` (`tenant_id`),
+  CONSTRAINT `fk_journal_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `journal_lines` (
+  `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `entry_id`     BIGINT UNSIGNED NOT NULL,
+  `account_code` VARCHAR(12)  NOT NULL,
+  `account_name` VARCHAR(80)  NOT NULL,
+  `debit`        BIGINT       NOT NULL DEFAULT 0,
+  `credit`       BIGINT       NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `fk_jline_entry` (`entry_id`),
+  CONSTRAINT `fk_jline_entry` FOREIGN KEY (`entry_id`) REFERENCES `journal_entries` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_jline_not_both` CHECK (NOT (`debit` > 0 AND `credit` > 0)),
+  CONSTRAINT `chk_jline_has_value` CHECK (`debit` > 0 OR `credit` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 8. Brankas dokumen (private storage — bukan folder publik)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `vault_files` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`      CHAR(25)     NOT NULL,
+  `tenant_id`      BIGINT UNSIGNED NOT NULL,
+  `pilgrim_id`     BIGINT UNSIGNED NULL,
+  `doc_type`       ENUM('paspor','visa','ktp','kartu_vaksin','buku_manasik','foto_4x6','kontrak','izin') NOT NULL,
+  `title`          VARCHAR(190) NOT NULL,
+  `file_name`      VARCHAR(190) NOT NULL,
+  `mime_type`      VARCHAR(80)  NOT NULL,
+  `size_bytes`     INT          NOT NULL,
+  `sha256`         CHAR(64)     NOT NULL,
+  `storage_key`    VARCHAR(255) NULL,
+  `status`         ENUM('tersimpan','diblokir') NOT NULL DEFAULT 'tersimpan',
+  `scan_note`      VARCHAR(255) NULL,
+  `uploaded_by`    VARCHAR(150) NOT NULL,
+  `uploaded_by_id` BIGINT UNSIGNED NULL,
+  `created_at`     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_vault_public_id` (`public_id`),
+  KEY `fk_vault_tenant` (`tenant_id`),
+  KEY `fk_vault_pilgrim` (`pilgrim_id`),
+  CONSTRAINT `fk_vault_tenant`  FOREIGN KEY (`tenant_id`)  REFERENCES `tenants`  (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_vault_pilgrim` FOREIGN KEY (`pilgrim_id`) REFERENCES `pilgrims` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- 9. Kepatuhan, audit, outbox, notifikasi
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `licenses` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`      BIGINT UNSIGNED NOT NULL,
+  `org_name`       VARCHAR(150) NOT NULL,
+  `license_type`   VARCHAR(80)  NOT NULL,
+  `license_number` VARCHAR(80)  NOT NULL,
+  `issued_by`      VARCHAR(150) NOT NULL,
+  `issued_at`      DATE         NULL,
+  `expires_at`     DATE         NOT NULL,
+  `status`         ENUM('aktif','masa_tenggang','kedaluwarsa') NOT NULL DEFAULT 'aktif',
+  `evidence_note`  VARCHAR(255) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_license_tenant_number` (`tenant_id`, `license_number`),
+  CONSTRAINT `fk_license_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `compliance_items` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`  BIGINT UNSIGNED NOT NULL,
+  `title`      VARCHAR(190) NOT NULL,
+  `category`   ENUM('legal','laporan','privasi','operasional') NOT NULL,
+  `due_date`   DATE         NULL,
+  `status`     ENUM('terbuka','selesai') NOT NULL DEFAULT 'terbuka',
+  `owner_role` ENUM('DIREKTUR','FINANCE','SALES','OPERASIONAL','KEPATUHAN') NULL,
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `fk_compliance_tenant` (`tenant_id`),
+  CONSTRAINT `fk_compliance_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `audit_events` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`      BIGINT UNSIGNED NOT NULL,
+  `actor_name`     VARCHAR(150) NOT NULL,
+  `actor_role`     ENUM('DIREKTUR','FINANCE','SALES','OPERASIONAL','KEPATUHAN') NOT NULL,
+  `action_code`    VARCHAR(60)  NOT NULL,
+  `subject_type`   VARCHAR(60)  NOT NULL,
+  `subject_id`     VARCHAR(60)  NULL,
+  `summary`        VARCHAR(255) NOT NULL,
+  `correlation_id` CHAR(25)     NOT NULL,
+  `occurred_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `meta`           JSON         NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_audit_tenant_time` (`tenant_id`, `occurred_at`),
+  KEY `idx_audit_subject` (`subject_type`, `subject_id`),
+  CONSTRAINT `fk_audit_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `outbox_events` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`      BIGINT UNSIGNED NOT NULL,
+  `event_uuid`     CHAR(25)     NOT NULL,
+  `aggregate_type` VARCHAR(60)  NOT NULL,
+  `aggregate_id`   VARCHAR(60)  NOT NULL,
+  `event_type`     VARCHAR(60)  NOT NULL,
+  `payload`        JSON         NOT NULL,
+  `status`         ENUM('pending','processing','delivered','dead_letter') NOT NULL DEFAULT 'pending',
+  `attempts`       INT          NOT NULL DEFAULT 0,
+  `available_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `processed_at`   DATETIME(3) NULL,
+  `last_error`     VARCHAR(255) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_outbox_uuid` (`event_uuid`),
+  KEY `idx_outbox_dispatch` (`status`, `available_at`),
+  CONSTRAINT `fk_outbox_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `notifications` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`  BIGINT UNSIGNED NOT NULL,
+  `role`       ENUM('DIREKTUR','FINANCE','SALES','OPERASIONAL','KEPATUHAN') NULL, -- NULL = semua peran
+  `user_id`    BIGINT UNSIGNED NULL,
+  `title`      VARCHAR(190) NOT NULL,
+  `body`       VARCHAR(255) NOT NULL,
+  `channel`    ENUM('inapp','email_stub','wa_stub') NOT NULL DEFAULT 'inapp',
+  `severity`   ENUM('info','warning','danger') NOT NULL DEFAULT 'info',
+  `ref_type`   VARCHAR(60)  NULL,
+  `ref_id`     VARCHAR(60)  NULL,
+  `dedupe_key` VARCHAR(120) NULL,
+  `read_at`    DATETIME(3) NULL,
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `fk_notif_tenant` (`tenant_id`),
+  KEY `idx_notif_unread` (`tenant_id`, `role`, `read_at`),
+  KEY `fk_notif_user` (`user_id`),
+  CONSTRAINT `fk_notif_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_notif_user`   FOREIGN KEY (`user_id`)   REFERENCES `users`   (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- =============================================================================
+-- Catatan porting Laravel (Batch 3):
+--   * Setiap tabel di atas dipetakan ke migrations Laravel + Model Eloquent.
+--   * Composite UNIQUE (tenant_id, number/code) = penomoran per-tenant (ADR-005).
+--   * CHECK reserved <= capacity = pengaman terakhir; anti-oversell atomik tetap
+--     di service layer dengan SELECT ... FOR UPDATE (lihat backlog Batch 3).
+--   * Jurnal append-only: gunakan DB user terpisah read-only untuk audit; larang
+--     UPDATE/DELETE pada journal_entries & journal_lines di produksi.
+-- =============================================================================

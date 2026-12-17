@@ -1,0 +1,167 @@
+// State machine domain — transisi hanya boleh lewat fungsi di sini (lihat docs/DECISION_LOG.md ADR-01)
+export const LEAD_TRANSITIONS: Record<string, string[]> = {
+  baru: ["dihubungi", "hilang"],
+  dihubungi: ["kualifikasi", "hilang"],
+  kualifikasi: ["konversi", "hilang"],
+  konversi: [],
+  hilang: [],
+};
+
+export const BOOKING_TRANSITIONS: Record<string, string[]> = {
+  draft: ["pending_payment", "cancelled"],
+  pending_payment: ["confirmed", "cancelled"],
+  confirmed: ["completed", "cancelled"],
+  cancelled: [],
+  completed: [],
+};
+
+export const INVOICE_TRANSITIONS: Record<string, string[]> = {
+  draft: ["issued", "void"],
+  issued: ["void"],
+  partially_paid: ["paid"],
+  paid: [],
+  overdue: ["paid", "void"],
+  void: [],
+};
+
+export const RECEIPT_TRANSITIONS: Record<string, string[]> = {
+  pending_reconciliation: ["reconciled", "exception"],
+  exception: ["reconciled", "reversed"],
+  reconciled: ["reversed"],
+  reversed: [],
+};
+
+// Batch 3 — status komisi & refund (machine state dijaga di actions)
+export const COMMISSION_TRANSITIONS: Record<string, string[]> = {
+  accrued: ["paid", "cancelled"],
+  paid: [],
+  cancelled: [],
+};
+
+export const REFUND_TRANSITIONS: Record<string, string[]> = {
+  pending: ["processed", "cancelled"],
+  processed: [],
+  cancelled: [],
+};
+
+export const DEPARTURE_TRANSITIONS: Record<string, string[]> = {
+  draft: ["open", "closed"],
+  open: ["closed", "departed"],
+  closed: ["open"],
+  departed: ["completed"],
+  completed: [],
+};
+
+export function canTransition(map: Record<string, string[]>, from: string, to: string): boolean {
+  return (map[from] ?? []).includes(to);
+}
+
+// Label Indonesia untuk semua status
+export const LABEL: Record<string, string> = {
+  // lead
+  baru: "Baru", dihubungi: "Dihubungi", kualifikasi: "Kualifikasi", konversi: "Konversi", hilang: "Hilang",
+  // booking
+  draft: "Draft", pending_payment: "Menunggu Pembayaran", confirmed: "Dikonfirmasi", cancelled: "Dibatalkan", completed: "Selesai",
+  // invoice
+  issued: "Diterbitkan", partially_paid: "Dibayar Sebagian", paid: "Lunas", overdue: "Jatuh Tempo", void: "Dibatalkan (void)",
+  // receipt
+  pending_reconciliation: "Menunggu Rekonsiliasi", reconciled: "Terekonsiliasi", exception: "Eksepsi", reversed: "Direversal",
+  // readiness / checklist
+  unknown: "Belum Diketahui", ready: "Siap", at_risk: "Berisiko", blocked: "Terblokir",
+  // dokumen
+  belum_ada: "Belum Ada", diajukan: "Diajukan", terverifikasi: "Terverifikasi", ditolak: "Ditolak",
+  // brankas dokumen
+  tersimpan: "Tersimpan", diblokir: "Diblokir",
+  // jurnal
+  posted: "Terposting", OPENING: "Saldo Awal", AUTO_INVOICE: "Otomatis (Invoice)", AUTO_RECEIPT: "Otomatis (Penerimaan)", AUTO_COMMISSION: "Otomatis (Akrual Komisi)", COMMISSION_PAYOUT: "Payout Komisi", REFUND: "Refund Dana", REVERSAL: "Pembalik", MANUAL: "Manual",
+  // komisi (Batch 3)
+  accrued: "Akrual — Belum Dibayar",
+  // refund (Batch 3)
+  processed: "Diproses",
+  // outbox
+  processing: "Diproses", delivered: "Terkirim", dead_letter: "Dead Letter",
+  // umum
+  open: "Buka", closed: "Tutup", departed: "Berangkat", active: "Aktif", trial: "Uji Coba",
+  suspended: "Ditangguhkan", published: "Dipublikasikan", archived: "Diarsipkan", aktif: "Aktif",
+  terbuka: "Terbuka", selesai: "Selesai", masa_tenggang: "Masa Tenggang", kedaluwarsa: "Kedaluwarsa",
+  ikut: "Ikut", batal: "Batal", dewasa: "Dewasa", anak: "Anak", bayi: "Bayi", disetujui: "Disetujui", ditarik: "Ditarik",
+  arsip: "Arsip", granted: "Disetujui", withdrawn: "Ditarik", draft_invoice: "Draft",
+};
+
+export function label(s: string | null | undefined): string {
+  if (!s) return "—";
+  return LABEL[s] ?? s;
+}
+
+// Warna badge per status (Tailwind classes)
+const TONE: Record<string, string> = {
+  baru: "bg-sky-100 text-sky-800 ring-sky-200",
+  dihubungi: "bg-indigo-100 text-indigo-800 ring-indigo-200",
+  kualifikasi: "bg-violet-100 text-violet-800 ring-violet-200",
+  konversi: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  hilang: "bg-slate-200 text-slate-700 ring-slate-300",
+  draft: "bg-slate-100 text-slate-700 ring-slate-200",
+  pending_payment: "bg-amber-100 text-amber-800 ring-amber-200",
+  confirmed: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  cancelled: "bg-rose-100 text-rose-700 ring-rose-200",
+  completed: "bg-navy-100 text-navy-800 ring-navy-200",
+  issued: "bg-sky-100 text-sky-800 ring-sky-200",
+  partially_paid: "bg-amber-100 text-amber-800 ring-amber-200",
+  paid: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  overdue: "bg-rose-100 text-rose-700 ring-rose-200",
+  void: "bg-slate-200 text-slate-600 ring-slate-300",
+  pending_reconciliation: "bg-amber-100 text-amber-800 ring-amber-200",
+  reconciled: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  exception: "bg-rose-100 text-rose-700 ring-rose-200",
+  reversed: "bg-slate-200 text-slate-600 ring-slate-300",
+  unknown: "bg-slate-100 text-slate-600 ring-slate-200",
+  ready: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  at_risk: "bg-amber-100 text-amber-800 ring-amber-200",
+  blocked: "bg-rose-100 text-rose-700 ring-rose-200",
+  belum_ada: "bg-slate-100 text-slate-600 ring-slate-200",
+  diajukan: "bg-amber-100 text-amber-800 ring-amber-200",
+  terverifikasi: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  ditolak: "bg-rose-100 text-rose-700 ring-rose-200",
+  tersimpan: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  diblokir: "bg-rose-100 text-rose-700 ring-rose-200",
+  posted: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  OPENING: "bg-navy-100 text-navy-800 ring-navy-200",
+  AUTO_INVOICE: "bg-sky-100 text-sky-800 ring-sky-200",
+  AUTO_RECEIPT: "bg-indigo-100 text-indigo-800 ring-indigo-200",
+  AUTO_COMMISSION: "bg-violet-100 text-violet-800 ring-violet-200",
+  COMMISSION_PAYOUT: "bg-navy-100 text-navy-800 ring-navy-200",
+  REFUND: "bg-rose-100 text-rose-700 ring-rose-200",
+  REVERSAL: "bg-rose-100 text-rose-700 ring-rose-200",
+  MANUAL: "bg-slate-100 text-slate-700 ring-slate-200",
+  accrued: "bg-amber-100 text-amber-800 ring-amber-200",
+  processed: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  processing: "bg-sky-100 text-sky-800 ring-sky-200",
+  delivered: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  dead_letter: "bg-rose-100 text-rose-700 ring-rose-200",
+  pending: "bg-amber-100 text-amber-800 ring-amber-200",
+  open: "bg-sky-100 text-sky-800 ring-sky-200",
+  closed: "bg-slate-200 text-slate-600 ring-slate-300",
+  departed: "bg-indigo-100 text-indigo-800 ring-indigo-200",
+  aktif: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  terbuka: "bg-amber-100 text-amber-800 ring-amber-200",
+  selesai: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+};
+
+export function tone(s: string | null | undefined): string {
+  if (!s) return "bg-slate-100 text-slate-600 ring-slate-200";
+  return TONE[s] ?? "bg-slate-100 text-slate-700 ring-slate-200";
+}
+
+// Keputusan gate readiness — mengikuti model dokumen blueprint (hard blocker mengalahkan persentase)
+export function readinessDecision(checks: { status: string; isHardBlocker: boolean }[]): {
+  code: "dilarang" | "terblokir" | "belum_siap" | "siap";
+  label: string;
+  tone: string;
+} {
+  const hardBlocked = checks.some((c) => c.isHardBlocker && c.status === "blocked");
+  if (hardBlocked) return { code: "dilarang", label: "Dilarang Release", tone: "bg-rose-100 text-rose-800 ring-rose-300" };
+  if (checks.some((c) => c.status === "blocked")) return { code: "terblokir", label: "Terblokir", tone: "bg-rose-100 text-rose-800 ring-rose-300" };
+  if (checks.some((c) => c.status === "at_risk" || c.status === "unknown"))
+    return { code: "belum_siap", label: "Belum Siap", tone: "bg-amber-100 text-amber-900 ring-amber-300" };
+  return { code: "siap", label: "Siap Berangkat", tone: "bg-emerald-100 text-emerald-800 ring-emerald-300" };
+}

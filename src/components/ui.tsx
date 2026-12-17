@@ -1,0 +1,290 @@
+import Link from "next/link";
+import { label, tone } from "@/lib/state";
+import type { ReactNode } from "react";
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`card ${className}`}>{children}</div>;
+}
+
+export function CardHeader({
+  title,
+  desc,
+  action,
+}: {
+  title: ReactNode;
+  desc?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+      <div>
+        <h2 className="text-sm font-bold text-navy-900">{title}</h2>
+        {desc ? <p className="mt-0.5 text-xs text-slate-500">{desc}</p> : null}
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+export function Badge({ children, s }: { children?: ReactNode; s?: string | null }) {
+  const cls = s ? tone(s) : "bg-slate-100 text-slate-700 ring-slate-200";
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${cls}`}>
+      {children ?? label(s)}
+    </span>
+  );
+}
+
+export function StatusBadge({ s }: { s: string | null | undefined }) {
+  return <Badge s={s} />;
+}
+
+export function KpiCard({
+  label: kpiLabel,
+  value,
+  sub,
+  icon,
+  accent = "navy",
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  icon?: ReactNode;
+  accent?: "navy" | "emerald" | "gold" | "rose";
+}) {
+  const accents: Record<string, string> = {
+    navy: "bg-navy-900 text-white",
+    emerald: "bg-emerald-600 text-white",
+    gold: "bg-gold-500 text-navy-950",
+    rose: "bg-rose-600 text-white",
+  };
+  return (
+    <div className="card flex items-start gap-4 p-5">
+      {icon ? (
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${accents[accent]}`}>
+          {icon}
+        </div>
+      ) : null}
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{kpiLabel}</p>
+        <p className="kpi-value mt-1 truncate">{value}</p>
+        {sub ? <p className="mt-1 text-xs text-slate-500">{sub}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+export function ProgressBar({ value, max, tone: t = "bg-emerald-500" }: { value: number; max: number; tone?: string }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  return (
+    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+      <div className={`h-full rounded-full ${t}`} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+export function EmptyState({ title, desc, action }: { title: string; desc?: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8" />
+          <path d="M3 8l1.6-3.2A2 2 0 0 1 6.4 4h11.2a2 2 0 0 1 1.8 1.2L21 8" />
+          <path d="M12 12v4" />
+        </svg>
+      </div>
+      <p className="mt-3 text-sm font-semibold text-slate-700">{title}</p>
+      {desc ? <p className="mt-1 max-w-sm text-xs text-slate-500">{desc}</p> : null}
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}
+
+export function Alert({ kind = "info", children }: { kind?: "info" | "error" | "success" | "warning"; children: ReactNode }) {
+  const map = {
+    info: "border-navy-200 bg-navy-50 text-navy-800",
+    error: "border-rose-200 bg-rose-50 text-rose-800",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    warning: "border-amber-200 bg-amber-50 text-amber-900",
+  } as const;
+  return <div className={`rounded-xl border px-4 py-3 text-sm ${map[kind]}`}>{children}</div>;
+}
+
+export function PageHeader({
+  title,
+  desc,
+  action,
+}: {
+  title: string;
+  desc?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-navy-950">{title}</h1>
+        {desc ? <p className="mt-1 text-sm text-slate-500">{desc}</p> : null}
+      </div>
+      {action ? <div className="flex gap-2">{action}</div> : null}
+    </div>
+  );
+}
+
+export function LinkButton({ href, children, variant = "ghost" }: { href: string; children: ReactNode; variant?: "primary" | "ghost" | "emerald" | "gold" }) {
+  const map = {
+    primary: "btn-primary",
+    ghost: "btn-ghost",
+    emerald: "btn-emerald",
+    gold: "btn-gold",
+  } as const;
+  return (
+    <Link href={href} className={`${map[variant]} btn-sm`}>
+      {children}
+    </Link>
+  );
+}
+
+// Ikon garis sederhana (stroke) — tidak memuat library eksternal
+export function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {
+  const paths: Record<string, ReactNode> = {
+    dashboard: (
+      <>
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      </>
+    ),
+    leads: (
+      <>
+        <path d="M3 17l4-4 3 2 5-6 6 6" />
+        <path d="M3 21h18" />
+      </>
+    ),
+    jamaah: (
+      <>
+        <circle cx="9" cy="8" r="3.2" />
+        <path d="M3.5 20c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5" />
+        <circle cx="17" cy="9" r="2.4" />
+        <path d="M15.5 15.6c2.2.3 4 1.6 4.9 4" />
+      </>
+    ),
+    paket: (
+      <>
+        <path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8" />
+        <path d="M3 8l1.6-3.2A2 2 0 0 1 6.4 4h11.2a2 2 0 0 1 1.8 1.2L21 8" />
+        <path d="M12 4v4" />
+      </>
+    ),
+    kalender: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M8 3v4M16 3v4M3 10h18" />
+      </>
+    ),
+    booking: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M8 3v4M16 3v4M3 10h18" />
+        <path d="M9 15l2 2 4-4" />
+      </>
+    ),
+    uang: (
+      <>
+        <rect x="2.5" y="6" width="19" height="12" rx="2" />
+        <circle cx="12" cy="12" r="2.6" />
+        <path d="M6 9.5v5M18 9.5v5" />
+      </>
+    ),
+    komisi: (
+      <>
+        <circle cx="9" cy="9" r="5.5" />
+        <path d="M9 6.6v4.8M6.8 9h4.4" />
+        <circle cx="15.5" cy="15.5" r="5.5" />
+        <path d="M15.5 13.1v4.8M13.3 15.5h4.4" />
+      </>
+    ),
+    kembali: (
+      <>
+        <path d="M3 12h13" />
+        <path d="M9 5.5 2.5 12l6.5 6.5" />
+        <path d="M21 4v16" />
+      </>
+    ),
+    brankas: (
+      <>
+        <rect x="3.5" y="4" width="17" height="16" rx="2" />
+        <circle cx="11" cy="12" r="3.2" />
+        <path d="M11 8.8V6.5M11 17.5v-2.3M14.2 12h2.6" />
+        <path d="M17.5 20v2M6.5 20v2" />
+      </>
+    ),
+    chart: (
+      <>
+        <path d="M4.5 20v-9M11 20V4.5M17.5 20v-6" />
+        <path d="M2.5 20.5h19" />
+      </>
+    ),
+    bell: (
+      <>
+        <path d="M6 9.5a6 6 0 1 1 12 0c0 3.6 1.4 5 2 5.7H4c.6-.7 2-2.1 2-5.7z" />
+        <path d="M10 19a2 2 0 0 0 4 0" />
+      </>
+    ),
+    perisai: (
+      <>
+        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
+        <path d="M9 12l2 2 4-4" />
+      </>
+    ),
+    audit: (
+      <>
+        <path d="M6 3h9l4 4v14H6z" />
+        <path d="M9 12h6M9 16h6M9 8h3" />
+      </>
+    ),
+    keluar: (
+      <>
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <path d="M16 17l5-5-5-5" />
+        <path d="M21 12H9" />
+      </>
+    ),
+    jam: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 3" />
+      </>
+    ),
+    bahaya: (
+      <>
+        <path d="M12 4l9 16H3z" />
+        <path d="M12 10v4M12 17h.01" />
+      </>
+    ),
+    cek: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8.5 12l2.5 2.5 4.5-5" />
+      </>
+    ),
+    kaaba: (
+      <>
+        <rect x="5" y="4" width="14" height="16" rx="1" />
+        <path d="M5 9h14" />
+        <path d="M9 9v11M15 9v11" />
+      </>
+    ),
+    wa: (
+      <>
+        <path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.7-1.2A9 9 0 1 0 12 3z" />
+        <path d="M8.8 9.5c.3 2.5 3.2 5.4 5.7 5.7l1.3-1.3-1.8-1.2-1 .7c-.9-.4-1.9-1.4-2.3-2.3l.7-1-1.2-1.8z" />
+      </>
+    ),
+  };
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name] ?? paths.dashboard}
+    </svg>
+  );
+}

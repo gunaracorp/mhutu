@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MHUTU — Manajemen Haji &amp; Umrah Terpadu</title>
+  <meta name="description" content="Lapisan kerja harian penyelenggara haji & umrah (PPIU/PIHK/KBIHU): CRM, jamaah, booking anti-oversell, keuangan double-entry, komisi agen, refund, kepatuhan & audit trail." />
+  <meta name="robots" content="index,follow" />
+  <meta property="og:title" content="MHUTU — Manajemen Haji & Umrah Terpadu" />
+  <meta property="og:description" content="Sistem manajemen travel haji & umrah untuk shared hosting — dengan jurnal double-entry, engine komisi agen, refund dana penuh, dan audit trail append-only." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c99a2e'/%3E%3Crect x='8' y='7' width='16' height='18' rx='1.5' fill='none' stroke='%230a1528' stroke-width='2'/%3E%3Cpath d='M8 13h16M12 13v12M20 13v12' stroke='%230a1528' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="lp-banner">Mode Demo — seluruh data adalah simulasi sintetis · bukan data jamaah sungguhan</div>
+
+  <nav class="lp-nav">
+    <div class="lp-nav-in">
+      <a class="logo" href="#"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M5 9h14M9 9v11M15 9v11"/></svg></span>MHUTU</a>
+      <div class="lp-links">
+        <a href="#fitur" class="hide-m">Fitur</a>
+        <a href="#arsitektur" class="hide-m">Arsitektur</a>
+        <a href="#roadmap" class="hide-m">Roadmap</a>
+        <a href="https://github.com/gunaracorp/mhutu" class="hide-m">GitHub</a>
+        <a href="demo.html" class="btn btn-gold btn-sm" style="letter-spacing:.02em">Coba Demo Interaktif</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-in">
+      <div>
+        <span class="hero-pill">✦ PPIU · PIHK · KBIHU — siap shared hosting</span>
+        <h1>Lapisan kerja harian<br />penyelenggara <em>Haji &amp; Umrah</em></h1>
+        <p class="lead">Dari prospek, dokumen, dan booking anti-oversell — hingga rekonsiliasi keuangan, komisi agen, refund dana penuh, dan bukti proses yang dapat diaudit: jurnal double-entry + audit trail append-only.</p>
+        <div class="hero-cta">
+          <a href="demo.html" class="btn btn-gold">Buka Demo Interaktif →</a>
+          <a href="https://github.com/gunaracorp/mhutu" class="btn btn-ghost" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)">Kode Sumber</a>
+        </div>
+        <div class="hero-meta">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Neraca saldo wajib berimbang</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> RBAC 5 peran deny-by-default</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Paspor selalu ter-mask</span>
+        </div>
+      </div>
+      <div class="mock" aria-hidden="true">
+        <div class="mock-top"><i class="mock-dot"></i><i class="mock-dot"></i><i class="mock-dot"></i><span class="mock-title">MHUTU · Keuangan</span></div>
+        <div class="mock-kpis">
+          <div class="mock-kpi"><span>Terekonsiliasi</span><b>Rp 272,5 jt</b></div>
+          <div class="mock-kpi gold"><span>Utang komisi</span><b>Rp 2,0 jt</b></div>
+          <div class="mock-kpi green"><span>Neraca D−K</span><b>0 ✓</b></div>
+        </div>
+        <div class="mock-rows">
+          <div class="mock-row"><span><b>RCP-2026-0004</b> · VA Mandiri</span><span><b>Rp 80 jt</b> ✓</span></div>
+          <div class="mock-row"><span><b>KMS-2026-0001</b> · Akrual AG-001</span><span>Rp 2 jt</span></div>
+          <div class="mock-row"><span><b>RFD-2026-0001</b> · Refund penuh</span><span class="badge b-amber" style="font-size:10px">Menunggu</span></div>
+          <div class="mock-row"><span><b>UMR-0101</b> · Readiness</span><span class="badge b-rose" style="font-size:10px">Dilarang Release</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section" id="fitur">
+    <p class="sec-eyebrow">Modul — Batch 1 + 2 + 3</p>
+    <h2 class="sec-title">Semua yang dibutuhkan tim operasional, finance, dan kepatuhan</h2>
+    <p class="sec-desc">Prototype penuh berjalan di repo; demo interaktif statis meniru alurnya dengan data sintetis. Jalur produksi: Laravel + MySQL di shared hosting (ADR-001).</p>
+    <div class="feat-grid">
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 17l4-4 3 2 5-6 6 6"/><path d="M3 21h18"/></svg></div><h3>CRM Leads → Jamaah</h3><p>State machine baru → dihubungi → kualifikasi → konversi. Konversi membuat profil jamaah + checklist dokumen + consent otomatis.</p><span class="tag">BATCH 1</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg></div><h3>Booking Anti-Oversell</h3><p>Reservasi kursi atomik di server — 3 jamaah pada sisa 2 kursi ditolak. Invoice idempoten, konfirmasi hanya bila lunas + terekonsiliasi.</p><span class="tag">BATCH 1</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></div><h3>Keuangan Double-Entry</h3><p>Invoice, receipt, alokasi, rekonsiliasi, reversal, void — semua posting jurnal berimbang: neraca saldo TOTAL D−K = 0.</p><span class="tag">BATCH 1+2</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M9 6.6v4.8M6.8 9h4.4"/><circle cx="15.5" cy="15.5" r="5.5"/><path d="M15.5 13.1v4.8M13.3 15.5h4.4"/></svg></div><h3>Engine Komisi Agen <b style="color:var(--gold-600)">Baru</b></h3><p>Akrual otomatis saat rekonsiliasi (rate bps / nominal tetap per jamaah), payout double-entry, pembatalan otomatis saat reversal/refund.</p><span class="tag">BATCH 3 — ADR-009</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h13"/><path d="M9 5.5 2.5 12l6.5 6.5"/><path d="M21 4v16"/></svg></div><h3>Refund Dana Penuh <b style="color:var(--gold-600)">Baru</b></h3><p>Alur refund terstruktur: menarik alokasi, membalik jurnal kas (DR Piutang / CR Kas), menghitung ulang invoice, membatalkan komisi — atomik.</p><span class="tag">BATCH 3 — ADR-010</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="4" width="17" height="16" rx="2"/><circle cx="11" cy="12" r="3.2"/><path d="M11 8.8V6.5M11 17.5v-2.3M14.2 12h2.6"/><path d="M17.5 20v2M6.5 20v2"/></svg></div><h3>Brankas Dokumen</h3><p>Penyimpanan privat di luar folder publik: validasi magic bytes + sha256, signed URL HMAC 5 menit, scan stub memblokir EICAR.</p><span class="tag">BATCH 2</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Kepatuhan &amp; Izin</h3><p>Registry PPIU/PIHK/PSTE dengan deteksi jatuh tempo (peringatan H-28) dan tugas kepatuhan per peran.</p><span class="tag">BATCH 1</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg></div><h3>Audit Trail + Outbox</h3><p>Setiap mutasi domain tercatat atomik (append-only) bersama event outbox untuk adapter email/WA di masa depan.</p><span class="tag">BATCH 1+2</span></div>
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 20v-9M11 20V4.5M17.5 20v-6"/><path d="M2.5 20.5h19"/></svg></div><h3>Laporan &amp; Ekspor CSV</h3><p>Neraca saldo, buku jurnal, dan laporan komisi — ekspor CSV dengan BOM + pemisah ; agar Excel Indonesia langsung benar.</p><span class="tag">BATCH 2+3</span></div>
+    </div>
+  </section>
+
+  <section class="section dark" id="arsitektur">
+    <div class="in">
+      <p class="sec-eyebrow">Arsitektur</p>
+      <h2 class="sec-title">Dari prototype ke shared hosting</h2>
+      <p class="sec-desc">Prinsip tetap sama di kedua jalur: multi-tenant, state machine di server, jurnal append-only, dan RBAC deny-by-default.</p>
+      <div class="steps">
+        <div class="step"><b class="num">1</b><h3>Prototype (repo ini)</h3><p>Next.js 16 + TypeScript + Prisma + SQLite — bukti alur kerja &amp; spesifikasi hidup yang dapat dijalankan kapan pun.</p></div>
+        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 27 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang.</p></div>
+        <div class="step"><b class="num">3</b><h3>Porting Laravel 13</h3><p>Blade + migrations mengikuti skema baseline; runtime PHP 8.3–8.5 di shared hosting (Batch 3 — berjalan).</p></div>
+      </div>
+      <div class="road" id="roadmap">
+        <div class="road-item">
+          <div class="road-phase">Phase 1<small>Batch 1</small></div>
+          <div><h3>Vertical Slice MVP</h3><p>Landing publik, RBAC 5 peran, dashboard KPI, CRM, jamaah 360, paket + readiness gate, booking anti-oversell, keuangan inti, kepatuhan, audit trail.</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 2<small>Batch 2 — God Mode</small></div>
+          <div><h3>Jurnal, Brankas, Notifikasi, PWA</h3><p>Double-entry + posting otomatis/pembalik, neraca saldo &amp; buku jurnal + ekspor CSV, brankas dokumen signed URL, notifikasi in-app per peran, manifest PWA + scaffold i18n ID/EN/AR.</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 3<small>Batch 3 — God Mode Tier Max</small></div>
+          <div><h3>Engine Komisi Agen + Refund Dana Penuh + Baseline MySQL</h3><p>Akrual &amp; payout komisi double-entry (ADR-009), alur refund penuh atomik (ADR-010), skema MySQL 8.4 siap porting shared hosting.</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 4<small>Batch 4 — Super Sempurna</small></div>
+          <div><h3>Portal Jamaah, PWA Offline, Analitik &amp; AI</h3><p>Portal jamaah &amp; keluarga, PWA offline penuh, analitik berbasis data pilot, integrasi partner resmi (status PLANNED), SaaS multi-tenant.</p><span class="state next">TERJADWAL</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="cta">
+      <p class="sec-eyebrow">Mulai</p>
+      <h2 class="sec-title">Lihat sendiri — tanpa install, tanpa server</h2>
+      <p class="sec-desc" style="margin:10px auto 0;max-width:52ch">Demo interaktif berjalan penuh di browser: ganti peran, rekonsiliasi pembayaran booking ber-agen, proses refund, bayar komisi — dan saksikan neraca saldo tetap berimbang.</p>
+      <div style="margin-top:26px"><a href="demo.html" class="btn btn-gold">Buka Demo Interaktif →</a></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-in">
+      <div>© 2026 MHUTU — Manajemen Haji &amp; Umrah Terpadu · data sintetis, bukan data jamaah sungguhan</div>
+      <div><a href="demo.html">Demo</a> · <a href="https://github.com/gunaracorp/mhutu">GitHub</a> · Tidak menggantikan SISKOHAT/Siskopatuh/Nusuk</div>
+    </div>
+  </footer>
+</body>
+</html>

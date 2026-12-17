@@ -1,0 +1,79 @@
+# MHUTU — MASTER BACKLOG (terkondensasi dari 25-Phase Build Roadmap)
+
+Format ID: Pxx-xxx (mengikuti Master Prompt). Status: NOT_STARTED / IN_PROGRESS / DONE(demo) / BLOCKED / DEFERRED.
+Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = produksi.
+
+## Phase 00 — Intake, Governance & Evidence
+- P00-001 Source-of-truth register — DONE(demo) (docs/AI_PROJECT_STATE.md + sumber upload)
+- P00-002 Governance & IP Decision Register (MUHDIN vs PT MHUTU Global Sistem) — BLOCKED: menunggu dokumen legal dari pemilik
+- P00-003 RACI & jalur eskalasi — BLOCKED: menunggu penetapan stakeholder
+
+## Phase 01 — Existing System & Shared Hosting Audit
+- P01-001 Preflight hosting checklist Section 8.2 — BLOCKED: menunggu akses/data panel hosting dari pengguna
+- P01-002 Proof-of-compatibility runtime (PHP/Laravel) — BLOCKED: PHP tidak tersedia di sandbox; jalankan di hosting staging
+
+## Phase 02–05 — Discovery, PRD, IA, Design System
+- P02-001 Pemetaan proses pilot — IN_PROGRESS (alur inti sudah dimodelkan di prototype; SOP perusahaan menunggu workshop)
+- P03-001 PRD per modul + traceability — IN_PROGRESS (acceptance criteria Developer Pack dipakai sebagai baseline)
+- P04-001 Sitemap & wireframe — DONE(demo) (navigasi per peran teruji)
+- P05-001 Design system token — DONE(demo) (navy/emerald/gold, Plus Jakarta Sans, komponen aksesibel)
+
+## Phase 06–08 — Arsitektur, Kontrak Data/API, Fondasi Platform
+- P06-001 ADR — DONE (docs/DECISION_LOG.md ADR-001..006)
+- P07-001 Migrasi SQL baseline → MySQL migrations Laravel — **BASELINE TERSEDIA (Batch 3: sql/mhutu_core_schema_mysql.sql, 27 tabel InnoDB)**; migrations Laravel sendiri NOT_STARTED (BLOCKED: butuh runtime Laravel)
+- P07-002 Kontrak API REST /v1 (OpenAPI) — NOT_STARTED (openapi.yaml dari Developer Pack menjadi input)
+- P08-001 Auth+MFA, session, RBAC, audit, outbox, idempotency versi Laravel — NOT_STARTED
+- P08-002 Prototype Next.js sebagai referensi alur — DONE(demo)
+
+## Phase 09–19 — Modul (status prototype)
+- P09 Landing & CMS — DONE(demo) landing; CMS NOT_STARTED
+- P10 CRM Leads & agen — DONE(demo); **komisi engine DONE(demo Batch 3)** (akrual saat rekonsiliasi, payout double-entry, pembatalan otomatis, halaman /app/komisi, ekspor CSV); komisi bertingkat/target NOT_STARTED
+- P11 Pilgrim 360 & document vault — DONE(demo) profil/checklist/consent + **vault privat, magic bytes, sha256, signed URL HMAC 5 menit, scan stub EICAR, blokir/pulihkan (Batch 2)**; object storage + KMS + antivirus nyata NOT_STARTED
+- P12 Paket, harga, inventori — DONE(demo) anti-oversell; HPP/kurs/kontrak pemasok NOT_STARTED
+- P13 Booking & journey — DONE(demo) state machine + idempotensi; timeline jamaah NOT_STARTED
+- P14 Finance core — DONE(demo) invoice/receipt/alokasi/rekonsiliasi/reversal/void **+ jurnal double-entry posting otomatis/pembalik, neraca saldo, buku jurnal, posting manual wajib berimbang, ekspor CSV (Batch 2) + refund dana penuh dua fase dengan jurnal REFUND & pembatalan komisi otomatis (Batch 3, ADR-010)**; jurnal hash-chain & laporan pajak NOT_STARTED
+- P15 Compliance engine — DONE(demo) registry/tugas; rule registry versi regulasi NOT_STARTED
+- P16 Procurement & supplier — NOT_STARTED
+- P17 Operasi lapangan & PWA — NOT_STARTED (readiness gate DONE(demo); **manifest + ikon PWA + theme color DONE(demo) Batch 2**)
+- P18 Portal jamaah & keluarga — NOT_STARTED
+- P19 Notifikasi (email/WA adapter) — **scaffold in-app DONE(demo Batch 2)** (Notification model, halaman, badge unread per peran, notifikasi eksepsi otomatis, seed 6 item, struktur i18n ID/EN/AR RTL-ready); email/WA adapter nyata NOT_STARTED
+
+## Phase 20–25 — AI, Integrasi, SaaS, Hardening, Pilot, Scale
+- P20 Analitik & AI foundation — NOT_STARTED (prinsip AI safety sudah tertanam di copy & batasan)
+- P21 Integrasi partner resmi — NOT_STARTED; status SEMUA integrasi = PLANNED/WAITING_FOR_APPROVAL
+- P22 SaaS subscription & tenant ops — NOT_STARTED (multi-tenant di schema siap, UI belum)
+- P23 Security hardening & UAT — NOT_STARTED (tenant isolation test suite perlu dibangun di Laravel)
+- P24 Pilot produksi — NOT_STARTED
+- P25 Scale & migrasi hosting — NOT_STARTED
+
+## Utang teknis dari Batch 1 (wajib masuk Batch 2)
+1. Concurrency test anti-oversell di MySQL (SELECT ... FOR UPDATE / optimistic lock). — TETAP TERBUKA (Batch 3)
+2. Uji negatif IDOR lintas tenant otomatis (suite terjadwal di CI Laravel). — TETAP TERBUKA (Batch 3)
+3. Soft delete & retention policy per kategori data. — TETAP TERBUKA (Batch 3)
+4. Ekspor paket audit (PDF) dengan pencatatan peminta & hash. — TETAP TERBUKA (Batch 3)
+5. PWA manifest + i18n struktur (ID dulu; AR/EN belakangan; RTL dirancang saat scope dibuka). — SEBAGIAN SELESAI Batch 2 (manifest + ikon + i18n scaffold; offline & pemasangan UI i18n = Batch 3+)
+
+## Batch 2 — item terlaksana (18 Des 2026)
+- B2-001 Jurnal double-entry + posting otomatis/pembalik — DONE(demo)
+- B2-002 Laporan: neraca saldo, buku jurnal, posting manual wajib berimbang — DONE(demo)
+- B2-003 Ekspor CSV (neraca & jurnal, BOM + `;` untuk Excel ID) — DONE(demo)
+- B2-004 Brankas dokumen privat + signed URL + scan stub — DONE(demo)
+- B2-005 Notifikasi in-app + badge per peran + scaffold i18n — DONE(demo)
+- B2-006 PWA manifest + ikon + theme color — DONE(demo)
+- B2-007 Publikasi GitHub (main) + situs demo GitHub Pages — DILAPORKAN DONE pada Batch 2, namun verifikasi API Batch 3 menunjukkan repo masih kosong; publikasi ulang & terverifikasi pada Batch 3 (lihat B3-006)
+
+## Batch 3 — item terlaksana (18 Des 2026, "god mode tier max")
+- B3-001 Engine komisi agen: akrual saat rekonsiliasi + payout double-entry + pembatalan otomatis (ADR-009) — DONE(demo)
+- B3-002 Refund dana penuh dua fase + jurnal REFUND + rekalkulasi invoice (ADR-010) — DONE(demo)
+- B3-003 Halaman /app/komisi (KPI, ringkasan agen, filter, payout, batal) + RBAC DIREKTUR/FINANCE — DONE(demo)
+- B3-004 Ekspor CSV komisi via /api/export?jenis=komisi — DONE(demo)
+- B3-005 Baseline MySQL 8.4: sql/mhutu_core_schema_mysql.sql (27 tabel, 1:1 dari schema.prisma) — DONE
+- B3-006 Situs demo GitHub Pages interaktif di docs/ (landing + SPA 12 modul, RBAC, data sintetis localStorage) — DONE
+- B3-007 Seed Batch 3 (komisi, refund, jurnal akrual, audit, outbox, notifikasi) — DONE
+
+## Utang teknis dari Batch 3 (wajib masuk Batch 4)
+1. Porting Laravel/MySQL nyata (migrations dari sql baseline + Blade views).
+2. Komisi bertingkat/target penjualan + slip komisi PDF + laporan pajak.
+3. Refund parsial multi-cicilan + approval multi-level (DIREKTUR → FINANCE).
+4. Portal jamaah (P18) + PWA offline penuh + adapter email/WA nyata.
+5. Concurrency test anti-oversell & IDOR suite di CI Laravel (dibawa dari Batch 1).
