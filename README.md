@@ -1,164 +1,627 @@
-# MHUTU — Prototype Fase 5 (Penyempurnaan Benchmark 55 Fitur)
+<div align="center">
 
-**MHUTU — Manajemen Haji & Umrah Terpadu**: lapisan kerja harian penyelenggara haji &
-umrah (PPIU/PIHK/KBIHU) — dari prospek, dokumen, pembayaran, hingga kepulangan jamaah,
-dengan bukti proses yang dapat diaudit (audit trail tamper-evident + jurnal double-entry
-+ policy engine berversi).
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=230&section=header&text=MHUTU&fontSize=96&fontColor=ffffff&animation=fadeIn&desc=Evidence-First%20Operating%20System%20for%20Hajj%2C%20Umrah%20%26%20Muslim-Friendly%20Travel&descSize=17&descColor=ffffff&descAlignY=66" width="100%" alt="MHUTU Banner"/>
 
-> Seluruh data pada prototype ini adalah **data sintetis (simulasi)**. Tidak ada data
-> jamaah sungguhan. Sistem tidak menggantikan SISKOHAT, Siskopatuh, Nusuk, atau sistem
-> resmi lainnya, dan bukan penampung dana jamaah.
+# 🕋 MHUTU — Manajemen Haji & Umrah Terpadu
 
-## Situs demo (GitHub Pages)
+### *Satu codebase untuk CRM jamaah, operasi keberangkatan, keuangan double-entry, kepatuhan berversi, portal jamaah & agen, analitik explainable, dan bukti audit tamper-evident.*
 
-- Demo interaktif: **https://gunaracorp.github.io/mhutu/** — landing + demo SPA 16 modul
-  (RBAC 5 peran, rekonsiliasi, komisi, refund, manifest+bagasi, inventaris, survei,
-  pengaturan/SOP — data sintetis di localStorage).
-- Sumber demo: folder `docs/` pada cabang `main` (Pages source: main /docs).
-- Contoh katalog publik white-label (fitur aplikasi): jalankan aplikasi lalu buka
-  `/katalog/amanah-demo` — satu katalog tenant menjadi halaman publik (F040).
+<a href="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+91+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+91+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia" alt="Typing SVG"/>
+</a>
 
-## Menjalankan di lokal
+<!-- BADGES — Identitas Teknologi -->
+![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6.19-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+
+<!-- BADGES — Status Proyek -->
+![Tests](https://img.shields.io/badge/Uji_Verifikasi-91_PASS-10B981?style=for-the-badge&logo=checkmarx&logoColor=white)
+![Models](https://img.shields.io/badge/Model_Data-48-8B5CF6?style=for-the-badge&logo=databricks&logoColor=white)
+![Pages](https://img.shields.io/badge/Halaman_App-34-F59E0B?style=for-the-badge&logo=buffer&logoColor=white)
+![ADR](https://img.shields.io/badge/Keputusan_ADR-27-EC4899?style=for-the-badge&logo=gitbook&logoColor=white)
+![Features](https://img.shields.io/badge/Benchmark_55_Fitur-44_VERIFIED-22C55E?style=for-the-badge&logo=target&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-111111?style=for-the-badge&logo=opensourceinitiative&logoColor=white)
+
+<!-- BADGES — Tautan Langsung -->
+[![🌐 Demo Live](https://img.shields.io/badge/🌐_Demo_Live-GitHub_Pages-2D3748?style=for-the-badge&logo=github&logoColor=white)](https://gunaracorp.github.io/mhutu/)
+[![📦 Repository](https://img.shields.io/badge/📦_Repository-gunaracorp%2Fmhutu-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/gunaracorp/mhutu)
+[![🗺️ Matriks 55 Fitur](https://img.shields.io/badge/🗺️_Matriks_55_Fitur-FEATURE_STATUS-7C3AED?style=for-the-badge&logo=markdown&logoColor=white)](docs/FEATURE_STATUS.md)
+[![📚 Dokumentasi](https://img.shields.io/badge/📚_Dokumentasi-12_Dokumen_Wajib-0891B2?style=for-the-badge&logo=books&logoColor=white)](#12--dokumentasi-wajib-12-dokumen)
+
+**🏛️ GunaraCorp** · Dirancang untuk PPIU · PIHK · KBIHU — dari kantor cabang pertama hingga jaringan nasional
+
+**⚡ Jangan hanya menjual paket — buktikan setiap proses. ⚡**
+
+---
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt="separator"/>
+
+## 🧭 Navigasi
+
+| | | |
+|:---|:---|:---|
+| [**01.** Ringkasan Proyek](#01--ringkasan-proyek) | [**02.** Filosofi Evidence-First](#02--filosofi-evidence-first) | [**03.** 10 Mesin Diferensiasi](#03--10-mesin-diferensiasi) |
+| [**04.** Peta Fitur (55 Benchmark)](#04--peta-fitur--55-fitur-benchmark-) | [**05.** Peta Halaman (34 Halaman)](#05--peta-halaman--34-halaman-) | [**06.** Arsitektur Aplikasi](#06--arsitektur-aplikasi) |
+| [**07.** Tumpukan Teknologi](#07--tumpukan-teknologi) | [**08.** Skema Data (48 Model)](#08--skema-data--48-model--49-tabel-mysql) | [**09.** Mesin Keuangan](#09--mesin-keuangan--aturan-posting-jurnal) |
+| [**10.** Keamanan & Tata Kelola](#10--keamanan--tata-kelola) | [**11.** Verifikasi & Kualitas (91 PASS)](#11--verifikasi--kualitas--91-pass-) | [**12.** Dokumentasi Wajib](#12--dokumentasi-wajib-12-dokumen) |
+| [**13.** Instalasi & Menjalankan](#13--instalasi--menjalankan) | [**14.** Akun Demo & Portal](#14--akun-demo--portal-jamaah) | [**15.** Peta Jalan](#15--peta-jalan) |
+| [**16.** Status 55 Fitur](#16--status-55-fitur--transparansi-berlabel) | [**17.** FAQ](#17--faq) | [**18.** Kontribusi & Lisensi](#18--kontribusi--lisensi) |
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt="separator"/>
+
+</div>
+
+---
+
+## 🎬 01 · Ringkasan Proyek
+
+<div align="center">
+
+> **"Evidence-First Operating System"** — bukan clone ERP, bukan situs jualan paket.
+> MHUTU adalah **lapisan kerja harian penyelenggara haji & umrah** yang membuat *setiap klaim bisnis punya bukti yang bisa diaudit*.
+
+</div>
+
+MHUTU — **Manajemen Haji & Umrah Terpadu** — dirancang sebagai sistem operasi end-to-end untuk penyelenggara perjalanan haji, umrah, dan wisata muslim-friendly (**PPIU / PIHK / KBIHU**): dari **prospek (lead)** → **konversi jamaah** → **paket & keberangkatan** → **booking anti-oversell** → **invoice & rekonsiliasi** → **komisi bertingkat + PPh 23** → **readiness hard gate** → **manifest & bagasi** → **kepulangan & survei** → **laporan & audit** — semuanya dalam **satu sumber data** dengan jejak audit *append-only* yang **tamper-evident**.
+
+| Pilar | Apa yang Dijamin | Bukti di Kode |
+|---|---|---|
+| 🧾 **Kejujuran Finansial** | Dana terpisah dengan disiplin, jurnal double-entry yang *tidak pernah bisa tidak berimbang*, posting immutable + reversal | `JournalEntry`/`JournalLine` + ADR-007; uji `UJI-1` neraca D=K |
+| 🛂 **Jaminan Keberangkatan** | *Hard gate* readiness — keberangkatan **diblokir server** bila dokumen/kelengkapan jamaah belum tuntas | `ReadinessCheck` + blokir release; uji hard gate Batch 4.5 |
+| 🔐 **Bukti yang Anti-Manipulasi** | Audit trail *hash-chain* per tenant (sha256, GENESIS) — deteksi tamper otomatis, badge **RANTAI UTUH/PUTUS** | `AuditEvent` + ADR-016; uji rantai hash |
+| 🧠 **AI yang Bisa Dipertanggungjawabkan** | Copilot **Tanya Data** deterministik *read-only*: intent Bahasa Indonesia, sitasi record, *abstain* tanpa menebak, gate metrik uang per peran | `src/lib/tanya.ts` + ADR-018 |
+| 🚪 **Keamanan Berlapis** | RBAC **deny-by-default** per halaman, paspor ter-mask, vault dokumen signed-URL HMAC, rate-limit login | `src/lib/auth.ts` + uji RBAC 6 kasus |
+| 🚀 **Jalan ke Produksi Nyata** | Baseline **MySQL 8.4 InnoDB 49 tabel** siap porting ke **Laravel + PHP 8.3–8.5 di shared hosting** | `sql/mhutu_core_schema_mysql.sql` + ADR-001 |
+
+> ⚠️ **Catatan integritas:** seluruh data pada prototype ini adalah **data sintetis (simulasi)** — tidak ada data jamaah sungguhan. MHUTU **tidak menggantikan** SISKOHAT, Siskopatuh, Nusuk, atau sistem resmi lainnya, dan **bukan penampung dana jamaah**.
+
+---
+
+## 🧬 02 · Filosofi Evidence-First
+
+MHUTU dibangun di atas metodologi riset berbasis bukti — **bukan imitasi**:
+
+1. **PUB-PAGE / PUB-IMAGE / PUB-FAQ** — kapabilitas dipetakan hanya dari halaman publik kompetisi (snapshot 18 Desember 2026, 24 sumber terdaftar di *Source Register*).
+2. **OBSERVED-BEHAVIOR** — perilaku yang benar-benar teramati, bukan asumsi pemasaran.
+3. **MHUTU_INFERENCE** — setiap fitur asli MHUTU punya rantai penalaran independen: *kapabilitas publik → pain point → kebutuhan netral → proses milik sendiri → model milik sendiri → UX orisinal → acceptance test*.
+
+<div align="center">
+
+```text
+   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
+   │  EVIDENCE    │ → │  PAIN POINT  │ → │  NEED (netral)│ → │  MHUTU MODEL │
+   │  (publik)    │   │  (nyata)     │   │  (bukan copy) │   │  (orisinal)  │
+   └──────────────┘   └──────────────┘   └──────────────┘   └──────┬───────┘
+                                                                    ↓
+   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
+   │  ORIGINAL UX │ → │ ACCEPTANCE   │ → │  STATUS LABEL│   │  NO CLAIM    │
+   │  (orisinal)  │   │  TEST (uji)  │   │  (transparan)│   │  WITHOUT PROOF│
+   └──────────────┘   └──────────────┘   └──────────────┘   └──────────────┘
+```
+
+</div>
+
+**Tidak meng-copy aset, tidak login, tidak scrape** — hanya observasi halaman publik, lalu membangun implementasi **orisinal 100%**. Inilah yang membuat MHUTU bisa melampaui: yang di-copy orang tidak pernah lebih baik dari aslinya; yang *diderivasi dari kebutuhan* bisa lebih baik.
+
+---
+
+## 🏆 03 · 10 Mesin Diferensiasi
+
+Sepuluh mesin yang membuat MHUTU **bukan ERP generik** — masing-masing lahir dari rantai bukti di atas:
+
+| # | Mesin | Masalah Nyata | Solusi MHUTU | Status |
+|:-:|---|---|---|:-:|
+| 5.1 | 📜 **Policy & Compliance Engine** | Izin PIHK/daftar operasional kedaluwarsa tanpa terdeteksi; kebijakan berubah diam-diam | Registry kebijakan **berversi** (yurisdiksi, penerbit, sumber, tanggal efektif, jadwal review, peta dampak); status efektif dihitung dari tanggal | ✅ ADR-017 |
+| 5.2 | 🛫 **Departure Assurance** | Jamaah berangkat dengan dokumen bolong | **Hard gate** — blokir di server, bukan sekadar peringatan | ✅ Batch 1+ |
+| 5.3 | ⚖️ **Financial Truth** | Dana jamaah bercampur kas operasional; laporan tidak bisa dipercaya | Double-entry immutable, alokasi ≤ sisa tagihan, refund terkontrol, reversal berpasangan | ✅ ADR-007..012 |
+| 5.4 | 🤝 **Supplier Reliability** | Vendor hotel/transport "janji bagus" tapi bukti kosong | **Skor SLA hanya dari bukti terdokumentasi** (sampel ≥ 3), PO kurs-lock, konsentrasi risiko | ✅ ADR-014 |
+| 5.5 | 🗂️ **Evidence & Case Management** | Komplain menguap di chat; dispute tanpa jejak | Kasus **append-only** + state machine ketat; penutupan wajib resolusi | ✅ ADR-015 |
+| 5.6 | 🔗 **Audit Tamper-Evident** | Log bisa diedit diam-diam | **Hash chain per tenant** (sha256 + GENESIS); badge RANTAI UTUH/PUTUS | ✅ ADR-016 |
+| 5.7 | 🌐 **Open Interoperability** | Data dikunci vendor | Ekspor CSV + **bundel `mhutu-export-v1`** (manifest + sha256 + 23 entitas) — *bukan lock-in* | ✅ F054 |
+| 5.8 | 🧑‍🦽 **Accessible Pilgrim Experience** | Portal jamaah rumit, tidak ramah usia | Portal ringkas: kode booking + 4 digit HP, status bayar, checklist, H- info | ✅ ADR-013 |
+| 5.9 | 📊 **Explainable BI** | Angka muncul tanpa bisa dijelaskan | Skor lead explainable, dekomposisi varians, Tanya Data dengan **sitasi record** | ✅ F033/F034/F047 |
+| 5.10 | 🛡️ **AI Governance** | AI mengarang angka | Deterministik, read-only, **abstain** bila data kurang, gate metrik uang per peran | ✅ ADR-018 |
+
+---
+
+## 🗺️ 04 · Peta Fitur — 55 Fitur Benchmark <sup>(KLIK UNTUK BUKA)</sup>
+
+Setiap fitur dipetakan dari benchmark publik 55 kapabilitas dan diberi **status label jujur** (lihat [§16](#16--status-55-fitur--transparansi-berlabel)). Rincian lengkap per fitur + bukti ada di [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md).
+
+<details>
+<summary>🏛️ <b>ERP & Data Core</b> — fondasi satu-sumber-data</summary>
+
+| ID | Kapabilitas | Status | Modul |
+|---|---|---|---|
+| F001 | Satu sumber data lintas modul | ✅ DONE & VERIFIED | Seluruh `/app` |
+| F002 | Dashboard per peran (KPI spesifik) | ✅ DONE & VERIFIED | `/app` |
+| F003 | Konfigurasi sistem per tenant, berversi | ✅ DONE & VERIFIED | `/app/pengaturan` (ADR-019) |
+| F046 | SOP berversi per tenant | ✅ DONE & VERIFIED | `/app/sop` |
+| F051 | Pengaturan + riwayat versi teraudit | ✅ DONE & VERIFIED | `/app/pengaturan` |
+
+</details>
+
+<details>
+<summary>🔄 <b>Transactions — dari lead sampai kursi terkunci</b></summary>
+
+| ID | Kapabilitas | Status | Modul |
+|---|---|---|---|
+| F004 | Unified flow: quote → booking → invoice → payment | ✅ DONE & VERIFIED | Booking engine + state machine (ADR-005) |
+| F005 | Kategori layanan (umrah, hotel, dll.) | ✅ DONE & VERIFIED | Package + katalog publik |
+| F006 | Order → DP → payment → komisi → jurnal | ✅ DONE & VERIFIED | Keuangan/Komisi (UJI-1) |
+| F007 | Seat availability & **anti-oversell** | ✅ DONE & VERIFIED | Departure + Katalog |
+| F018 | Lead scoring **explainable** | ✅ DONE & VERIFIED | `/app/leads` |
+| F031 | Portal agen ( Registrasi → Komisi) | ✅ DONE & VERIFIED | `/portal/agen` |
+| F040 | Katalog publik white-label per tenant | ✅ DONE & VERIFIED | `/katalog/[slug]` |
+
+</details>
+
+<details>
+<summary>💰 <b>Finance — kejujuran finansial yang bisa dibuktikan</b></summary>
+
+| ID | Kapabilitas | Status | Modul |
+|---|---|---|---|
+| F008 | Jurnal otomatis **double-entry** | ✅ DONE & VERIFIED | Journal engine |
+| F009 | Laporan keuangan dari ledger | ✅ DONE & VERIFIED | `/app/laporan` |
+| F010 | **Per-departure P&L** / budget vs actual | ✅ DONE & VERIFIED | `/app/laporan` (B-16) |
+| F011 | FX lock & **revaluasi kurs** | ✅ DONE & VERIFIED | ADR-020 — eksposur 100.500 SAR → rugi 5.025.000 teruji |
+| F012 | Deteksi **anomali/flag** keuangan | ✅ DONE & VERIFIED | ADR-020 — DUP_PEMBAYARAN & REF_DUPLIKAT |
+| F013 | Pajak & bukti potong | ✅ DONE & VERIFIED | `/app/pajak` |
+| F014 | Fee kanal pembayaran | ✅ DONE & VERIFIED | FeeSchedule (ADR-021) |
+
+</details>
+
+<details>
+<summary>🛂 <b>Operations — readiness sampai bagasi pulang</b></summary>
+
+| ID | Kapabilitas | Status | Modul |
+|---|---|---|---|
+| F015 | Inventaris + readiness kit | ✅ DONE & VERIFIED | `/app/inventaris` (B-13/B-14) |
+| F025 | Manifest **berversi + deteksi konflik** + checksum | ✅ DONE & VERIFIED | `/app/keberangkatan/[id]/manifest` |
+| F026 | Bagasi **QR chain-of-custody** | ✅ DONE & VERIFIED | BagTag/BagScan |
+| F027 | Survei kepuasan jamaah + agregat | ✅ DONE & VERIFIED | `/app/survei` |
+| F042 | Portal jamaah + upload dokumen | ✅ DONE & VERIFIED | `/portal` |
+
+</details>
+
+<details>
+<summary>⚖️ <b>Governance & Intelligence</b></summary>
+
+| ID | Kapabilitas | Status | Modul |
+|---|---|---|---|
+| F047 | **Tanya Data** — copilot deterministik + sitasi | ✅ DONE & VERIFIED | `/app/tanya` (ADR-018) |
+| F048 | Usulan tindakan dari insight (human-in-command) | ✅ DONE & VERIFIED | ActionDraft |
+| F033 | Analitik repeat order & loyalitas | ✅ DONE & VERIFIED | `/app/analitik` |
+| F034 | Dekomposisi varians pendapatan | ✅ DONE & VERIFIED | `/app/analitik` (B-17) |
+| F035 | Health score keberangkatan | ✅ DONE & VERIFIED | `/app/analitik` |
+| F019 | Notifikasi in-app + **broadcast consent** | ✅ DONE & VERIFIED | ADR-023 |
+| F054 | Ekspor portabilitas `mhutu-export-v1` | ✅ DONE & VERIFIED | `/api/export` |
+
+</details>
+
+> 🔍 **Lihat 55 baris lengkap + bukti per fitur:** [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md) — termasuk 2 fitur `IMPLEMENTED, NOT VERIFIED`, 4 `DESIGNED`, dan 5 `NOT STARTED` yang kami **umumkan jujur**, bukan disembunyikan.
+
+---
+
+## 📄 05 · Peta Halaman — 34 Halaman <sup>(RBAC deny-by-default)</sup>
+
+<details>
+<summary>🌍 <b>Publik & Portal</b> — tanpa login / login ringan</summary>
+
+| Rute | Deskripsi |
+|---|---|
+| `/` | Landing publik + PWA manifest + i18n (ID/EN/AR, RTL-ready) |
+| `/masuk` | Login satu klik 5 akun demo (mode demonstrasi) |
+| `/katalog/[slug]` | **Katalog publik white-label** per tenant (F040) |
+| `/portal` | **Portal jamaah**: kode booking + 4 digit HP (P18/ADR-013) |
+| `/portal/dashboard` | Status pembayaran, checklist dokumen, info H-, tahapan program |
+| `/portal/agen` | **Portal agen**: registrasi, komisi & target |
+
+</details>
+
+<details>
+<summary>💼 <b>Aplikasi Inti — CRM, Paket, Booking</b></summary>
+
+| Rute | Deskripsi |
+|---|---|
+| `/app` | Dashboard KPI per peran + antrean rekonsiliasi |
+| `/app/leads` | CRM leads + **skor explainable** (F018) + state machine konversi |
+| `/app/jamaah` · `/app/jamaah/[id]` | Jamaah 360: checklist dokumen, consent, **paspor ter-mask** |
+| `/app/paket` | Kelola paket (umrah, haji, wisata muslim-friendly) |
+| `/app/keberangkatan` · `[id]` · `[id]/manifest` | Kalender, detail, **manifest berversi + konflik + checksum** |
+| `/app/booking` · `/app/booking/baru` | Booking **anti-oversell atomik** di server |
+
+</details>
+
+<details>
+<summary>💰 <b>Keuangan</b></summary>
+
+| Rute | Deskripsi |
+|---|---|
+| `/app/keuangan` | Invoice, receipt, alokasi, rekonsiliasi, reversal, void |
+| `/app/komisi` · `[id]/slip` | Komisi bertingkat + PPh 23 + **slip siap cetak** |
+| `/app/laporan` | Neraca saldo, buku jurnal, **P&L per keberangkatan** (F010) |
+| `/app/pajak` | Pajak + bukti potong + ekspor CSV |
+| `/app/proyeksi` | **Proyeksi kas 13 minggu** dari invoice + PO kurs-lock |
+
+</details>
+
+<details>
+<summary>🛠️ <b>Operasional, Tata Kelola & Intelijen</b></summary>
+
+| Rute | Deskripsi |
+|---|---|
+| `/app/inventaris` | Inventaris + **readiness kit** (F015/F016), kartu stok append-only |
+| `/app/survei` | Survei kepuasan + agregat deterministik (F027) |
+| `/app/sop` | SOP **berversi** per tenant (F046) |
+| `/app/kepatuhan` | Registry izin + tugas + **Policy Engine berversi** (ADR-017) |
+| `/app/kasus` | Evidence & Case Management append-only (ADR-015) |
+| `/app/audit` | Audit trail + **badge RANTAI UTUH/PUTUS** (ADR-016) |
+| `/app/pengaturan` | Config **berversi** + riwayat teraudit (ADR-019) |
+| `/app/vault` | Brankas dokumen: magic bytes + sha256 + **signed URL HMAC 5 menit** |
+| `/app/analitik` | Repeat order, **dekomposisi varians**, health score (P20) |
+| `/app/tanya` | **Tanya Data** — copilot deterministik + sitasi (F047) |
+| `/app/notifikasi` | Notifikasi + **broadcast consent** (F019/F045) |
+| `/app/pemasok` | Supplier SLA dari bukti, PO kurs-lock, simulasi keterlambatan (ADR-014) |
+
+</details>
+
+**API:** `/api/export` (CSV + bundel JSON `mhutu-export-v1`) · `/api/vault/[id]` (unduh dokumen signed-URL) — keduanya **RBAC-guarded**.
+
+---
+
+## 🏗️ 06 · Arsitektur Aplikasi
+
+<div align="center">
+
+```mermaid
+flowchart TB
+    subgraph CLIENT["🖥️ Klien"]
+        WEB["🌐 Landing + Katalog Publik<br/>PWA · i18n ID/EN/AR"]
+        PORTAL["🧕 Portal Jamaah & Agen<br/>login ringan"]
+        APP["💼 Back Office /app<br/>34 halaman · RBAC"]
+    end
+
+    subgraph SERVER["⚙️ Next.js 16 Server (App Router)"]
+        AUTH["🔐 auth.ts<br/>RBAC deny-by-default<br/>sesi httpOnly · SameSite"]
+        LIBS["🧠 22 Modul Library<br/>journal · komisi · vault · audit<br/>kebijakan · pemasok · tanya · proyeksi"]
+        API["🔌 /api/export · /api/vault<br/>RBAC-guarded"]
+    end
+
+    subgraph TRUST["🛡️ Lapisan Kepercayaan"]
+        LEDGER["⚖️ Journal Engine<br/>double-entry immutable"]
+        AUDIT["🔗 Audit Hash-Chain<br/>sha256 + GENESIS per tenant"]
+        GATE["🛫 Readiness Hard Gate<br/>blokir di server"]
+        POLICY["📜 Policy Engine berversi<br/>status dari tanggal efektif"]
+    end
+
+    subgraph DATA["🗄️ Data"]
+        PRISMA[("💾 Prisma<br/>SQLite (dev)<br/>48 model")]
+        MYSQL[("🟦 MySQL 8.4<br/>baseline produksi<br/>49 tabel InnoDB")]
+        VAULT[("🔒 Vault Files<br/>privat di luar webroot<br/>magic bytes + sha256")]
+    end
+
+    WEB & PORTAL & APP --> AUTH
+    AUTH --> LIBS
+    LIBS --> LEDGER & AUDIT & GATE & POLICY
+    LEDGER & AUDIT & GATE & POLICY --> PRISMA
+    LIBS --> API --> VAULT
+    PRISMA -.->|"porting 1:1<br/>shared hosting"| MYSQL
+```
+
+</div>
+
+### Aturan Arsitektur yang Tidak Bisa Dilanggar
+
+| Aturan | Konsekuensi Bila Dilanggar | Implementasi |
+|---|---|---|
+| 🧾 **Setiap mutasi domain + jurnal = 1 transaksi DB** | Data bisnis dan bukti keuangan bisa tidak sinkron | Semua handler atomik |
+| ⚖️ **Debit ≠ Kredit = TOLAK di server** | Ledger rusak | Posting manual divalidasi; `TOTAL D−K = 0` |
+| 🔒 **Baris jurnal tidak pernah diubah** | Bukti keuangan bisa dipalsukan | Immutable + **entry pembalik** (ADR-007) |
+| 🛫 **Hard gate di server, bukan alert UI** | Jamaah berangkat tanpa dokumen | Blokir release di logika server |
+| 🚪 **RBAC deny-by-default** | Halaman bocor ke peran salah | Setiap halaman `/app/*` di-guard |
+| 🔐 **Paspor hanya tampil ter-mask** | Kebocoran identitas | Mask + plan field-level encryption (ADR-006) |
+| 🗂️ **Dokumen privat di luar webroot** | Dokumen bisa ditebak URL-nya | Vault + **signed URL HMAC 5 menit** (ADR-008) |
+| 🔗 **Audit append-only + hash chain** | Log bisa diedit | sha256 berantai per tenant, GENESIS seed |
+
+---
+
+## 🧰 07 · Tumpukan Teknologi
+
+| Lapisan | Teknologi | Versi | Peran |
+|---|---|---|:-:|
+| 🖼️ Framework | ![Next.js](https://img.shields.io/badge/Next.js-16.5.3-000000?style=flat-square&logo=nextdotjs&logoColor=white) | 16.5.3 | App Router, server components |
+| ⚛️ UI Runtime | ![React](https://img.shields.io/badge/React-19.3.1-61DAFB?style=flat-square&logo=react&logoColor=black) | 19.3.1 | UI 34 halaman |
+| 🟦 Bahasa | ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white) | 5.x | Type-safety penuh |
+| 🎨 Styling | ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) | 4.3.3 | Design system token |
+| 🗄️ ORM | ![Prisma](https://img.shields.io/badge/Prisma-6.19.3-2D3748?style=flat-square&logo=prisma&logoColor=white) | 6.19.3 | 48 model + migrasi |
+| 🟨 Dev DB | SQLite | 3.x | Prototype lokal cepat |
+| 🟦 Prod DB | ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) | 8.4 | Baseline 49 tabel InnoDB |
+| 📱 PWA | Manifest + scaffold offline | — | Instalasi ke HP jamaah |
+| 🌐 i18n | ID · EN · AR (RTL-ready) | — | Scaffold 3 bahasa |
+| 🧾 QR | ![qrcode](https://img.shields.io/badge/qrcode-1.5.4-111111?style=flat-square) | 1.5.4 | BagTag chain-of-custody |
+| 🧪 Verifikasi | Node test scripts (tanpa dependensi) | — | **91 PASS** (lihat §11) |
+| 🚀 Jalur Produksi | Laravel 13 + PHP 8.3–8.5 | — | Shared hosting (ADR-001) |
+
+---
+
+## 🗃️ 08 · Skema Data — 48 Model + 49 Tabel MySQL
+
+<details open>
+<summary>📊 <b>Peta 48 model per domain</b> (klik untuk lipat)</summary>
+
+| Domain | Model | Sorotan |
+|---|---|---|
+| 🏢 **Tenancy & Identitas** | `Tenant` · `User` · `Agent` · `CommissionTier` | Multi-tenant, isolasi teruji; tier Silver/Gold/Platinum |
+| 🧕 **CRM & Jamaah** | `Lead` · `Pilgrim` · `Consent` · `DocumentItem` | Skor explainable; consent terekam; paspor ter-mask |
+| 📦 **Katalog & Keberangkatan** | `Package` · `Departure` · `ReadinessCheck` · `Booking` · `BookingPilgrim` | Anti-oversell atomik; **hard gate** readiness |
+| ⚖️ **Keuangan (12 model)** | `Invoice` · `InvoiceLine` · `Receipt` · `Allocation` · `JournalEntry` · `JournalLine` · `Commission` · `Refund` · `FxRate` · `RevaluationRun` · `FeeSchedule` · `AnomalyFlag` | Double-entry immutable; revaluasi kurs berversi; fee kanal; anomali deterministik |
+| 🛫 **Keberangkatan Lanjutan** | `ManifestVersion` · `BagTag` · `BagScan` · `SurveyResponse` · `OnboardingTask` | Manifest + checksum; bagasi **QR chain-of-custody**; survei agregat |
+| 🤝 **Pemasok & Inventaris** | `Supplier` · `SupplierOrder` · `InventoryItem` · `StockMovement` · `KitRequirement` | SLA dari bukti; kartu stok **append-only** |
+| ⚖️ **Kepatuhan & Tata Kelola (10 model)** | `License` · `ComplianceItem` · `PolicyItem` · `AuditEvent` · `OutboxEvent` · `CaseFile` · `CaseUpdate` · `SopDocument` · `ConfigItem` · `ActionDraft` | Policy berversi; **hash-chain audit**; kasus append-only; SOP; config berversi |
+| 🔒 **Konten & Komunikasi** | `VaultFile` · `Notification` · `BroadcastMessage` | Signed-URL HMAC; consent broadcast |
+
+</details>
+
+> 🗺️ **Data Dictionary lengkap:** [`docs/project/09-data-dictionary.md`](docs/project/09-data-dictionary.md) · 🟦 **Baseline MySQL 8.4 (49 tabel):** [`sql/mhutu_core_schema_mysql.sql`](sql/mhutu_core_schema_mysql.sql) — pemetaan 1:1 dari `prisma/schema.prisma`, siap porting ke migrations Laravel.
+
+---
+
+## ⚖️ 09 · Mesin Keuangan — Aturan Posting Jurnal
+
+Setiap peristiwa bisnis dipetakan ke jurnal **double-entry** yang berimbang — divalidasi *di server*:
+
+| Peristiwa | Posting | Perlindungan |
+|---|---|---|
+| 📨 Penerbitan invoice | `DR Piutang Jamaah / CR Pendapatan Paket` | Alokasi ≤ sisa tagihan |
+| 💵 Rekonsiliasi penerimaan | `DR Kas & Bank / CR Piutang Jamaah` (atau `CR Pendapatan` bila tanpa invoice) | Antrean rekonsiliasi |
+| 🤝 Akrual komisi agen | `DR Beban Komisi (5-5200) / CR Utang Komisi (2-2200)` | Otomatis saat rekonsiliasi |
+| 💸 Payout komisi (Batch 4) | `DR Utang Komisi (2-2200) bruto / CR Kas (1-1000) netto / CR Utang PPh 23 (2-2300)` | **PPh 23** dipotong otomatis |
+| ↩️ Refund dana penuh | `DR Piutang/Pendapatan / CR Kas` + pembatalan komisi terkait | Dua fase, **atomik** |
+| ↩️ Refund parsial | Posting hanya sebesar nominal; komisi **tidak** dibatalkan | Pipeline **L1 Direktur → L2 Finance** |
+| 🚫 Reversal / void | **Entry pembalik** diposting | Baris asli **tidak pernah diubah** |
+| ✍️ Jurnal manual | Ditolak server bila `Debit ≠ Kredit` | Neraca saldo wajib `TOTAL D−K = 0` |
+
+<div align="center">
+
+**💰 Komisi bertingkat:** Silver → Gold → Platinum dari kumulatif penjualan · target tahunan + progress bar · slip komisi siap cetak · bukti potong PPh 23 + CSV
+
+</div>
+
+---
+
+## 🛡️ 10 · Keamanan & Tata Kelola
+
+| Lapisan | Proteksi | Status Demo → Produksi |
+|---|---|---|
+| 🚪 **RBAC** | 5 peran, deny-by-default per halaman; uji RBAC 6 kasus | ✅ teruji |
+| 🍪 **Sesi** | Cookie `httpOnly` + `SameSite` | Produksi: MFA + rotasi sesi |
+| 🪪 **Data sensitif** | Paspor **hanya ter-mask** | Produksi: field-level encryption + HMAC fingerprint (ADR-006) |
+| 🔒 **Brankas dokumen** | Magic bytes + sha256 + signed URL HMAC 5 menit + scan stub EICAR + blokir/pulihkan | Produksi: object storage privat + KMS + antivirus nyata (ADR-008) |
+| 🚦 **Rate limiting** | Login dibatasi | Produksi: per-IP + per-akun |
+| 🔗 **Audit** | Append-only + **hash chain per tenant** (sha256, GENESIS); tamper terdeteksi otomatis | ✅ teruji (Batch 4.5) |
+| 🏠 **Security headers** | Hardening Batch 4.5 | ✅ teruji (uji headers HTTP) |
+| 🧠 **AI Governance** | Tanya Data: deterministik, read-only, sitasi record, **abstain** tanpa menebak, gate metrik uang per peran | ✅ ADR-018 |
+| 🧹 **Hygiene** | `.env` hygiene, tanpa sekret di repo | ✅ teruji |
+
+---
+
+## 🧪 11 · Verifikasi & Kualitas — 91 PASS <sup>(bukti, bukan klaim)</sup>
 
 ```bash
+# Verifikasi DB-level (tanpa server)
+npm run verify            # 16/16 + 27/27 PASS
+node scripts/verify-batch4.mjs           # invariant ledger Batch 4 (neraca D=K, komisi, refund)
+
+# Verifikasi HTTP/RBAC (butuh server berjalan: npm run start)
+npm run verify:http       # 18/18 + 30/30 PASS
+```
+
+| Skrip | Cakupan | Hasil |
+|---|---|:-:|
+| `scripts/verify-batch45.mjs` | Ledger berimbang, hash chain, **isolasi tenant**, hard gate, policy dates, SLA sampel, invariant | **16/16 PASS** ✅ |
+| `scripts/verify-batch5.mjs` | Config berversi, kartu stok append-only, checksum manifest, kustodi bagasi, revaluasi kurs, fee, anomali, broadcast consent, dekomposisi varians, SOP, seed lengkap | **27/27 PASS** ✅ |
+| `scripts/verify-batch45-http.mjs` | Security headers, RBAC, render halaman, ekspor | **18/18 PASS** ✅ |
+| `scripts/verify-batch5-http.mjs` | 10 halaman baru render, RBAC 6 kasus, katalog publik, ekspor regulator, portal agen | **30/30 PASS** ✅ |
+| `scripts/verify-batch4.mjs` | Invariant Batch 4: neraca saldo D=K, komisi bertingkat, PPh 23, refund | ✅ PASS |
+
+<div align="center">
+
+**Total: 91 assertion PASS** — mencakup *isolasi tenant*, *neraca berimbang per tenant*, *rantai hash utuh*, *anti-oversell*, *hard gate*, dan *RBAC deny-by-default*.
+
+</div>
+
+---
+
+## 📚 12 · Dokumentasi Wajib — 12 Dokumen
+
+| # | Dokumen | Isi |
+|:-:|---|---|
+| 01 | [`charter.md`](docs/project/01-charter.md) | Piagam proyek, tujuan, batasan |
+| 02 | [`ip-register.md`](docs/project/02-ip-register.md) | Register kekayaan intelektual |
+| 03 | [`market-research.md`](docs/project/03-market-research.md) | Riset pasar + benchmark kompetisi |
+| 04 | [`regulatory-register.md`](docs/project/04-regulatory-register.md) | Register regulasi (PIHK, PPh 23, dll.) |
+| 05 | [`process-architecture.md`](docs/project/05-process-architecture.md) | Arsitektur proses bisnis |
+| 06 | [`prd.md`](docs/project/06-prd.md) | Product Requirements Document |
+| 07 | [`functional-spec.md`](docs/project/07-functional-spec.md) | Spesifikasi fungsional |
+| 08 | [`architecture-adr.md`](docs/project/08-architecture-adr.md) | Arsitektur + **27 ADR** |
+| 09 | [`data-dictionary.md`](docs/project/09-data-dictionary.md) | Kamus data 48 model |
+| 10 | [`api-contracts.md`](docs/project/10-api-contracts.md) | Kontrak API berversi |
+| 11 | [`security-privacy-ai.md`](docs/project/11-security-privacy-ai.md) | Keamanan, privasi, tata kelola AI |
+| 12 | [`ux-qa-deployment-ops.md`](docs/project/12-ux-qa-deployment-ops.md) | UX, QA, deployment, operasional |
+
+Plus dokumen hidup: [`AI_PROJECT_STATE.md`](docs/AI_PROJECT_STATE.md) · [`DECISION_LOG.md`](docs/DECISION_LOG.md) (ADR-001…027) · [`MASTER_BACKLOG.md`](docs/MASTER_BACKLOG.md) · [`FEATURE_STATUS.md`](docs/FEATURE_STATUS.md).
+
+---
+
+## 🚀 13 · Instalasi & Menjalankan
+
+<details open>
+<summary>⚡ <b>Quickstart lokal (2 menit)</b></summary>
+
+```bash
+git clone https://github.com/gunaracorp/mhutu.git
+cd mhutu
 npm install
 cp .env.example .env          # opsional: atur VAULT_SECRET sendiri
 npx prisma db push            # buat SQLite (prisma/dev.db)
-node prisma/seed.mjs          # data demo sintetis
+node prisma/seed.mjs          # data demo sintetis lengkap Batch 1–5
 npm run dev                   # http://localhost:3000
 ```
 
-## Verifikasi (bukti tanpa klaim)
+</details>
+
+<details>
+<summary>🧪 <b>Menjalankan verifikasi penuh</b></summary>
 
 ```bash
-node scripts/verify-batch45.mjs        # 17/17 PASS (Batch 4.5: ledger, hash chain, isolasi tenant,
-                                       # hard gate, policy dates, SLA sampel, invariant)
-node scripts/verify-batch5.mjs         # 27/27 PASS (Batch 5: config berversi, kartu stok append-only,
-                                       # checksum manifest, kustodi bagasi, revaluasi kurs, fee,
-                                       # anomali, broadcast consent, dekomposisi varians, SOP,
-                                       # isolasi tenant, kelengkapan seed)
-node scripts/verify-batch45-http.mjs   # 18/18 PASS (Batch 4.5 HTTP: headers, RBAC, render, ekspor)
-node scripts/verify-batch5-http.mjs    # 30/30 PASS (Batch 5 HTTP: 10 halaman baru render, RBAC 5 kasus,
-                                       # katalog publik, ekspor regulator, portal agen)
-# ^ dua skrip HTTP butuh server berjalan (npm run start)
+npm run verify        # DB-level: 16/16 + 27/27 PASS
+npm run build && npm run start   # jalankan server
+npm run verify:http   # HTTP/RBAC: 18/18 + 30/30 PASS
 ```
 
-## Modul aplikasi (Batch 5 — semua halaman dengan RBAC deny-by-default)
+</details>
 
-| Domain | Modul |
-|---|---|
-| CRM & jamaah | Leads (skor explainable F018), Jamaah 360, Portal jamaah + upload (F042), Portal agen (F031) |
-| Transaksi | Paket, Keberangkatan, Booking (anti-oversell), Katalog publik white-label (F040) |
-| Keuangan | Invoice/pembayaran/rekonsiliasi, Komisi bertingkat + PPh 23, Pajak, Proyeksi kas 13M, **Revaluasi kurs (F011), Anomali (F012), Fee kanal (F014)** |
-| Operasional | Readiness hard gate, **Manifest berversi + konflik (F025), Bagasi QR chain-of-custody (F026), Survei (F027), Inventaris + readiness kit (F015/F016)** |
-| Tata kelola | Kepatuhan + Policy Engine, Kasus & bukti, Audit hash-chain, **SOP berversi (F046)** |
-| Intelijen | Analitik (repeat F033, varians F034, kesehatan F035), Laporan + P&L keberangkatan (F010), Tanya Data + usulan tindakan (F047/F048), Notifikasi + broadcast consent (F019/F045), **Pengaturan berversi (F003/F051)** |
-| Interoperabilitas | Ekspor CSV (neraca/jurnal/komisi/pajak/manifest/regulator) + bundel portabilitas mhutu-export-v1 (F054) |
+<details>
+<summary>🟦 <b>Jalur produksi shared hosting (Phase Batch 5+)</b></summary>
 
-## Akun demo (tanpa kata sandi — mode demonstrasi)
+- Baseline skema: `sql/mhutu_core_schema_mysql.sql` — **49 tabel InnoDB**, pemetaan 1:1 dari Prisma.
+- Target runtime: **Laravel 13 + PHP 8.3–8.5 + MySQL 8.4** di cPanel/shared hosting (ADR-001).
+- Prinsip: tanpa worker/daemon — async via **outbox + cron**; dokumen privat di luar webroot; ekspor portabilitas tersedia sejak hari pertama.
+
+</details>
+
+---
+
+## 🧕 14 · Akun Demo & Portal Jamaah
+
+**Login satu klik di `/masuk`** (tanpa kata sandi — mode demonstrasi):
 
 | Email | Peran | Cakupan |
 |---|---|---|
-| direktur@demo.mhutu.id | Direktur | Semua modul |
-| finance@demo.mhutu.id | Finance | Keuangan, laporan/jurnal, brankas, booking, kepatuhan, audit |
-| sales@demo.mhutu.id | Sales/CRM | Leads, jamaah, paket, keberangkatan, booking (tanpa angka keuangan) |
-| ops@demo.mhutu.id | Operasional | Jamaah, brankas dokumen, paket, keberangkatan, booking |
-| compliance@demo.mhutu.id | Kepatuhan | Kepatuhan, brankas dokumen, jamaah, audit |
+| `direktur@demo.mhutu.id` | 👔 Direktur | Semua modul |
+| `finance@demo.mhutu.id` | 💰 Finance | Keuangan, laporan/jurnal, brankas, booking, kepatuhan, audit |
+| `sales@demo.mhutu.id` | 🤝 Sales/CRM | Leads, jamaah, paket, keberangkatan, booking (**tanpa angka keuangan**) |
+| `ops@demo.mhutu.id` | 🛫 Operasional | Jamaah, brankas dokumen, paket, keberangkatan, booking |
+| `compliance@demo.mhutu.id` | ⚖️ Kepatuhan | Kepatuhan, brankas dokumen, jamaah, audit |
 
-## Modul (Batch 1 + Batch 2 + Batch 3)
+**Portal jamaah** `/portal` (demo): kode booking **`BKG-2026-001`** + 4 digit HP **`1127`** (atau `BKG-2026-010` + `6001`). Produksi memakai **OTP** (ADR-013).
 
-| Modul | Batch | Sorotan |
-|---|---|---|
-| Landing publik + RBAC 5 peran | 1 | Deny-by-default per halaman |
-| Dashboard KPI | 1 | Antrean rekonsiliasi, kalender izin |
-| CRM Leads → konversi jamaah | 1 | State machine + audit |
-| Jamaah 360 + checklist dokumen + consent | 1 | Paspor hanya tampil ter-mask |
-| Paket + Keberangkatan + readiness gate | 1 | Hard blocker menghalangi release |
-| Booking + anti-oversell atomik | 1 | Reservasi kursi atomik di server |
-| Keuangan: invoice, receipt, alokasi, rekonsiliasi, reversal, void | 1 | Alokasi tidak pernah melebihi sisa tagihan |
-| Laporan & Jurnal double-entry | 2 | Neraca saldo, buku jurnal, posting manual wajib berimbang, ekspor CSV |
-| Brankas Dokumen | 2 | Penyimpanan privat, magic bytes + sha256, signed URL HMAC 5 menit, scan stub EICAR, blokir/pulihkan |
-| Notifikasi in-app | 2 | Eksepsi/jatuh tempo/readiness, difilter per peran + badge unread |
-| PWA manifest + i18n scaffold | 2 | Instalasi PWA + struktur ID/EN/AR (RTL-ready) |
-| **Engine Komisi Agen (ADR-009)** | **3** | Akrual otomatis saat rekonsiliasi (rate bps / fixed per jamaah), payout double-entry, pembatalan otomatis saat reversal/refund, halaman /app/komisi + ekspor CSV |
-| **Refund dana penuh (ADR-010)** | **3** | Dua fase (ajukan → proses): tarik alokasi, jurnal REFUND DR Piutang/CR Kas, rekalkulasi invoice, batalkan komisi — atomik |
-| **Baseline MySQL 8.4** | **3** | `sql/mhutu_core_schema_mysql.sql` — skema InnoDB 1:1 dari schema.prisma, siap porting shared hosting |
-| **Komisi bertingkat + pajak (ADR-012)** | **4** | Mode `tiered` (Silver/Gold/Platinum dari kumulatif penjualan), target tahunan + progress bar, payout memotong PPh 23 (akun 2-2300), slip komisi siap cetak, laporan bukti potong + CSV |
-| **Refund parsial multi-approval (ADR-011)** | **4** | Pipeline L1 Direktur → L2 Finance → proses; refund parsial dicicil tanpa membatalkan komisi; sisa refundable dijaga server |
-| **Portal Jamaah (P18, ADR-013)** | **4** | `/portal`: login kode booking + 4 digit HP — status pembayaran, checklist dokumen, info keberangkatan H-, tahapan program |
-| **Analitik (P20 foundation)** | **4** | Tren penerimaan 6 bulan, funnel CRM, okupansi keberangkatan, rasio beban komisi, top agen vs target |
-| **Policy & Compliance Engine (ADR-017)** | **4.5** | Registry kebijakan berversi (yurisdiksi, penerbit, sumber, tanggal efektif, jadwal review, peta dampak); status efektif dihitung dari tanggal; entri demo = sintetis berlabel |
-| **Supplier Reliability Engine (ADR-014)** | **4.5** | PO dengan kurs lock, bukti pemenuhan wajib, skor SLA hanya dari bukti terdokumentasi (sampel ≥ 3), konsentrasi risiko, simulasi keterlambatan read-only |
-| **Evidence & Case Management (ADR-015)** | **4.5** | Kasus insiden/komplain/dispute append-only; penutupan wajib resolusi; state machine ketat |
-| **Audit tamper-evident (ADR-016)** | **4.5** | Hash chain per tenant (sha256, GENESIS); badge RANTAI UTUH/PUTUS; tamper terdeteksi otomatis |
-| **Tanya Data — Ask MHUTU (ADR-018)** | **4.5** | Copilot deterministik read-only: intent Bahasa Indonesia, sitasi record, abstain tanpa menebak, gate metrik uang per peran |
-| **Proyeksi Kas 13 Minggu** | **4.5** | Inflow/outflow deterministik dari invoice + PO kurs lock; asumsi eksplisit; peringatan defisit |
-| **Portabilitas data (F054)** | **4.5** | `/api/export?jenis=bundel` → mhutu-export-v1: manifest + sha256 + 23 entitas (bukan lock-in) |
-| **Hardening** | **4.5** | Security headers, rate limit login, .env hygiene, RBAC 4 halaman baru |
-| Kepatuhan: registry izin & tugas | 1 | PIHK jatuh tempo terdeteksi |
-| Audit trail append-only + outbox | 1 | Setiap mutasi tercatat atomik |
+**Demo interaktif tanpa install:** 🌐 [https://gunaracorp.github.io/mhutu/](https://gunaracorp.github.io/mhutu/) — landing + demo SPA 16 modul (data sintetis di localStorage).
 
-## Aturan posting jurnal (ADR-007/009/010/011/012)
+---
 
-- Penerbitan invoice → `DR Piutang Jamaah / CR Pendapatan Paket`
-- Rekonsiliasi penerimaan → `DR Kas & Bank / CR Piutang Jamaah` (atau `CR Pendapatan` bila tanpa invoice)
-- Akrual komisi agen → `DR Beban Komisi (5-5200) / CR Utang Komisi (2-2200)`
-- Payout komisi (Batch 4) → `DR Utang Komisi (2-2200) bruto / CR Kas (1-1000) netto / CR Utang Pajak PPh 23 (2-2300)`
-- Refund penuh → `DR Piutang/Pendapatan / CR Kas` + pembatalan komisi terkait
-- Refund parsial (Batch 4) → `DR Piutang/Pendapatan / CR Kas` hanya sebesar nominal; receipt tetap reconciled; komisi tidak dibatalkan
-- Reversal / void → **entry pembalik** diposting; baris jurnal asli tidak pernah diubah
-- Jurnal manual → ditolak server bila total debit ≠ total kredit
-- Kontrol integritas: neraca saldo wajib berimbang (`TOTAL D−K = 0`)
+## 🗺️ 15 · Peta Jalan
 
-## Jalur produksi shared hosting
+| Batch | Isi | Status |
+|:-:|---|:-:|
+| **1** | Vertical slice MVP: CRM, jamaah 360, paket/keberangkatan + hard gate, booking anti-oversell, keuangan inti | ✅ Rilis |
+| **2** | Jurnal double-entry, brankas dokumen, notifikasi in-app, PWA + i18n scaffold | ✅ Rilis |
+| **3** | Engine komisi agen (ADR-009), refund penuh (ADR-010), **baseline MySQL 8.4**, demo GitHub Pages | ✅ Rilis |
+| **4** | Komisi bertingkat + PPh 23 (ADR-012), refund parsial multi-approval (ADR-011), portal jamaah (ADR-013), analitik (P20) | ✅ Rilis |
+| **4.5** | Mesin diferensiasi §5.1–§5.5 + Tanya Data + proyeksi kas + portabilitas + hardening + **12 dokumen** + matriks 55 fitur | ✅ Rilis |
+| **5** | Manifest berversi, bagasi QR, survei, inventaris, revaluasi kurs, fee kanal, anomali, broadcast consent, SOP, config berversi — **16 tabel baru** | ✅ Rilis |
+| **6+** | Porting Laravel+MySQL shared hosting, OTP produksi, PWA offline penuh, adapter email/WA nyata, integrasi partner resmi, SaaS multi-tenant | 🔜 Planned |
 
-Prototype ini bukan artefak produksi. Jalur produksi mengikuti Developer Pack:
-**Laravel 13 + PHP 8.3–8.5 + MySQL 8.4** (lihat `docs/DECISION_LOG.md` ADR-001).
-Baseline skema MySQL terbaru berada pada `sql/mhutu_core_schema_mysql.sql`
-(28 tabel, termasuk komisi bertingkat, pajak, refund multi-approval Batch 4) — siap
-dipetakan ke migrations Laravel; schema Prisma (`prisma/schema.prisma`) tetap
-sebagai spesifikasi hidup.
+<div align="center">
 
-## Peta jalan
-
-- **Batch 1 / Fase 1** — vertical slice MVP (rilis di repo ini).
-- **Batch 2 / Fase 2** — jurnal double-entry, brankas dokumen, notifikasi, PWA/i18n scaffold (rilis di repo ini).
-- **Batch 3 / Fase 3** — engine komisi agen + refund dana penuh + baseline MySQL 8.4 + demo GitHub Pages interaktif (rilis di repo ini).
-- **Batch 4 / Fase 4** — komisi bertingkat + target + slip + PPh 23 (ADR-012), refund parsial multi-approval (ADR-011), portal jamaah (P18/ADR-013), analitik (P20) (rilis di repo ini).
-- **Batch 4.5 / Maximization** — mesin diferensiasi §5.1–§5.5 (policy, supplier, kasus, audit hash chain, Tanya Data), proyeksi kas, portabilitas, hardening, 12 dokumen, matriks 55 fitur (rilis di repo ini).
-- **Batch 5 / Fase 5** — porting Laravel+MySQL shared hosting, OTP portal produksi, PWA offline penuh, adapter email/WA nyata, komisi strukturen, integrasi partner resmi (status PLANNED), SaaS multi-tenant.
-
-Status per item: lihat `docs/MASTER_BACKLOG.md`.
-
-## Struktur
-
-```
-prisma/schema.prisma    skema data (33 tabel; Batch 4.5: policy, supplier, kasus, audit hash)
-prisma/seed.mjs         seed data sintetis lengkap Batch 1–4.5
-sql/mhutu_core_schema_mysql.sql  baseline MySQL 8.4 — 33 tabel InnoDB siap shared hosting
-src/lib/                db, auth/RBAC, journal, komisi (rate/fixed/tiered + pajak), vault, portal, i18n,
-                        state machine, audit+outbox (hash chain), kebijakan, pemasok, proyeksi, tanya, format
-src/components/         UI primitives (Card, Badge, KpiCard, ikon)
-src/app/                landing publik, /masuk, /app/* (dashboard, leads, jamaah, vault, paket,
-                        keberangkatan, booking, keuangan, komisi + slip, laporan, pajak, analitik,
-                        kepatuhan + policy registry, pemasok, kasus, proyeksi, tanya, notifikasi, audit),
-                        /portal/* (portal jamaah P18), /api/vault/[id], /api/export (CSV + bundel JSON)
-scripts/                verify-batch45.mjs (16 uji DB) + verify-batch45-http.mjs (18 uji HTTP) + verify-batch4.mjs
-docs/                   AI_PROJECT_STATE.md, DECISION_LOG.md (ADR-001…018), MASTER_BACKLOG.md,
-                        FEATURE_STATUS.md (55 fitur) + situs demo GitHub Pages (index.html, demo.html, assets/)
-docs/project/           12 dokumen dasar wajib (charter, IP, riset, regulasi, proses, PRD, spec,
-                        arsitektur, data dictionary, API, security/AI, UX/QA/ops)
+```mermaid
+timeline
+    title Perjalanan MHUTU — Menuju Super Web App Nomor 1 di Asia
+    Batch 1-2 : Fondasi : CRM & Keuangan : Brankas & PWA
+    Batch 3-4 : Mesin Bisnis : Komisi & Pajak : Portal Jamaah
+    Batch 4.5 : Mesin Diferensiasi : Audit Hash-Chain : 12 Dokumen
+    Batch 5   : Operasi Lanjutan : Manifest & Bagasi : 91 Uji PASS
+    Batch 6+  : Produksi Nyata : Shared Hosting : SaaS Multi-Tenant
 ```
 
-## Demo situs & akun portal
+</div>
 
-- Back office: login satu klik di `/masuk` (5 akun demo per peran).
-- Portal jamaah: `/portal` — demo: **kode booking `BKG-2026-001` + 4 digit HP `1127`**
-  (atau `BKG-2026-010` + `6001`). Mekanisme ini hanya untuk demonstrasi; produksi memakai OTP (ADR-013).
+---
 
-## Keamanan (demo → produksi)
+## 📊 16 · Status 55 Fitur — Transparansi Berlabel
 
-- Demo: sesi tanpa sandi + cookie httpOnly/SameSite; produksi wajib MFA, rate limiting, rotasi sesi.
-- Paspor hanya ter-mask (produksi: field-level encryption + HMAC fingerprint, ADR-006).
-- Brankas: magic bytes + sha256 + signed URL (produksi: object storage privat + KMS + antivirus nyata, ADR-008).
-- Semua mutasi domain + jurnal berada dalam satu transaksi DB (atomik + teraudit).
+Kami **tidak menjual fitur fiktif**. Setiap fitur diberi label status yang jujur:
+
+<div align="center">
+
+| Label | Jumlah | Makna |
+|---|:-:|---|
+| ✅ `DONE & VERIFIED` | **44 / 55** | Diimplementasikan **+ diuji**; bukti ada (script/halaman/E2E) |
+| 🟡 `IMPLEMENTED, NOT VERIFIED` | **2 / 55** | Kode ada; pengujian runtime/acceptance belum lengkap |
+| 🟦 `DESIGNED` | **4 / 55** | Spesifikasi/alur/model selesai, menunggu implementasi |
+| ⬜ `NOT STARTED` | **5 / 55** | Diumumkan jujur — lihat backlog |
+
+</div>
+
+> 🔍 **Seluruh 55 baris + bukti per fitur:** [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md) — dibuat dari *MHUTU/Erahajj Public Feature Benchmark* (snapshot riset publik 18 Desember 2026, 24 sumber terdaftar).
+
+---
+
+## ❓ 17 · FAQ
+
+<details>
+<summary>🌍 <b>Apakah MHUTU menggantikan SISKOHAT / Siskopatuh / Nusuk?</b></summary>
+
+**Tidak.** MHUTU adalah sistem operasi internal penyelenggara (PPIU/PIHK/KBIHU) dan **tidak menggantikan** sistem resmi pemerintah/KSUKingdom mana pun — dan **bukan penampung dana jamaah**. Integrasi partner resmi berstatus PLANNED.
+
+</details>
+
+<details>
+<summary>🔒 <b>Apakah data jamaah aman?</b></summary>
+
+Prototype memakai **data sintetis 100%**. Secara arsitektur: paspor ter-mask, vault dokumen privat di luar webroot dengan signed-URL HMAC, audit hash-chain tamper-evident, dan RBAC deny-by-default. Rencana produksi (field-level encryption, MFA, KMS) terdokumentasi di [`docs/project/11-security-privacy-ai.md`](docs/project/11-security-privacy-ai.md).
+
+</details>
+
+<details>
+<summary>🚀 <b>Bisakah langsung di-deploy ke shared hosting?</b></summary>
+
+Jalur produksi mengikuti ADR-001: **Laravel 13 + PHP 8.3–8.5 + MySQL 8.4**. Baseline skema MySQL (49 tabel) sudah siap dipetakan ke migrations Laravel. Prototype Next.js di repo ini adalah **spesifikasi hidup** + bukti perilaku lewat 91 uji PASS.
+
+</details>
+
+<details>
+<summary>📤 <b>Apakah data terkunci vendor (lock-in)?</b></summary>
+
+**Tidak.** Endpoint `/api/export?jenis=bundel` menghasilkan **`mhutu-export-v1`**: manifest + sha256 + 23 entitas — format portabilitas terbuka sejak hari pertama (F054).
+
+</details>
+
+<details>
+<summary>🤖 <b>Apakah AI-nya bisa mengarang angka?</b></summary>
+
+**Tidak diizinkan.** Tanya Data (ADR-018) deterministik & read-only: intent Bahasa Indonesia, jawaban dengan **sitasi record**, *abstain* bila data kurang, dan metrik uang di-gate per peran. AI hanya menjelaskan — **angka tetap dari ledger**.
+
+</details>
+
+---
+
+## 🤝 18 · Kontribusi & Lisensi
+
+<details open>
+<summary>🌱 <b>Cara berkontribusi</b></summary>
+
+1. Fork repo → branch fitur (`feat/nama-fitur`)
+2. Pastikan `npm run verify` lulus penuh (43 DB-level PASS)
+3. Tambah/patch verifikasi untuk perilaku baru — **PR tanpa bukti uji ditolak**
+4. Update [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md) bila menyentuh fitur benchmark
+5. PR → review → merge oleh maintainer
+
+</details>
+
+<div align="center">
+
+**Lisensi:** [MIT](LICENSE) · **© 2026 GunaraCorp** · Dirancang untuk ekosistem perjalanan muslim Indonesia 🕋
+
+*Dibangun dengan disiplin Evidence-First — tanpa klaim tanpa bukti, tanpa data tanpa jejak audit.*
+
+</div>
+
+---
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=180&section=footer&text=MHUTU%20—%20Setiap%20Proses%20Punya%20Bukti&desc=Haji%20%C2%B7%20Umrah%20%C2%B7%20Muslim-Friendly%20Travel&descSize=15&descAlignY=75&descColor=ffffff&animation=fadeIn" width="100%" alt="MHUTU Footer"/>
