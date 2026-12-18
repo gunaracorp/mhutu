@@ -540,6 +540,9 @@ async function main() {
     { tenantId: tenant.id, key: "pengingat_izin_hari", value: "14", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: kepatuhan.name },
     { tenantId: tenant.id, key: "batas_anomali_pembayaran", value: "7", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: finance.name },
     { tenantId: tenant.id, key: "cutoff_penjualan", value: "7", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: direktur.name },
+    // Batch 6 (ADR-030) — adapter notifikasi (bawaan: none = dry-run)
+    { tenantId: tenant.id, key: "notif_email_adapter", value: "none", valueType: "text", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: direktur.name, note: "Dry-run bawaan — produksi: smtp/http (kredensial di env)" },
+    { tenantId: tenant.id, key: "notif_wa_adapter", value: "none", valueType: "text", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: direktur.name, note: "Dry-run bawaan — produksi: http gateway WA" },
   ]});
 
   // ===== Batch 5 — F051 onboarding =====

@@ -6,8 +6,8 @@
 
 ### *Satu codebase untuk CRM jamaah, operasi keberangkatan, keuangan double-entry, kepatuhan berversi, portal jamaah & agen, analitik explainable, dan bukti audit tamper-evident.*
 
-<a href="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+91+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+91+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia" alt="Typing SVG"/>
+<a href="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+121+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+121+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia" alt="Typing SVG"/>
 </a>
 
 <!-- BADGES — Identitas Teknologi -->
@@ -19,8 +19,8 @@
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 
 <!-- BADGES — Status Proyek -->
-![Tests](https://img.shields.io/badge/Uji_Verifikasi-91_PASS-10B981?style=for-the-badge&logo=checkmarx&logoColor=white)
-![Models](https://img.shields.io/badge/Model_Data-48-8B5CF6?style=for-the-badge&logo=databricks&logoColor=white)
+![Tests](https://img.shields.io/badge/Uji_Verifikasi-121_PASS-10B981?style=for-the-badge&logo=checkmarx&logoColor=white)
+![Models](https://img.shields.io/badge/Model_Data-49-8B5CF6?style=for-the-badge&logo=databricks&logoColor=white)
 ![Pages](https://img.shields.io/badge/Halaman_App-34-F59E0B?style=for-the-badge&logo=buffer&logoColor=white)
 ![ADR](https://img.shields.io/badge/Keputusan_ADR-27-EC4899?style=for-the-badge&logo=gitbook&logoColor=white)
 ![Features](https://img.shields.io/badge/Benchmark_55_Fitur-44_VERIFIED-22C55E?style=for-the-badge&logo=target&logoColor=white)
@@ -47,7 +47,7 @@
 | [**01.** Ringkasan Proyek](#01--ringkasan-proyek) | [**02.** Filosofi Evidence-First](#02--filosofi-evidence-first) | [**03.** 10 Mesin Diferensiasi](#03--10-mesin-diferensiasi) |
 | [**04.** Peta Fitur (55 Benchmark)](#04--peta-fitur--55-fitur-benchmark-) | [**05.** Peta Halaman (34 Halaman)](#05--peta-halaman--34-halaman-) | [**06.** Arsitektur Aplikasi](#06--arsitektur-aplikasi) |
 | [**07.** Tumpukan Teknologi](#07--tumpukan-teknologi) | [**08.** Skema Data (48 Model)](#08--skema-data--48-model--49-tabel-mysql) | [**09.** Mesin Keuangan](#09--mesin-keuangan--aturan-posting-jurnal) |
-| [**10.** Keamanan & Tata Kelola](#10--keamanan--tata-kelola) | [**11.** Verifikasi & Kualitas (91 PASS)](#11--verifikasi--kualitas--91-pass-) | [**12.** Dokumentasi Wajib](#12--dokumentasi-wajib-12-dokumen) |
+| [**10.** Keamanan & Tata Kelola](#10--keamanan--tata-kelola) | [**11.** Verifikasi & Kualitas (121 PASS)](#11--verifikasi--kualitas--121-pass-) | [**12.** Dokumentasi Wajib](#12--dokumentasi-wajib-12-dokumen) |
 | [**13.** Instalasi & Menjalankan](#13--instalasi--menjalankan) | [**14.** Akun Demo & Portal](#14--akun-demo--portal-jamaah) | [**15.** Peta Jalan](#15--peta-jalan) |
 | [**16.** Status 55 Fitur](#16--status-55-fitur--transparansi-berlabel) | [**17.** FAQ](#17--faq) | [**18.** Kontribusi & Lisensi](#18--kontribusi--lisensi) |
 
@@ -270,7 +270,7 @@ Setiap fitur dipetakan dari benchmark publik 55 kapabilitas dan diberi **status 
 
 </details>
 
-**API:** `/api/export` (CSV + bundel JSON `mhutu-export-v1`) · `/api/vault/[id]` (unduh dokumen signed-URL) — keduanya **RBAC-guarded**.
+**API:** `/api/export` (CSV + bundel JSON `mhutu-export-v1`) · `/api/vault/[id]` (unduh dokumen signed-URL) · `/api/cron/outbox` (kuras outbox via cron, header `x-cron-secret`) — semuanya **RBAC/rahasia-guarded**.
 
 ---
 
@@ -300,8 +300,8 @@ flowchart TB
     end
 
     subgraph DATA["🗄️ Data"]
-        PRISMA[("💾 Prisma<br/>SQLite (dev)<br/>48 model")]
-        MYSQL[("🟦 MySQL 8.4<br/>baseline produksi<br/>49 tabel InnoDB")]
+        PRISMA[("💾 Prisma<br/>SQLite (dev)<br/>49 model")]
+        MYSQL[("🟦 MySQL 8.4<br/>baseline produksi<br/>50 tabel InnoDB")]
         VAULT[("🔒 Vault Files<br/>privat di luar webroot<br/>magic bytes + sha256")]
     end
 
@@ -344,20 +344,21 @@ flowchart TB
 | 📱 PWA | Manifest + scaffold offline | — | Instalasi ke HP jamaah |
 | 🌐 i18n | ID · EN · AR (RTL-ready) | — | Scaffold 3 bahasa |
 | 🧾 QR | ![qrcode](https://img.shields.io/badge/qrcode-1.5.4-111111?style=flat-square) | 1.5.4 | BagTag chain-of-custody |
-| 🧪 Verifikasi | Node test scripts (tanpa dependensi) | — | **91 PASS** (lihat §11) |
+| 🧪 Verifikasi | Node test scripts (tanpa dependensi) | — | **121 PASS** (lihat §11) |
 | 🚀 Jalur Produksi | Laravel 13 + PHP 8.3–8.5 | — | Shared hosting (ADR-001) |
 
 ---
 
-## 🗃️ 08 · Skema Data — 48 Model + 49 Tabel MySQL
+## 🗃️ 08 · Skema Data — 49 Model + 50 Tabel MySQL
 
 <details open>
-<summary>📊 <b>Peta 48 model per domain</b> (klik untuk lipat)</summary>
+<summary>📊 <b>Peta 49 model per domain</b> (klik untuk lipat)</summary>
 
 | Domain | Model | Sorotan |
 |---|---|---|
 | 🏢 **Tenancy & Identitas** | `Tenant` · `User` · `Agent` · `CommissionTier` | Multi-tenant, isolasi teruji; tier Silver/Gold/Platinum |
 | 🧕 **CRM & Jamaah** | `Lead` · `Pilgrim` · `Consent` · `DocumentItem` | Skor explainable; consent terekam; paspor ter-mask |
+| 🔑 **OTP Portal** | `PortalOtp` | Hash sha256 timing-safe + AES-256-GCM untuk pengiriman; TTL 5 menit; single-use; maks 3 percobaan (ADR-028) |
 | 📦 **Katalog & Keberangkatan** | `Package` · `Departure` · `ReadinessCheck` · `Booking` · `BookingPilgrim` | Anti-oversell atomik; **hard gate** readiness |
 | ⚖️ **Keuangan (12 model)** | `Invoice` · `InvoiceLine` · `Receipt` · `Allocation` · `JournalEntry` · `JournalLine` · `Commission` · `Refund` · `FxRate` · `RevaluationRun` · `FeeSchedule` · `AnomalyFlag` | Double-entry immutable; revaluasi kurs berversi; fee kanal; anomali deterministik |
 | 🛫 **Keberangkatan Lanjutan** | `ManifestVersion` · `BagTag` · `BagScan` · `SurveyResponse` · `OnboardingTask` | Manifest + checksum; bagasi **QR chain-of-custody**; survei agregat |
@@ -367,7 +368,7 @@ flowchart TB
 
 </details>
 
-> 🗺️ **Data Dictionary lengkap:** [`docs/project/09-data-dictionary.md`](docs/project/09-data-dictionary.md) · 🟦 **Baseline MySQL 8.4 (49 tabel):** [`sql/mhutu_core_schema_mysql.sql`](sql/mhutu_core_schema_mysql.sql) — pemetaan 1:1 dari `prisma/schema.prisma`, siap porting ke migrations Laravel.
+> 🗺️ **Data Dictionary lengkap:** [`docs/project/09-data-dictionary.md`](docs/project/09-data-dictionary.md) · 🟦 **Baseline MySQL 8.4 (50 tabel):** [`sql/mhutu_core_schema_mysql.sql`](sql/mhutu_core_schema_mysql.sql) — pemetaan 1:1 dari `prisma/schema.prisma`, siap porting ke migrations Laravel.
 
 ---
 
@@ -400,6 +401,7 @@ Setiap peristiwa bisnis dipetakan ke jurnal **double-entry** yang berimbang — 
 |---|---|---|
 | 🚪 **RBAC** | 5 peran, deny-by-default per halaman; uji RBAC 6 kasus | ✅ teruji |
 | 🍪 **Sesi** | Cookie `httpOnly` + `SameSite` | Produksi: MFA + rotasi sesi |
+| 🔑 **OTP portal** | Hash sha256 (timing-safe) + AES-256-GCM; TTL 5 menit; single-use; maks 3 percobaan → TERKUNCI; rate limit 3 permintaan/10 menit | ✅ ADR-028 (B6 + H6 PASS) |
 | 🪪 **Data sensitif** | Paspor **hanya ter-mask** | Produksi: field-level encryption + HMAC fingerprint (ADR-006) |
 | 🔒 **Brankas dokumen** | Magic bytes + sha256 + signed URL HMAC 5 menit + scan stub EICAR + blokir/pulihkan | Produksi: object storage privat + KMS + antivirus nyata (ADR-008) |
 | 🚦 **Rate limiting** | Login dibatasi | Produksi: per-IP + per-akun |
@@ -410,11 +412,11 @@ Setiap peristiwa bisnis dipetakan ke jurnal **double-entry** yang berimbang — 
 
 ---
 
-## 🧪 11 · Verifikasi & Kualitas — 91 PASS <sup>(bukti, bukan klaim)</sup>
+## 🧪 11 · Verifikasi & Kualitas — 121 PASS <sup>(bukti, bukan klaim)</sup>
 
 ```bash
 # Verifikasi DB-level (tanpa server)
-npm run verify            # 16/16 + 27/27 PASS
+npm run verify            # 16/16 + 27/27 + 17/17 PASS
 node scripts/verify-batch4.mjs           # invariant ledger Batch 4 (neraca D=K, komisi, refund)
 
 # Verifikasi HTTP/RBAC (butuh server berjalan: npm run start)
@@ -428,10 +430,12 @@ npm run verify:http       # 18/18 + 30/30 PASS
 | `scripts/verify-batch45-http.mjs` | Security headers, RBAC, render halaman, ekspor | **18/18 PASS** ✅ |
 | `scripts/verify-batch5-http.mjs` | 10 halaman baru render, RBAC 6 kasus, katalog publik, ekspor regulator, portal agen | **30/30 PASS** ✅ |
 | `scripts/verify-batch4.mjs` | Invariant Batch 4: neraca saldo D=K, komisi bertingkat, PPh 23, refund | ✅ PASS |
+| `scripts/verify-batch6.mjs` | **Batch 6**: OTP lifecycle (hash/AES/single-use/lock/rate limit), outbox tanpa kode polos, keputusan dry-run/ulang/dead, PWA files, isolasi tenant | **17/17 PASS** ✅ |
+| `scripts/verify-batch6-http.mjs` | **Batch 6 HTTP**: portal 2 langkah (kotak demo/terkunci/kedaluwarsa), sw.js, offline.html, cron 401/200/405 | **13/13 PASS** ✅ |
 
 <div align="center">
 
-**Total: 91 assertion PASS** — mencakup *isolasi tenant*, *neraca berimbang per tenant*, *rantai hash utuh*, *anti-oversell*, *hard gate*, dan *RBAC deny-by-default*.
+**Total: 121 assertion PASS** (16+27+17 DB · 18+30+13 HTTP) — mencakup *isolasi tenant*, *neraca berimbang per tenant*, *rantai hash utuh*, *anti-oversell*, *hard gate*, *OTP lifecycle*, dan *RBAC deny-by-default*.
 
 </div>
 
@@ -509,7 +513,7 @@ npm run verify:http   # HTTP/RBAC: 18/18 + 30/30 PASS
 | `ops@demo.mhutu.id` | 🛫 Operasional | Jamaah, brankas dokumen, paket, keberangkatan, booking |
 | `compliance@demo.mhutu.id` | ⚖️ Kepatuhan | Kepatuhan, brankas dokumen, jamaah, audit |
 
-**Portal jamaah** `/portal` (demo): kode booking **`BKG-2026-001`** + 4 digit HP **`1127`** (atau `BKG-2026-010` + `6001`). Produksi memakai **OTP** (ADR-013).
+**Portal jamaah** `/portal` (demo, dua langkah): kode booking **`BKG-2026-001`** + 4 digit HP **`1127`** → kode OTP demo **tampil di layar berlabel demo** → masuk. (Alternatif: `BKG-2026-010` + `6001`.) Produksi: OTP dikirim via WA/SMS/email adapter (ADR-028/030) dan tidak pernah tampil di layar.
 
 **Demo interaktif tanpa install:** 🌐 [https://gunaracorp.github.io/mhutu/](https://gunaracorp.github.io/mhutu/) — landing + demo SPA 16 modul (data sintetis di localStorage).
 
@@ -525,7 +529,8 @@ npm run verify:http   # HTTP/RBAC: 18/18 + 30/30 PASS
 | **4** | Komisi bertingkat + PPh 23 (ADR-012), refund parsial multi-approval (ADR-011), portal jamaah (ADR-013), analitik (P20) | ✅ Rilis |
 | **4.5** | Mesin diferensiasi §5.1–§5.5 + Tanya Data + proyeksi kas + portabilitas + hardening + **12 dokumen** + matriks 55 fitur | ✅ Rilis |
 | **5** | Manifest berversi, bagasi QR, survei, inventaris, revaluasi kurs, fee kanal, anomali, broadcast consent, SOP, config berversi — **16 tabel baru** | ✅ Rilis |
-| **6+** | Porting Laravel+MySQL shared hosting, OTP produksi, PWA offline penuh, adapter email/WA nyata, integrasi partner resmi, SaaS multi-tenant | 🔜 Planned |
+| **6** | **OTP produksi portal dua langkah (ADR-028)** — hash timing-safe + AES, rate limit; **PWA offline penuh (ADR-029)** — service worker + offline.html; **adapter notifikasi + cron outbox (ADR-030)** — dry-run/ulang/dead_letter, `/api/cron/outbox` | ✅ Rilis |
+| **7+** | Porting Laravel+MySQL shared hosting, adapter email/WA ber-kredensial nyata, integrasi partner resmi, scanner bagasi kamera, SaaS multi-tenant | 🔜 Planned |
 
 <div align="center">
 
@@ -536,6 +541,7 @@ timeline
     Batch 3-4 : Mesin Bisnis : Komisi & Pajak : Portal Jamaah
     Batch 4.5 : Mesin Diferensiasi : Audit Hash-Chain : 12 Dokumen
     Batch 5   : Operasi Lanjutan : Manifest & Bagasi : 91 Uji PASS
+    Batch 6   : Kanal Produksi   : OTP & PWA Luring : Cron Outbox
     Batch 6+  : Produksi Nyata : Shared Hosting : SaaS Multi-Tenant
 ```
 
@@ -572,6 +578,13 @@ Kami **tidak menjual fitur fiktif**. Setiap fitur diberi label status yang jujur
 </details>
 
 <details>
+<summary>🔑 <b>Bagaimana cara kerja OTP demo di portal jamaah?</b></summary>
+
+Portal memakai **dua langkah** (ADR-028): identitas (kode booking + 4 digit HP) hanya untuk menerbitkan OTP 6 digit — tersimpan sebagai **sha256 hash (timing-safe)** + versi AES-256-GCM untuk pengiriman, TTL 5 menit, sekali pakai, maks 3 percobaan lalu terkunci, rate limit 3 permintaan/10 menit. Di demo, OTP tampil di layar berlabel "Kode demo"; di produksi dikirim via adapter WA/SMS/email dan **tidak pernah tampil di layar**.
+
+</details>
+
+<details>
 <summary>🔒 <b>Apakah data jamaah aman?</b></summary>
 
 Prototype memakai **data sintetis 100%**. Secara arsitektur: paspor ter-mask, vault dokumen privat di luar webroot dengan signed-URL HMAC, audit hash-chain tamper-evident, dan RBAC deny-by-default. Rencana produksi (field-level encryption, MFA, KMS) terdokumentasi di [`docs/project/11-security-privacy-ai.md`](docs/project/11-security-privacy-ai.md).
@@ -581,7 +594,7 @@ Prototype memakai **data sintetis 100%**. Secara arsitektur: paspor ter-mask, va
 <details>
 <summary>🚀 <b>Bisakah langsung di-deploy ke shared hosting?</b></summary>
 
-Jalur produksi mengikuti ADR-001: **Laravel 13 + PHP 8.3–8.5 + MySQL 8.4**. Baseline skema MySQL (49 tabel) sudah siap dipetakan ke migrations Laravel. Prototype Next.js di repo ini adalah **spesifikasi hidup** + bukti perilaku lewat 91 uji PASS.
+Jalur produksi mengikuti ADR-001: **Laravel 13 + PHP 8.3–8.5 + MySQL 8.4**. Baseline skema MySQL (50 tabel) sudah siap dipetakan ke migrations Laravel. Prototype Next.js di repo ini adalah **spesifikasi hidup** + bukti perilaku lewat 121 uji PASS.
 
 </details>
 

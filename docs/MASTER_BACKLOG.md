@@ -34,9 +34,9 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 - P14 Finance core — DONE(demo) invoice/receipt/alokasi/rekonsiliasi/reversal/void **+ jurnal double-entry posting otomatis/pembalik, neraca saldo, buku jurnal, posting manual wajib berimbang, ekspor CSV (Batch 2) + refund dana penuh dua fase dengan jurnal REFUND & pembatalan komisi otomatis (Batch 3, ADR-010)**; jurnal hash-chain & laporan pajak NOT_STARTED
 - P15 Compliance engine — DONE(demo) registry/tugas; rule registry versi regulasi NOT_STARTED
 - P16 Procurement & supplier — NOT_STARTED
-- P17 Operasi lapangan & PWA — NOT_STARTED (readiness gate DONE(demo); **manifest + ikon PWA + theme color DONE(demo) Batch 2**)
-- P18 Portal jamaah & keluarga — NOT_STARTED
-- P19 Notifikasi (email/WA adapter) — **scaffold in-app DONE(demo Batch 2)** (Notification model, halaman, badge unread per peran, notifikasi eksepsi otomatis, seed 6 item, struktur i18n ID/EN/AR RTL-ready); email/WA adapter nyata NOT_STARTED
+- P17 Operasi lapangan & PWA — readiness gate DONE(demo); **manifest + ikon PWA + theme color DONE(demo) Batch 2**; **PWA offline penuh (service worker + offline page) DONE(demo) Batch 6 (ADR-029)**; scanner kamera bagasi NOT_STARTED
+- P18 Portal jamaah & keluarga — **DONE(demo): portal + upload Batch 4/5; OTP produksi dua langkah (hash timing-safe + AES, rate limit) DONE(demo) Batch 6 (ADR-028)**; OTP WA/SMS nyata menunggu provider
+- P19 Notifikasi (email/WA adapter) — **scaffold in-app DONE(demo Batch 2)** (Notification model, halaman, badge unread per peran, notifikasi eksepsi otomatis, struktur i18n ID/EN/AR RTL-ready); **jenis adapter per tenant + dry-run + cron outbox `/api/cron/outbox` DONE(demo) Batch 6 (ADR-030)**; kredensial SMTP/gateway nyata menunggu hosting & perjanjian provider
 
 ## Phase 20–25 — AI, Integrasi, SaaS, Hardening, Pilot, Scale
 - P20 Analitik & AI foundation — NOT_STARTED (prinsip AI safety sudah tertanam di copy & batasan)
@@ -119,3 +119,27 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 - F044 audio TGS: tidak layak di shared hosting (WebRTC managed Fase 26+).
 - F049 bot kanal: Phase 23 (di belakang AI gateway).
 - F052–F053 SLA/harga: legal review & studi harga independen.
+
+## Ditutup di Batch 6 (produksi-kanal & luring — ADR-028..030)
+
+- B6-001 OTP produksi portal jamaah & agen dua langkah (ADR-028): identitas → terbit OTP
+  (sha256 hash timing-safe + AES-256-GCM utk pengiriman, TTL 5 menit, single-use, maks
+  3 percobaan, rate limit 3/10 menit) → verifikasi → sesi. Kotak demo berlabel jelas saat
+  tanpa adapter. Model `PortalOtp` + baseline MySQL `portal_otps` (50 tabel). — DONE(demo)
+- B6-002 PWA offline penuh (ADR-029): `public/sw.js` (navigasi network-first → fallback
+  `/offline.html`; aset statis cache-first; POST/API tak di-cache), registrasi root layout,
+  aktivasi bersih cache lama. — DONE(demo)
+- B6-003 Adapter notifikasi + cron outbox (ADR-030): jenis adapter per tenant (ConfigItem
+  berversi), kredensial hanya env; dry-run eksplisit; `/api/cron/outbox` (x-cron-secret,
+  503 tanpa env, 401 salah, 405 GET) kuras 50 baris/panggilan — pola cron shared hosting
+  tanpa daemon. — DONE(demo, dry-run)
+- B6-004 Verifikasi Batch 6: `verify-batch6.mjs` 17/17 PASS (DB) + `verify-batch6-http.mjs`
+  13/13 PASS (HTTP) — total proyek 121 PASS. — DONE
+
+## Sisa Batch 6+ (bukan demo, butuh infrastruktur/pemilik)
+
+- Adapter email/WA dengan kredensial nyata (SMTP/gateway) — menunggu hosting + perjanjian
+  provider; jalur worker sudah siap (putuskanOutbox → ulang/dead_letter).
+- Porting Laravel 13 + MySQL 8.4 runtime — tetap BLOCKED (PHP tidak tersedia di sandbox).
+- Integrasi partner resmi (VA bank, Siskohat bila diotorisasi) — BLOCKED eksternal.
+- Scanner kamera bagasi (senior-mode) + rooming list per bus — Fase 19 lanjutan.

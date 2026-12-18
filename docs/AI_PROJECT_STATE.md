@@ -1,8 +1,10 @@
-# MHUTU — AI PROJECT STATE (Checkpoint Batch 1)
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 1 — diperbarui s.d. Batch 6)
 
 Tanggal checkpoint: 18 Desember 2026
-Sesi: Batch 1 — Prototype Fase 1 (Vertical Slice MVP)
+Sesi: Batch 1 — Prototype Fase 1 (Vertical Slice MVP) · terakhir diperbarui: Batch 6
 Status keseluruhan: IMPLEMENTED & TESTED (demo) — bukan produksi
+Bukti agregat: verify-batch45 16/16 + verify-batch5 27/27 + verify-batch6 17/17 (DB);
+HTTP 18/18 + 30/30 + 13/13 — total 121 PASS.
 
 ## Konteks
 
@@ -336,10 +338,18 @@ docs/FEATURE_STATUS.md).
   eksternal), F043 konten ibadah (review ulama + lisensi), F044 audio TGS (tidak layak
   di shared hosting), F049 bot kanal (Phase 23), F052–F053 SLA & harga (legal & studi).
 
-## Status task selanjutnya (Batch 6 rekomendasi)
-1. Porting Laravel 13 + MySQL 8.4 dari baseline 49 tabel (butuh runtime PHP / audit hosting).
-2. PWA offline penuh + scanner bagasi kamera (senior-mode) — Phase 19.
-3. OTP portal produksi + rate limit + hash penyimpanan (ADR-013).
-4. Rooming list & penugasan bus pada manifest (F025 lanjutan) + ekspor Siskopatuh bila
-   diotorisasi (F028 lanjutan).
-5. CI ringan: jalankan verify-batch45 + verify-batch5 pada setiap push (GitHub Actions).
+## Status task selanjutnya (Batch 7 rekomendasi)
+1. Porting Laravel 13 + MySQL 8.4 dari baseline 50 tabel (butuh runtime PHP / audit hosting).
+2. Scanner bagasi kamera (senior-mode) + rooming list & penugasan bus pada manifest
+   (F025/F026 lanjutan) + ekspor Siskopatuh bila diotorisasi (F028 lanjutan).
+3. Adapter email/WA dengan kredensial nyata di hosting (SMTP_URL / WA_GATEWAY_URL) —
+   jalur worker sudah siap (ADR-030: ulang +15 menit, dead_letter ≥5).
+4. CI ringan: jalankan verify + verify:http pada setiap push (GitHub Actions).
+5. Komisi strukturen multi-level + slip PDF nyata + format SPT Masa PPh 23 resmi.
+
+## Yang ditutup di Batch 6 (ADR-028..030 — jangan dibuka lagi sebagai NOT_STARTED)
+- OTP produksi portal dua langkah (hash sha256 timing-safe + AES-256-GCM, TTL 5 menit,
+  single-use, maks 3 percobaan, rate limit 3/10 menit, kotak demo berlabel).
+- PWA offline penuh (service worker + offline.html + registrasi root layout).
+- Adapter notifikasi (jenis per tenant via ConfigItem; kredensial env-only) +
+  `/api/cron/outbox` dengan x-cron-secret (503 tanpa env, 401 salah, 405 GET).

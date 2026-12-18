@@ -89,3 +89,15 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 Lihat `docs/project/` — 12 dokumen wajib tersedia (kondisi awal, berversi).
 
 *Terakhir diperbarui: 18 Desember 2026 — Batch 5 (penyempurnaan benchmark: 23 baris status naik, semua dengan bukti verifikasi).*
+
+## Beyond benchmark — Batch 6 (kanal produksi & luring, ADR-028..030)
+
+| Item | Status | Modul | Bukti / Catatan |
+|---|---|---|---|
+| OTP produksi portal jamaah & agen (dua langkah, hash timing-safe + AES-GCM, TTL 5 menit, single-use, maks 3 percobaan, rate limit 3/10 menit) | DONE & VERIFIED | `/portal` + `PortalOtp` (ADR-028) | B6-1..B6-9 PASS; H6-1..H6-5 PASS; baseline MySQL `portal_otps` (50 tabel) |
+| PWA offline penuh (service worker network-first + fallback offline.html; aset statis cache-first) | DONE & VERIFIED | `public/sw.js` + `SwRegister` (ADR-029) | B6-15 PASS; H6-6/H6-7 PASS |
+| Adapter notifikasi email/WA + pengurasan outbox via cron (dry-run eksplisit, ulang/dead_letter) | DONE & VERIFIED | `notifikasi-adapter.ts` + `/api/cron/outbox` (ADR-030) | B6-12..B6-14 PASS; H6-8..H6-11 PASS (401/200/405) |
+| Adapter dengan kredensial nyata (SMTP/gateway WA) | DESIGNED (menunggu hosting & provider) | jalur worker siap | kredensial hanya env; putuskanOutbox sudah menangani ulang/backoff |
+| Integrasi partner resmi (VA bank, dsb.) | DESIGNED / BLOCKED eksternal | — | perjanjian bank/gateway dulu |
+
+*Terakhir diperbarui: 18 Desember 2026 — Batch 6 (OTP produksi, PWA offline, adapter notifikasi + cron outbox — 121 PASS total proyek).*

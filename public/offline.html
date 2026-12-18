@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MHUTU — Anda sedang luring</title>
+  <meta name="robots" content="noindex" />
+  <style>
+    :root { --navy: #0a1528; --navy-2: #12223c; --gold: #d9b45c; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #e8eefb; padding: 24px; text-align: center;
+    }
+    .kotak { max-width: 420px; }
+    .kaaba {
+      width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 14px;
+      background: var(--navy-2); border: 2px solid var(--gold);
+      display: flex; align-items: center; justify-content: center; font-size: 30px;
+    }
+    h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    p { margin-top: 10px; font-size: 14px; line-height: 1.6; color: #b9c6e0; }
+    button {
+      margin-top: 22px; padding: 11px 26px; border: 0; border-radius: 10px; cursor: pointer;
+      background: var(--gold); color: var(--navy); font-weight: 700; font-size: 14px;
+    }
+    button:hover { filter: brightness(1.06); }
+    .note { margin-top: 18px; font-size: 11px; color: #7d8fb3; }
+  </style>
+</head>
+<body>
+  <main class="kotak">
+    <div class="kaaba">🕋</div>
+    <h1>Anda sedang luring</h1>
+    <p>Koneksi internet tidak tersedia. Halaman yang pernah dibuka tetap dapat diakses dari cache; perubahan data akan tersambung kembali saat Anda daring.</p>
+    <button onclick="location.reload()">Coba Sambungkan Ulang</button>
+    <p class="note">MHUTU — Manajemen Haji &amp; Umrah Terpadu · PWA offline (ADR-029)</p>
+  </main>
+</body>
+</html>

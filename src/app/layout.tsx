@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import SwRegister from "@/components/sw-register";
 import "./globals.css";
 
 const jakarta = localFont({
@@ -32,7 +33,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id" className={jakarta.variable}>
-      <body className="min-h-screen">{children}</body>
+      <body className="min-h-screen">
+    {children}
+    <SwRegister />
+  </body>
     </html>
   );
 }

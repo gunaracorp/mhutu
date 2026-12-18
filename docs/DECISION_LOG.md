@@ -389,3 +389,38 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
   Master Prompt belum bisa diisi. Status: UNVERIFIED sampai pengguna memberikan data panel.
 - Status legal/IP MUHDIN–MHUTU & PT MHUTU Global Sistem → tetap terbuka (Gate G0 blueprint).
 - Keputusan pilot pertama (PPIU/PIHK/KBIHU) → menunggu pemilik produk.
+
+## ADR-028 — OTP produksi portal jamaah & agen (dua langkah)
+- Tanggal: 18 Desember 2026 (Batch 6)
+- Keputusan: login portal ganti dari "kode + 4 digit HP langsung menjadi sesi" menjadi
+  dua langkah: (1) validasi identitas (kode booking/agen + 4 digit akhir HP) hanya untuk
+  MENERBITKAN OTP 6 digit; (2) verifikasi OTP membuka sesi. OTP tidak pernah disimpan
+  polos: sha256(salt|kode) untuk verifikasi (timing-safe), AES-256-GCM (kunci scrypt
+  dari OTP_SECRET) hanya untuk pengiriman adapter & kotak demo. TTL 5 menit, single-use,
+  maks 3 percobaan (lalu TERKUNCI walau kode benar), rate limit 3 permintaan/10 menit per
+  subjek. Tanpa adapter terkonfigurasi, OTP ditampilkan di layar berlabel "Kode demo"
+  (channel demo_screen) — produksi wajib adapter WA/SMS/email (ADR-030).
+- Dampak: B6-1..B6-9 PASS; outbox PORTAL_OTP_ISSUED tidak pernah memuat kode polos (B6-10);
+  H6-1..H6-5 PASS (kotak demo hanya saat AKTIF + ref cocok).
+
+## ADR-029 — PWA offline penuh (service worker + halaman luring)
+- Tanggal: 18 Desember 2026 (Batch 6)
+- Keputusan: service worker `public/sw.js` (versi per-build, aktivasi membersihkan cache
+  lama): navigasi network-first dengan fallback `/offline.html` (halaman mandiri, tema
+  navy/gold, tanpa dependensi); aset statis (`/_next/static`, `/icons`) cache-first;
+  POST/form action dan `/api/*` tidak pernah di-cache. Registrasi via `SwRegister`
+  di root layout, gagal registrasi tidak mengganggu UI.
+- Dampak: H6-6/H6-7 PASS; B6-15 PASS (konten SW & offline page).
+
+## ADR-030 — Adapter notifikasi email/WA + pengurasan outbox via cron
+- Tanggal: 18 Desember 2026 (Batch 6)
+- Keputusan: outbox tetap sumber kebenaran; adapter hanya pengirim. JENIS adapter
+  (none/smtp/http untuk email; none/http untuk WA) dikonfigurasi per tenant via
+  ConfigItem berversi; KREDENSIAL hanya di environment (SMTP_URL, WA_GATEWAY_URL/TOKEN,
+  CRON_SECRET) — tidak pernah di DB. Tanpa adapter = mode dry-run: baris outbox ditandai
+  `delivered` dengan catatan eksplisit (tidak mengirim apa pun). Adapter aktif: pengiriman
+  nyata oleh worker produksi; kegagalan → ulang +15 menit; ≥5 percobaan → `dead_letter`.
+  Endpoint `POST /api/cron/outbox` (header `x-cron-secret` === env CRON_SECRET; tanpa
+  env → 503; salah → 401; GET → 405) menguras hingga 50 baris per panggilan — pola
+  cron shared hosting (tanpa daemon).
+- Dampak: B6-12..B6-14 PASS (tabel keputusan); H6-8..H6-11 PASS (401/401/200 dry-run/405).

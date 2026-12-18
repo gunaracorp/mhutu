@@ -985,3 +985,31 @@ CREATE TABLE IF NOT EXISTS `action_drafts` (
   KEY `idx_action_tenant_status` (`tenant_id`, `status`),
   CONSTRAINT `fk_action_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ============================================================
+-- Batch 6 — OTP produksi portal jamaah/agen (ADR-028)
+-- Kode OTP tidak pernah polos: sha256(salt|kode) utk verifikasi,
+-- AES-256-GCM utk pengiriman adapter. Single-use, TTL 5 menit.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS `portal_otps` (
+  `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`     BIGINT UNSIGNED NOT NULL,
+  `purpose`       ENUM('PORTAL','AGEN') NOT NULL,
+  `subject_ref`   VARCHAR(40) NOT NULL,
+  `masked_phone`  VARCHAR(30) NOT NULL,
+  `channel`       ENUM('demo_screen','wa','sms','email') NOT NULL DEFAULT 'demo_screen',
+  `salt`          CHAR(16) NOT NULL,
+  `otp_hash`      CHAR(64) NOT NULL,
+  `otp_encrypted` VARCHAR(255) NOT NULL,
+  `expires_at`    DATETIME(3) NOT NULL,
+  `attempts`      INT NOT NULL DEFAULT 0,
+  `consumed_at`   DATETIME(3) NULL,
+  `issued_by_name` VARCHAR(60) NOT NULL DEFAULT 'portal',
+  `created_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  CONSTRAINT `chk_otp_attempts` CHECK (`attempts` >= 0 AND `attempts` <= 3),
+  KEY `idx_otp_subject` (`tenant_id`, `purpose`, `subject_ref`, `created_at`),
+  KEY `idx_otp_expires` (`expires_at`),
+  CONSTRAINT `fk_otp_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

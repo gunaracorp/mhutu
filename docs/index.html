@@ -62,7 +62,7 @@
   </header>
 
   <section class="section" id="fitur">
-    <p class="sec-eyebrow">Modul — Batch 1 + 2 + 3 + 4 + 4.5 (Maximization)</p>
+    <p class="sec-eyebrow">Modul — Batch 1 + 2 + 3 + 4 + 4.5 + 6 (Kanal Produksi)</p>
     <h2 class="sec-title">Semua yang dibutuhkan tim operasional, finance, dan kepatuhan</h2>
     <p class="sec-desc">Prototype penuh berjalan di repo; demo interaktif statis meniru alurnya dengan data sintetis. Jalur produksi: Laravel + MySQL di shared hosting (ADR-001).</p>
     <div class="feat-grid">
@@ -94,7 +94,7 @@
       <p class="sec-desc">Prinsip tetap sama di kedua jalur: multi-tenant, state machine di server, jurnal append-only, dan RBAC deny-by-default.</p>
       <div class="steps">
         <div class="step"><b class="num">1</b><h3>Prototype (repo ini)</h3><p>Next.js 16 + TypeScript + Prisma + SQLite — bukti alur kerja &amp; spesifikasi hidup yang dapat dijalankan kapan pun.</p></div>
-        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 33 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang, audit hash chain + 5 tabel mesin diferensiasi Batch 4.5.</p></div>
+        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 50 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang, audit hash chain + 5 tabel mesin diferensiasi Batch 4.5.</p></div>
         <div class="step"><b class="num">3</b><h3>Porting Laravel 13</h3><p>Blade + migrations mengikuti skema baseline; runtime PHP 8.3–8.5 di shared hosting (menunggu akses hosting pengguna).</p></div>
       </div>
       <div class="road" id="roadmap">
@@ -113,11 +113,18 @@
         <div class="road-item">
           <div class="road-phase">Phase 4<small>Batch 4 — God Mode Tier Max II</small></div>
           <div><h3>Komisi Bertingkat + Pajak, Refund Multi-Approval, Portal Jamaah, Analitik</h3><p>Komisi tiered + target + slip + PPh 23 (ADR-012), refund parsial multi-cicilan dengan approval L1→L2 (ADR-011), portal jamaah (P18), analitik deskriptif (P20) — SELESAI (demo).</p><span class="state done">SELESAI</span></div>
-          <div><h3>Batch 5 — Penyempurnaan Benchmark 55 Fitur</h3><p>Manifest berversi + bagasi QR chain-of-custody (F025/F026/F028), inventaris append-only + readiness kit (F015/F016), revaluasi kurs + anomali + fee kanal (F011/F012/F014), katalog publik white-label (F040), portal agen + upload (F031/F042), SOP berversi (F046), config berversi + onboarding (F003/F051), broadcast consent (F019/F045), usulan tindakan human-in-the-loop (F048), P&L per keberangkatan (F010), BI lanjutan (F033/F034/F035) — SELESAI: verify DB 27/27 + HTTP 30/30 PASS.</p><span class="state done">SELESAI</span></div>
         </div>
         <div class="road-item">
-          <div class="road-phase">Phase 5<small>Batch 5 — Super Sempurna</small></div>
-          <div><h3>Porting Laravel/MySQL, PWA Offline, Integrasi &amp; SaaS</h3><p>Porting Laravel 13 + migrations MySQL, PWA offline penuh, adapter email/WA nyata, integrasi partner resmi (status PLANNED), SaaS multi-tenant, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
+          <div class="road-phase">Phase 5<small>Batch 4.5 + 5 — Penyempurnaan Benchmark</small></div>
+          <div><h3>Batch 4.5 + Batch 5 — Mesin Diferensiasi &amp; Operasi Lanjutan</h3><p>Policy berversi (ADR-017) + Supplier SLA dari bukti (ADR-014) + Kasus append-only (ADR-015) + Audit hash-chain tamper-evident (ADR-016) + Tanya Data deterministik (ADR-018); lalu manifest berversi (F025), bagasi QR chain-of-custody (F026), inventaris + readiness kit (F015/F016), revaluasi kurs + anomali + fee kanal (F011/F012/F014), katalog publik white-label (F040), portal agen + upload (F031/F042), SOP berversi (F046), config berversi + onboarding (F003/F051), broadcast consent (F019/F045), usulan tindakan human-in-the-loop (F048), P&amp;L per keberangkatan (F010), BI lanjutan (F033/F034/F035) — SELESAI: verify DB 16/16 + 27/27 + HTTP 18/18 + 30/30 PASS.</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 6<small>Batch 6 — Kanal Produksi</small></div>
+          <div><h3>OTP Produksi Portal, PWA Offline Penuh, Adapter Notifikasi + Cron Outbox</h3><p>OTP dua langkah jamaah &amp; agen: sha256 timing-safe + AES-256-GCM, TTL 5 menit, single-use, maks 3 percobaan, rate limit 3/10 menit (ADR-028); PWA offline penuh — service worker network-first + halaman luring, aset statis cache-first (ADR-029); adapter email/WA per tenant (dry-run eksplisit) + /api/cron/outbox dengan x-cron-secret — ulang +15 menit, dead_letter ≥5 percobaan (ADR-030) — SELESAI: verify DB 17/17 + HTTP 13/13 PASS (total proyek 121 PASS).</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 7<small>Batch 7 — Super Sempurna</small></div>
+          <div><h3>Porting Laravel/MySQL, Adapter Ber-Kredensial, Integrasi &amp; SaaS</h3><p>Porting Laravel 13 + migrations MySQL (baseline 50 tabel), adapter email/WA dengan kredensial nyata di hosting, integrasi partner resmi (status PLANNED), scanner bagasi kamera, SaaS multi-tenant, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
         </div>
       </div>
     </div>

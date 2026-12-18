@@ -57,6 +57,8 @@ model Tenant {
   onboardingTasks OnboardingTask[]
   sopDocuments    SopDocument[]
   actionDrafts    ActionDraft[]
+  // Batch 6 — OTP portal produksi (ADR-028)
+  portalOtps      PortalOtp[]
 }
 
 model User {
@@ -916,4 +918,29 @@ model ActionDraft {
   executedNote  String?
 
   @@index([tenantId, status])
+}
+
+// ===== Batch 6 (Fase 6) — OTP produksi portal jamaah/agen (ADR-028) =====
+// Kode OTP 6 digit TIDAK PERNAH disimpan polos: hash sha256(salt|kode) untuk
+// verifikasi (timing-safe), versi AES-256-GCM hanya untuk pengiriman adapter.
+// Single-use, TTL bawaan 5 menit, maks 3 percobaan, rate limit pengiriman.
+model PortalOtp {
+  id           Int       @id @default(autoincrement())
+  tenantId     Int
+  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+  purpose      String    // PORTAL | AGEN
+  subjectRef   String    // kode booking (PORTAL) atau kode agen (AGEN)
+  maskedPhone  String    // nomor tujuan ter-mask, untuk tampilan & pesan
+  channel      String    // demo_screen | wa | sms | email
+  salt         String    // 16 hex acak per baris
+  otpHash      String    // sha256(salt|kode) — untuk verifikasi
+  otpEncrypted String    // AES-256-GCM(kode) — untuk pengiriman via adapter
+  expiresAt    DateTime
+  attempts     Int       @default(0)
+  consumedAt   DateTime?
+  issuedByName String    @default("portal")
+  createdAt    DateTime  @default(now())
+
+  @@index([tenantId, purpose, subjectRef, createdAt])
+  @@index([expiresAt])
 }
