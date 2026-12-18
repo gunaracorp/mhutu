@@ -27,14 +27,19 @@ function bacaEnv() {
     return keluar;
   } catch { return {}; }
 }
-const ENV = bacaEnv();
+// Gabungkan: isi file .env menang, sisanya dari process.env (CI GitHub Actions
+// menyuntikkan rahasia via env workflow, bukan file .env).
+const ENV = { ...bacaEnv() };
+for (const [k, v] of Object.entries(process.env)) {
+  if (!(k in ENV) && v != null) ENV[k] = v;
+}
 const CRON = ENV.CRON_SECRET ?? "";
 
 // Preflight (Batch 7) — H6-8..10 menuntut CRON_SECRET terisi di .env; tanpa itu
 // endpoint cron 503 sesuai desain dan tiga kasus uji pasti gagal. Berhenti dengan
 // pesan jelas alih-alih 3 FAIL membingungkan.
 if (!CRON) {
-  console.error("CRON_SECRET belum diisi di .env — salin .env.example, isi CRON_SECRET (min. 8 karakter), lalu jalankan ulang.");
+  console.error("CRON_SECRET belum diisi (file .env ATAU environment CI) — isi CRON_SECRET (min. 8 karakter), lalu jalankan ulang.");
   process.exit(1);
 }
 
