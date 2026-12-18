@@ -459,4 +459,4 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
   (4 suite) pada setiap push/PR ke main. Rahasia demo diisi env CI (VAULT/OTP/CRON_SECRET) —
   tidak ada rahasia produksi di repo. `verify-batch6-http.mjs` diberi preflight: CRON_SECRET
   kosong → berhenti dengan pesan jelas (menggantikan 3 FAIL membingungkan saat env baru).
-- Dampak: S23–S25 PASS; total proyek 171 PASS (DB 86 + HTTP 85).
+- Dampak: S23–S25 PASS; total proyek 172 PASS (DB 86 + HTTP 86).

@@ -361,7 +361,7 @@ docs/FEATURE_STATUS.md).
 Tanggal checkpoint: 18 Desember 2026 (perintah: "sempurnakan batch berikutnya lalu update ke
 github fix semua bug yang ada")
 Status: IMPLEMENTED & TESTED (demo) — bukan produksi
-Bukti agregat: DB 86 PASS (17+27+17+25) + HTTP 85 PASS (18+30+13+24) = **171 PASS**;
+Bukti agregat: DB 86 PASS (17+27+17+25) + HTTP 86 PASS (18+30+13+25) = **172 PASS**;
 52 model Prisma + 53 tabel MySQL baseline; `npx eslint src` 0 error 0 warning.
 
 ## Perbaikan bug sebelum implementasi (perintah "fix semua bug yang ada")
@@ -395,11 +395,11 @@ Bukti agregat: DB 86 PASS (17+27+17+25) + HTTP 85 PASS (18+30+13+24) = **171 PAS
 | RBAC 3 modul baru | DONE & VERIFIED | rooming+scan → DIREKTUR/OPERASIONAL (SALES ditolak H7-3/H7-5); struktur → DIREKTUR/FINANCE (OPS ditolak H7-7); deny-by-default ROLE_PAGES |
 | MySQL baseline sinkron | DONE | 53 tabel (+room_assignments, bus_assignments, commission_structures; agents.npwp + ALTER instalasi lama); CHECK room_type/seat/level/self |
 | Seed Batch 7 | DONE | 3 struktur, rooming penuh UMR-0101 (4 jamaah, kamar 701 penuh 4/4 + BUS-1/BUS-2), 2 payout komisi + jurnal COMMISSION_PAYOUT (PPh 2-2300) — SPT punya konten nyata |
-| Verifikasi Batch 7 | DONE | verify-batch7.mjs **25/25** + verify-batch7-http.mjs **24/24** |
+| Verifikasi Batch 7 | DONE | verify-batch7.mjs **25/25** + verify-batch7-http.mjs **25/25** |
 
 ## Hasil verifikasi agregat (bukti)
 - `npm run verify` → 17/17 + 27/27 + 17/17 + **25/25** PASS
-- `npm run verify:http` → 18/18 + 30/30 + 13/13 + **24/24** PASS
+- `npm run verify:http` → 18/18 + 30/30 + 13/13 + **25/25** PASS
 - `npm run build` → 37 halaman, 0 error TS; `npx eslint src` → 0 masalah
 
 ## Temuan & perbaikan selama testing Batch 7

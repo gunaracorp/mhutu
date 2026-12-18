@@ -151,7 +151,7 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 - B7-005 CI GitHub Actions (ADR-033): verify DB → build → verify HTTP per push/PR;
   preflight guard CRON_SECRET di verify-batch6-http. — DONE
 - B7-006 Verifikasi Batch 7: verify-batch7.mjs 25/25 PASS (DB) + verify-batch7-http.mjs
-  24/24 PASS (HTTP) — total proyek 171 PASS (DB 86 + HTTP 85), 52 model + 53 tabel MySQL. — DONE
+  25/25 PASS (HTTP) — total proyek 172 PASS (DB 86 + HTTP 86), 52 model + 53 tabel MySQL. — DONE
 - B7-007 Perbaikan hutang kualitas: seluruh 7 error lint dituntaskan (no-explicit-any,
   no-unescaped-entities, setState-dalam-effect) + 21 warning unused-vars dibersihkan —
   `npx eslint src` kini 0 error 0 warning. — DONE

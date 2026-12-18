@@ -111,6 +111,9 @@ async function main() {
   uji("H7-12 /app/pajak memuat rekap SPT Masa (format umum)", p8.status === 200 && b8.includes("Rekap SPT Masa PPh 23"), `status ${p8.status}`);
 
   // ---- E2E rooming: kapasitas keras via server action ----
+  // Simpan posisi asli utk dipulihkan di cleanup agar invarian seed (S7) tetap utuh.
+  const snapRoom = await db.roomAssignment.findMany({ where: { departureId: dep.id, bookingPilgrimId: { in: pax.map((p) => p.id) } } });
+  const snapBus = await db.busAssignment.findMany({ where: { departureId: dep.id, bookingPilgrimId: { in: pax.map((p) => p.id) } } });
   const roomAid = await ambilActionId(`/app/rooming?departure=${dep.id}`, cookieOf(idOps), 'name="roomType"');
   uji("H7-13 form rooming menampilkan action id (progressive enhancement)", Boolean(roomAid));
   const rA = await aksi("/app/rooming", cookieOf(idOps), roomAid, { departureId: dep.id, bookingPilgrimId: pax[0].id, roomNo: "799", roomType: "double", hotelName: "Uji E2E" });
@@ -152,12 +155,29 @@ async function main() {
   const scanCount = await db.bagScan.count({ where: { tagId: tag.id } });
   uji("H7-24 status tag maju + scan append-only terekam", tagCek.status === "di_scan_masuk" && scanCount >= 1, `status=${tagCek.status}, scan=${scanCount}`);
 
-  // ---- Pembersihan uji: kembalikan penugasan rooming uji + hapus tag dedikasi ----
+  // ---- Pembersihan uji: pulihkan posisi asli + hapus artefak uji ----
+  for (const r of snapRoom) {
+    await db.roomAssignment.upsert({
+      where: { tenantId_departureId_bookingPilgrimId: { tenantId: r.tenantId, departureId: r.departureId, bookingPilgrimId: r.bookingPilgrimId } },
+      create: { tenantId: r.tenantId, departureId: r.departureId, bookingPilgrimId: r.bookingPilgrimId, roomNo: r.roomNo, roomType: r.roomType, hotelName: r.hotelName, assignedByName: r.assignedByName, assignedRole: r.assignedRole },
+      update: { roomNo: r.roomNo, roomType: r.roomType, hotelName: r.hotelName, assignedByName: r.assignedByName, assignedRole: r.assignedRole },
+    });
+  }
+  for (const b of snapBus) {
+    await db.busAssignment.upsert({
+      where: { tenantId_departureId_bookingPilgrimId: { tenantId: b.tenantId, departureId: b.departureId, bookingPilgrimId: b.bookingPilgrimId } },
+      create: { tenantId: b.tenantId, departureId: b.departureId, bookingPilgrimId: b.bookingPilgrimId, busNo: b.busNo, seatNo: b.seatNo, plateNo: b.plateNo, driverName: b.driverName, capacity: b.capacity, assignedByName: b.assignedByName, assignedRole: b.assignedRole },
+      update: { busNo: b.busNo, seatNo: b.seatNo, plateNo: b.plateNo, driverName: b.driverName, capacity: b.capacity, assignedByName: b.assignedByName, assignedRole: b.assignedRole },
+    });
+  }
   await db.roomAssignment.deleteMany({ where: { departureId: dep.id, roomNo: "799" } });
   await db.busAssignment.deleteMany({ where: { departureId: dep.id, busNo: "BUS-99" } });
   await db.commissionStructure.deleteMany({ where: { tenantId, agentId: ag["AG-003"], level: 2 } });
   await db.bagScan.deleteMany({ where: { tagId: tag.id } });
   await db.bagTag.delete({ where: { id: tag.id } });
+  const postKamar = await db.roomAssignment.count({ where: { departureId: dep.id, bookingPilgrimId: { in: pax.map((x) => x.id) } } });
+  const postBus = await db.busAssignment.count({ where: { departureId: dep.id, bookingPilgrimId: { in: pax.map((x) => x.id) } } });
+  uji("H7-25 cleanup memulihkan posisi seed (semua pax berkamar+berbus)", postKamar === pax.length && postBus === pax.length, `kamar=${postKamar}, bus=${postBus} dari ${pax.length} pax`);
 
   console.log(hasil.join("\n"));
   console.log(`TOTAL: ${hasil.length - gagal}/${hasil.length} PASS`);
