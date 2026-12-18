@@ -19,7 +19,12 @@ jobs:
       OTP_SECRET: "ci-otp-secret-demo-0123456789"
       CRON_SECRET: "ci-cron-secret-demo-9876543210"
     steps:
-      - uses: actions/checkout@v4
+      # Repo SHA-256: fetch harus by REF (bukan by commit SHA — protokol GitHub menolak
+      # `git fetch origin <sha>` pada repo SHA-256 → "couldn't find remote ref").
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
 
       - uses: actions/setup-node@v4
         with:
