@@ -17,7 +17,7 @@ export default async function InventarisPage({
   const { err } = await searchParams;
   const now = new Date();
 
-  const [items, movements, departures] = await Promise.all([
+  const [items, , departures] = await Promise.all([
     db.inventoryItem.findMany({
       where: { tenantId: user.tenantId, status: "aktif" },
       include: { movements: { orderBy: { occurredAt: "desc" }, take: 5 } },

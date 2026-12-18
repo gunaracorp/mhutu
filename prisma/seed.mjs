@@ -11,6 +11,10 @@ const M = (juta) => juta * 1_000_000; // rupiah integer
 
 async function main() {
   // Batch 5 — hapus tabel baru (children first, FK-safe)
+  // ===== Batch 7 — rooming/bus/struktur (hapus dulu: FK ke booking_pilgrims & agents) =====
+  await db.roomAssignment.deleteMany();
+  await db.busAssignment.deleteMany();
+  await db.commissionStructure.deleteMany();
   await db.bagScan.deleteMany();
   await db.stockMovement.deleteMany();
   await db.kitRequirement.deleteMany();
@@ -84,6 +88,11 @@ async function main() {
   ]);
   // Batch 4: agen dengan mode TIERED — tingkatan mengikuti kumulatif penjualan terekonsiliasi tahun berjalan
   const agentTiered = await db.agent.create({ data: { tenantId: tenant.id, code: "AG-004", displayName: "Agen Nur Filrah", phone: "+62 812-6600-4404", commissionMode: "tiered", annualTargetAmount: M(300), taxBps: 200 } });
+
+  // Batch 7 — NPWP/NIK agen untuk rekap SPT Masa PPh 23 (ADR-032, format umum). AG-004 sengaja kosong → demo "belum diisi".
+  await db.agent.update({ where: { id: agents[0].id }, data: { npwp: "01.234.567.8-901.000" } });
+  await db.agent.update({ where: { id: agents[1].id }, data: { npwp: "02.345.678.9-012.000" } });
+  await db.agent.update({ where: { id: agents[2].id }, data: { npwp: "12.345.678.9-034.567" } });
 
   // Batch 4 (ADR-012): tingkatan komisi tingkat tenant (agentId null) — Silver/Gold/Platinum
   await db.commissionTier.createMany({ data: [
@@ -343,6 +352,7 @@ async function main() {
     piutang: { kode: "1-1300", nama: "Piutang Jamaah" },
     utang: { kode: "2-2100", nama: "Utang Pemasok" },
     utangKomisi: { kode: "2-2200", nama: "Utang Komisi Agen" },
+    utangPajak: { kode: "2-2300", nama: "Utang Pajak PPh 23" },
     ekuitas: { kode: "3-3100", nama: "Ekuitas Pemilik" },
     pendapatan: { kode: "4-4100", nama: "Pendapatan Paket" },
     beban: { kode: "5-5100", nama: "Beban Operasional" },
@@ -428,6 +438,16 @@ async function main() {
   } });
   await jurnal(D("2026-12-15"), "Akrual komisi tingkatan KMS-2026-0002 — Agen Nur Filrah Gold 2,5% (BKG-2026-011)", "AUTO_COMMISSION", "Commission", "KMS-2026-0002",
     [L(A.bebanKomisi, M(2.85), 0), L(A.utangKomisi, 0, M(2.85))]);
+  // ===== Batch 7 — payout komisi (dibayar) agar rekap SPT Masa PPh 23 berisi data nyata =====
+  // KMS-2026-0001: Rp2.000.000, PPh 23 2% = Rp40.000, netto Rp1.960.000
+  await db.commission.update({ where: { id: kms1.id }, data: { status: "paid", paidAt: D("2026-12-16T10:05:00"), payoutRef: "BCA/FT/20261216/0121" } });
+  await jurnal(D("2026-12-16"), "Payout komisi KMS-2026-0001 — Agen Cahaya Madinah (netto Rp1.960.000, PPh 23 Rp40.000)", "COMMISSION_PAYOUT", "Commission", "KMS-2026-0001",
+    [L(A.utangKomisi, M(2), 0), L(A.kas, 0, 1_960_000), L(A.utangPajak, 0, 40_000)]);
+  // KMS-2026-0002: Rp2.850.000, PPh 23 2% = Rp57.000, netto Rp2.793.000
+  await db.commission.update({ where: { id: kms2.id }, data: { status: "paid", paidAt: D("2026-12-17T09:35:00"), payoutRef: "BCA/FT/20261217/0122" } });
+  await jurnal(D("2026-12-17"), "Payout komisi KMS-2026-0002 — Agen Nur Filrah (netto Rp2.793.000, PPh 23 Rp57.000)", "COMMISSION_PAYOUT", "Commission", "KMS-2026-0002",
+    [L(A.utangKomisi, M(2.85), 0), L(A.kas, 0, 2_793_000), L(A.utangPajak, 0, 57_000)]);
+
   // Jurnal pendukung booking b11 (invoice + receipt) agar cerita keuangan konsisten
   await jurnal(D("2026-12-12"), `Penerbitan invoice ${i11.number} — ${b11.code}`, "AUTO_INVOICE", "Invoice", i11.number,
     [L(A.piutang, M(114), 0), L(A.pendapatan, 0, M(114))]);
@@ -690,6 +710,43 @@ async function main() {
     checksum: checksumM, generatedBy: ops.name, generatedRole: "OPERASIONAL", generatedAt: D("2026-12-17T16:40:00"),
   } });
 
+  // ===== Batch 7 — Komisi strukturen multi-level (ADR-032) =====
+  // Rantai demo: penjualan AG-003 → L1 ke AG-002 (40bps) → L2 ke AG-001 (25bps).
+  // Penjualan AG-002 sendiri → L1 ke AG-001 (50bps).
+  await db.commissionStructure.createMany({ data: [
+    { tenantId: tenant.id, agentId: agents[1].id, uplineAgentId: agents[0].id, level: 1, bps: 50, active: true, note: "Mitra Safwa di bawah Cahaya Madinah (L1)" },
+    { tenantId: tenant.id, agentId: agents[1].id, uplineAgentId: agents[0].id, level: 2, bps: 25, active: true, note: "Cahaya Madinah sebagai upline tingkat 2 dari downline Safwa" },
+    { tenantId: tenant.id, agentId: agents[2].id, uplineAgentId: agents[1].id, level: 1, bps: 40, active: true, note: "Batu Hijau downline langsung Safwa" },
+  ]});
+
+  // ===== Batch 7 — Rooming & penugasan bus UMR-0101 (ADR-031) =====
+  // Semua jamaah ikut ditempatkan: kamar quad (maks 4) + 2 bus 22 kursi. Kapasitas keras divalidasi lib.
+  const paxRooming = await db.bookingPilgrim.findMany({
+    where: { status: "ikut", booking: { tenantId: tenant.id, departureId: deps[0].id, status: { in: ["pending_payment", "confirmed", "completed"] } } },
+    orderBy: { id: "asc" },
+  });
+  for (let i = 0; i < paxRooming.length; i++) {
+    const bp = paxRooming[i];
+    await db.roomAssignment.create({ data: {
+      tenantId: tenant.id, departureId: deps[0].id, bookingPilgrimId: bp.id,
+      roomNo: `70${Math.floor(i / 4) + 1}`, roomType: "quad", hotelName: "Amjad Al Diyafah (Makkah)",
+      assignedByName: ops.name, assignedRole: "OPERASIONAL",
+    } });
+    const busIdx = i < 22 ? 0 : 1;
+    await db.busAssignment.create({ data: {
+      tenantId: tenant.id, departureId: deps[0].id, bookingPilgrimId: bp.id,
+      busNo: `BUS-${busIdx + 1}`, seatNo: (i % 22) + 1, capacity: 22,
+      plateNo: busIdx === 0 ? "B 7011 TRC" : "B 7012 TRC",
+      driverName: busIdx === 0 ? "Pak Sumarno" : "Pak Hartono",
+      assignedByName: ops.name, assignedRole: "OPERASIONAL",
+    } });
+  }
+  // Readiness rooming kini terisi penuh oleh seed — selaras keadaan data.
+  await db.readinessCheck.updateMany({
+    where: { departureId: deps[0].id, checkCode: "rooming" },
+    data: { status: "ready", notes: `Rooming list terisi penuh via modul Rooming (Batch 7): ${paxRooming.length} jamaah, kamar quad + 2 bus.` },
+  });
+
   console.log("Seed selesai:", {
     users: users.length, leads: leads.length, pilgrims: pilgrims.length,
     bookings: 10, departures: 6, packages: packages.length,
@@ -697,6 +754,7 @@ async function main() {
     kebijakan: 5, pemasok: 4, po: 6, kasus: 3,
     config: 6, onboarding: 6, inventaris: 4, kit: 6, kurs: 3, fee: 4, sop: 4,
     survei: 5, bagasi: bp2611.length + 1, broadcast: 2, manifest: mRows.length + " baris v1",
+    struktur: 3, rooming: paxRooming.length + " jamaah UMR-0101",
   });
 }
 

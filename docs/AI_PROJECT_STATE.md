@@ -353,3 +353,70 @@ docs/FEATURE_STATUS.md).
 - PWA offline penuh (service worker + offline.html + registrasi root layout).
 - Adapter notifikasi (jenis per tenant via ConfigItem; kredensial env-only) +
   `/api/cron/outbox` dengan x-cron-secret (503 tanpa env, 401 salah, 405 GET).
+
+---
+
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 7 — Operasi Keberangkatan & Komisi Strukturen)
+
+Tanggal checkpoint: 18 Desember 2026 (perintah: "sempurnakan batch berikutnya lalu update ke
+github fix semua bug yang ada")
+Status: IMPLEMENTED & TESTED (demo) — bukan produksi
+Bukti agregat: DB 86 PASS (17+27+17+25) + HTTP 85 PASS (18+30+13+24) = **171 PASS**;
+52 model Prisma + 53 tabel MySQL baseline; `npx eslint src` 0 error 0 warning.
+
+## Perbaikan bug sebelum implementasi (perintah "fix semua bug yang ada")
+
+1. **Batch 6 di remote tidak lengkap** — `scripts/verify-batch6.mjs`, `verify-batch6-http.mjs`,
+   dan 2 seed ConfigItem adapter notifikasi (`notif_email_adapter`, `notif_wa_adapter`) tidak
+   ikut ter-push pada commit 65b17f3. Dibawa dalam commit Batch 7.
+2. **Env runtime hilang pasca-recycle** (.env + dev.db + node_modules) → dipulihkan dari
+   `.env.example`; suite HTTP Batch 6 sempat 3 FAIL (H6-8..10) hanya karena CRON_SECRET kosong —
+   endpoint cron memang 503 tanpa env (desain ADR-030 benar). Preflight guard kini menghentikan
+   uji dengan pesan jelas alih-alih 3 FAIL membingungkan.
+3. **7 error lint pra-ada** dituntaskan: `(client as any)[model]` di generator nomor booking &
+   keuangan → delegasi bertipe; kutip tak ter-escape di halaman manifest & TanyaClient;
+   setState sinkron dalam effect (scanner). 21 warning unused-vars dibersihkan + override
+   `argsIgnorePattern: "^_"` untuk parameter server action.
+4. **Bug baru tertangkap verifikasi**: (a) form scanner memakai POST native ke route halaman
+   (405) — diganti server action; (b) `TARGET_PINDAI` diekspor dari file "use server" → 500
+   runtime (Next menolak ekspor non-async) — dibuat konstanta lokal; (c) deteksi kamera di
+   server page berisiko hydration mismatch — dipindah ke efek sisi klien; (d) uji scanner
+   sempat mereset tag seed UMR-2611 dan mematahkan B-7 — uji kini memakai tag dedikasi + cleanup.
+
+## Yang selesai di Batch 7
+
+| Area | Status | Bukti eksekusi |
+|---|---|---|
+| Rooming list + penugasan bus (ADR-031) | DONE & VERIFIED | Kapasitas HARD LIMIT server: H7-16 pax ke-3 DITOLAK di kamar double 2/2 (`err=kamar_penuh`); kursi ganda ditolak (H7-18), kursi 45>44 ditolak (H7-19); satu jamaah = satu kamar & satu bus (upsert=pindah); audit ROOM_/BUS_ASSIGNED; halaman /app/rooming (DIR+OPS) + KPI okupansi + ekspor CSV (H7-8 BOM+TOTAL) |
+| Scanner bagasi kamera (ADR-031) | DONE & VERIFIED | /app/scan-bagasi: BarcodeDetector (kamera) + fallback manual identik + mode senior; H7-22 payload kanonik `mhutu-bag-v1|...` → ok; H7-23 pindai ulang ditolak `err=kustodi` (state machine append-only ADR-024 tetap); parseQrBagasi 4 kasus (S19) |
+| Komisi strukturen multi-level (ADR-032) | DONE & VERIFIED | Rantai seed AG-003→AG-002→AG-001; kaskade akrual DALAM transaksi rekonsiliasi (AUTO_COMMISSION_STRUCTURE, 5-5200/2-2200); mirror 10 jt → L1 Rp40.000 + L2 Rp25.000 (S12); anti-siklus: AG-002 L2→AG-003 DITOLAK (H7-20, S14), rantai sah lolos (H7-21); duplikat (tenant,downline,level) P2002 (S16); ikut terbatal saat receipt reversal (receiptId sama) |
+| Rekap SPT Masa PPh 23 format umum (ADR-032) | DONE & VERIFIED | /app/pajak rekap per masa per agen (NPWP berversi; AG-004 sengaja kosong → "belum diisi"); ekspor CSV `jenis=spt23` dengan disclaimer "BUKAN format resmi DJP" (H7-10); RBAC pajak FIN/DIREKTUR — OPS ditolak 403 (H7-11); mirror agregat 2 payout → PPh Rp97.000 (S17) |
+| CI GitHub Actions (ADR-033) | DONE | .github/workflows/ci.yml: npm ci → prisma push+seed → npm run verify → build → npm start → npm run verify:http; rahasia demo via env CI |
+| RBAC 3 modul baru | DONE & VERIFIED | rooming+scan → DIREKTUR/OPERASIONAL (SALES ditolak H7-3/H7-5); struktur → DIREKTUR/FINANCE (OPS ditolak H7-7); deny-by-default ROLE_PAGES |
+| MySQL baseline sinkron | DONE | 53 tabel (+room_assignments, bus_assignments, commission_structures; agents.npwp + ALTER instalasi lama); CHECK room_type/seat/level/self |
+| Seed Batch 7 | DONE | 3 struktur, rooming penuh UMR-0101 (4 jamaah, kamar 701 penuh 4/4 + BUS-1/BUS-2), 2 payout komisi + jurnal COMMISSION_PAYOUT (PPh 2-2300) — SPT punya konten nyata |
+| Verifikasi Batch 7 | DONE | verify-batch7.mjs **25/25** + verify-batch7-http.mjs **24/24** |
+
+## Hasil verifikasi agregat (bukti)
+- `npm run verify` → 17/17 + 27/27 + 17/17 + **25/25** PASS
+- `npm run verify:http` → 18/18 + 30/30 + 13/13 + **24/24** PASS
+- `npm run build` → 37 halaman, 0 error TS; `npx eslint src` → 0 masalah
+
+## Temuan & perbaikan selama testing Batch 7
+1. Form POST no-JS (progressive enhancement `$ACTION_ID_*`) dipakai sebagai instrumen uji e2e
+   server action — pola baru yang membuat uji HTTP bisa memicu mutasi nyata tanpa browser.
+2. `res.text()` menghapus BOM (TextDecoder) — asersi ekspor beralih ke arrayBuffer byte-check.
+3. Jumlah jamaah rooming mengikuti status booking (draft tidak ikut) — seed & halaman memakai
+   filter yang sama agar angka konsisten.
+
+## Yang BELUM selesai (jangan diklaim)
+- Porting Laravel/MySQL runtime (BLOCKED — PHP tak tersedia di sandbox), adapter email/WA
+  kredensial nyata, integrasi VA/Siskohat resmi, SPT format RESMI DJP, slip PDF dompdf,
+  approval workflow perubahan struktur, uji beban & pentest.
+
+## Status task selanjutnya (Batch 8 rekomendasi)
+1. Porting Laravel 13 + MySQL 8.4 (butuh PHP/hosting audit) — migrations dari 53 tabel baseline.
+2. Komisi strukturen lanjutan: approval workflow perubahan struktur + laporan compliance MLM.
+3. Slip komisi PDF (dompdf saat porting) + format SPT resmi DJP (bila diotorisasi).
+4. Rooming lanjutan: auto-assign by gender/keluarga + duplikasi rooming antar keberangkatan.
+5. Demo GitHub Pages: tambahkan modul Rooming/Struktur ke SPA demo (data v3).

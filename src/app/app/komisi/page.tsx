@@ -40,7 +40,7 @@ export default async function KomisiPage({
   const aktif = komisiList.filter((k) => k.status !== "cancelled");
   const utang = aktif.filter((k) => k.status === "accrued").reduce((s, k) => s + k.amount, 0);
   const dibayar = aktif.filter((k) => k.status === "paid").reduce((s, k) => s + k.amount, 0);
-  const beban = utang + dibayar;
+  const beban = utang + dibayar; // total beban komisi (utang berjalan + dibayar)
   const totalPajak = aktif.reduce((s, k) => s + pajakKomisi(k.amount, k.agent.taxBps), 0);
 
   const pesanErr: Record<string, string> = {
@@ -61,7 +61,7 @@ export default async function KomisiPage({
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Utang komisi (akrual)" value={rupiah(utang)} sub={`${aktif.filter((k) => k.status === "accrued").length} komisi menunggu payout`} icon={<Icon name="komisi" className="h-5 w-5" />} accent="gold" />
+        <KpiCard label="Utang komisi (akrual)" value={rupiah(utang)} sub={`Beban total ${rupiah(beban)} · ${aktif.filter((k) => k.status === "accrued").length} menunggu payout`} icon={<Icon name="komisi" className="h-5 w-5" />} accent="gold" />
         <KpiCard label="Komisi dibayar (bruto)" value={rupiah(dibayar)} sub="Netto dikas ke agen setelah PPh 23" icon={<Icon name="cek" className="h-5 w-5" />} accent="emerald" />
         <KpiCard label="PPh 23 dipotong" value={rupiah(totalPajak)} sub="Masuk akun utang pajak 2-2300" icon={<Icon name="pajak" className="h-5 w-5" />} accent="rose" />
         <KpiCard label="Agen aktif" value={agents.filter((a) => a.status === "aktif").length} sub={`${agents.length} agen terdaftar`} icon={<Icon name="jamaah" className="h-5 w-5" />} accent="navy" />

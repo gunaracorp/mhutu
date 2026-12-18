@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, KpiCard, EmptyState, Icon, LinkButton } from "@/components/ui";
 import { tanggal, rupiah } from "@/lib/format";
-import { pajakKomisi } from "@/lib/komisi";
+import { pajakKomisi, rekapSpt23 } from "@/lib/komisi";
 
 export const metadata = { title: "Pajak (PPh 23)" };
 
@@ -28,6 +28,9 @@ export default async function PajakPage() {
   const totalBruto = bukti.reduce((s, k) => s + k.amount, 0);
   const totalPajak = bukti.reduce((s, k) => s + k.pajak, 0);
   const totalNetto = bukti.reduce((s, k) => s + k.netto, 0);
+
+  // Batch 7 — rekap SPT Masa PPh 23 (format umum, ADR-032): per masa per agen.
+  const spt = await rekapSpt23(db, user.tenantId, tahun);
 
   const perBulan = new Map<number, { bruto: number; pajak: number }>();
   for (const k of bukti) {
@@ -81,6 +84,47 @@ export default async function PajakPage() {
                   <td className="py-2 text-right text-xs font-extrabold">{rupiah(totalNetto)}</td>
                 </tr>
               </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader
+          title={`Rekap SPT Masa PPh 23 ${tahun} — format umum MHUTU`}
+          desc="Per masa (bulan payout) per agen: jumlah bukti potong, bruto, dan PPh 23. BUKAN format resmi DJP — sesuaikan dengan e-SPT sebelum pelaporan."
+          action={<LinkButton href="/api/export?jenis=spt23" variant="ghost">Ekspor CSV</LinkButton>}
+        />
+        {spt.length === 0 ? (
+          <EmptyState title="Belum ada payout komisi" desc="Rekap lahir otomatis setiap payout komisi tercatat (status paid)." />
+        ) : (
+          <div className="overflow-x-auto scrollbar-thin">
+            <table className="table-base">
+              <thead>
+                <tr>
+                  <th>Masa</th><th>Agen</th><th>NPWP/NIK</th><th className="text-right">Bukti potong</th><th className="text-right">Bruto</th><th className="text-right">PPh 23</th>
+                </tr>
+              </thead>
+              <tbody>
+                {spt.map((r) => (
+                  <tr key={`${r.masa}|${r.agentCode}`}>
+                    <td className="font-mono text-xs font-bold">{r.masa}</td>
+                    <td className="text-xs">{r.agentName} <span className="font-mono text-[11px] text-slate-400">{r.agentCode}</span></td>
+                    <td className="font-mono text-xs">{r.npwp ?? <span className="text-amber-700 font-semibold">belum diisi</span>}</td>
+                    <td className="text-right text-xs">{r.buktiCount}</td>
+                    <td className="text-right text-xs font-semibold">{rupiah(r.bruto)}</td>
+                    <td className="text-right text-xs font-bold text-rose-700">{rupiah(r.pph)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-slate-200 font-extrabold">
+                  <td colSpan={3} className="py-2 text-xs">TOTAL {tahun}</td>
+                  <td className="py-2 text-right text-xs">{spt.reduce((s, r) => s + r.buktiCount, 0)}</td>
+                  <td className="py-2 text-right text-xs">{rupiah(spt.reduce((s, r) => s + r.bruto, 0))}</td>
+                  <td className="py-2 text-right text-xs text-rose-700">{rupiah(spt.reduce((s, r) => s + r.pph, 0))}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}

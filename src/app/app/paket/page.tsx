@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 import { requireUser, canSeeMoney } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Badge } from "@/components/ui";
 import { rupiah, tanggal } from "@/lib/format";
-import { label } from "@/lib/state";
 
 export const metadata = { title: "Paket" };
 

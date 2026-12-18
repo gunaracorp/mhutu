@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireUser, type Role } from "@/lib/auth";
-import { Card, CardHeader, PageHeader, Badge, Alert, EmptyState } from "@/components/ui";
+import { requireUser } from "@/lib/auth";
+import { Card, PageHeader, Badge, Alert, EmptyState } from "@/components/ui";
 import { tanggal, hariLagi } from "@/lib/format";
 
 export const metadata = { title: "Jamaah" };

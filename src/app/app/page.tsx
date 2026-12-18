@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser, canSeeMoney, canAccess } from "@/lib/auth";
 import { KpiCard, Card, CardHeader, Badge, Icon, Alert, PageHeader, ProgressBar } from "@/components/ui";
-import { rupiah, rupiahShort, tanggal, hariLagi } from "@/lib/format";
+import { rupiah, tanggal, hariLagi } from "@/lib/format";
 import { label, readinessDecision } from "@/lib/state";
 
 export const metadata = { title: "Dashboard" };

@@ -98,8 +98,7 @@ export async function kirimBroadcast(formData: FormData) {
     const leads = await db.lead.findMany({
       where: { tenantId: user.tenantId, status: bc.audience === "alumni" ? "konversi" : { not: "hilang" } },
     });
-    const leadIds = leads.map((l) => l.id);
-    const consents = await db.consent.findMany({
+        const consents = await db.consent.findMany({
       where: { pilgrim: { tenantId: user.tenantId }, purposeCode: "pemasaran", status: "disetujui" },
       select: { pilgrimId: true },
     });

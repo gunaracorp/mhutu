@@ -424,3 +424,39 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
   env → 503; salah → 401; GET → 405) menguras hingga 50 baris per panggilan — pola
   cron shared hosting (tanpa daemon).
 - Dampak: B6-12..B6-14 PASS (tabel keputusan); H6-8..H6-11 PASS (401/401/200 dry-run/405).
+
+## ADR-031 — Rooming list & penugasan bus + scanner bagasi kamera (senior-mode)
+- Tanggal: 18 Desember 2026 (Batch 7)
+- Keputusan: penempatan kamar (double=2/triple=3/quad=4) dan bus (bawaan 44 kursi, kursi
+  unik per bus) adalah kapasitas HARD LIMIT yang divalidasi server di `src/lib/rooming.ts`;
+  MySQL baseline membawa CHECK `seat_no <= capacity` & `room_type`. Satu jamaah = tepat
+  satu kamar & satu bus per keberangkatan — penugasan ulang = pemindahan (upsert, bukan
+  duplikat), pindah antar-kamar/bus memvalidasi kapasitas tujuan tanpa menghitung dirinya.
+  Scanner bagasi memakai BarcodeDetector (kamera) dengan FALLBACK input manual yang terekam
+  identik; mode senior memperbesar huruf/tombol. Transisi kustodi tetap state machine
+  append-only dari ADR-024 — loncatan tahap ditolak.
+- Dampak: S7–S9, H7-14..H7-19, H7-22..H7-24 PASS; kapasitas keras e2e (pax ke-3 ditolak
+  di kamar double 2/2; kursi ganda ditolak).
+
+## ADR-032 — Komisi strukturen multi-level (maks 3, anti-siklus) + rekap SPT PPh 23
+- Tanggal: 18 Desember 2026 (Batch 7)
+- Keputusan: baris `CommissionStructure` (downline → upline, level 1..3, bps) mendefinisikan
+  rantai upline. Saat penjualan downline terekonsiliasi, kaskade akrual berjalan DALAM
+  transisi rekonsiliasi yang sama: L1 baris downline → upline 1; L2 baris upline 1 → upline 2;
+  dst. (rantai putus → berhenti deterministik). Komisi struktur memakai receiptId yang sama —
+  pembatalan receipt otomatis ikut membatalkan (reversal) seluruh rantai. Validasi server:
+  level 1..3, bukan diri sendiri, upline aktif satu tenant, BFS anti-siklus + batas kedalaman
+  (3 − level). Rekap SPT Masa PPh 23 = FORMAT UMUM MHUTU (bukan format resmi DJP): agregat
+  per masa per agen atas komisi PAID, PPh = pajakKomisi(amount, taxBps) per baris payout;
+  ekspor CSV membawa disclaimer eksplisit. RBAC: pajak (FINANCE/DIREKTUR).
+- Dampak: S10–S16 PASS (seed rantai AG-003→AG-002→AG-001; P2002 idempoten; mirror kaskade
+  10 jt → 40.000 + 25.000); H7-20 (siklus ditolak), H7-21 (rantai sah), H7-10 (SPT CSV).
+
+## ADR-033 — CI ringan GitHub Actions + preflight guard verifikasi
+- Tanggal: 18 Desember 2026 (Batch 7)
+- Keputusan: `.github/workflows/ci.yml` menjalankan npm ci → prisma generate/db push/seed →
+  `npm run verify` (DB 4 suite) → `npm run build` → server produksi → `npm run verify:http`
+  (4 suite) pada setiap push/PR ke main. Rahasia demo diisi env CI (VAULT/OTP/CRON_SECRET) —
+  tidak ada rahasia produksi di repo. `verify-batch6-http.mjs` diberi preflight: CRON_SECRET
+  kosong → berhenti dengan pesan jelas (menggantikan 3 FAIL membingungkan saat env baru).
+- Dampak: S23–S25 PASS; total proyek 171 PASS (DB 86 + HTTP 85).

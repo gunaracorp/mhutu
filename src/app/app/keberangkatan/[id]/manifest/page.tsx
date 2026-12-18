@@ -204,7 +204,7 @@ export default async function ManifestPage({
         Kontrol aktif: manifest = SNAPSHOT berversi (versi lama tidak pernah diedit, checksum sha256 kanonik),
         konflik dokumen terdeteksi deterministik saat generate, nomor paspor selalu dalam versi ter-mask pada layar maupun
         ekspor, dan ekspor regulator memakai peta kolom terdokumentasi MHUTU — tanpa meniru berkas resmi mana pun.
-        Tag hilang dari status mana pun dicatat sebagai transisi "hilang" (bukan penghapusan).
+        Tag hilang dari status mana pun dicatat sebagai transisi &quot;hilang&quot; (bukan penghapusan).
       </p>
     </>
   );

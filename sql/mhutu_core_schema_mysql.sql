@@ -1,6 +1,6 @@
 -- =============================================================================
 -- MHUTU — Manajemen Haji & Umrah Terpadu
--- mhutu_core_schema_mysql.sql — Baseline skema MySQL 8.4 (Batch 4.5, 33 tabel)
+-- mhutu_core_schema_mysql.sql — Baseline skema MySQL 8.4 — Batch 7 (52 model Prisma, 53 tabel)
 -- =============================================================================
 -- Sumber kebenaran: prisma/schema.prisma (diporting 1:1).
 -- Target: shared hosting / VPS dengan MySQL 8.4+ (InnoDB, utf8mb4).
@@ -89,12 +89,99 @@ CREATE TABLE IF NOT EXISTS `agents` (
   `annual_target_amount`    BIGINT       NOT NULL DEFAULT 0,   -- Batch 4: target penjualan terekonsiliasi tahunan
   `tax_bps`                 INT          NOT NULL DEFAULT 200, -- Batch 4: PPh 23 dipotong dari komisi (200 = 2%)
   `status`                  ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
+  `npwp`                    VARCHAR(30)  NULL, -- Batch 7: NPWP/NIK utk rekap SPT Masa PPh 23 (format umum)
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_agent_public_id` (`public_id`),
   UNIQUE KEY `uq_agent_tenant_code` (`tenant_id`, `code`),
   KEY `fk_agent_tenant` (`tenant_id`),
   CONSTRAINT `fk_agent_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ============================================================
+-- Batch 7 — Rooming list & penugasan bus (ADR-031)
+-- Kapasitas HARD LIMIT divalidasi server: kamar double=2/
+-- triple=3/quad=4, bus bawaan 44. Satu jamaah = tepat satu
+-- kamar & satu bus per keberangkatan.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS `room_assignments` (
+  `id`                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`          CHAR(25)     NOT NULL,
+  `tenant_id`          BIGINT UNSIGNED NOT NULL,
+  `departure_id`       BIGINT UNSIGNED NOT NULL,
+  `booking_pilgrim_id` BIGINT UNSIGNED NOT NULL,
+  `room_no`            VARCHAR(20)  NOT NULL,
+  `room_type`          ENUM('double','triple','quad') NOT NULL,
+  `hotel_name`         VARCHAR(150) NULL,
+  `assigned_by_name`   VARCHAR(150) NOT NULL,
+  `assigned_role`      VARCHAR(30)  NOT NULL,
+  `created_at`         DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`         DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_room_public_id` (`public_id`),
+  UNIQUE KEY `uq_room_bp` (`tenant_id`, `departure_id`, `booking_pilgrim_id`),
+  KEY `idx_room_no` (`tenant_id`, `departure_id`, `room_no`),
+  CONSTRAINT `chk_room_type` CHECK (`room_type` IN ('double','triple','quad')),
+  CONSTRAINT `fk_room_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_room_departure` FOREIGN KEY (`departure_id`) REFERENCES `departures` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_room_bp` FOREIGN KEY (`booking_pilgrim_id`) REFERENCES `booking_pilgrims` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `bus_assignments` (
+  `id`                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`          CHAR(25)     NOT NULL,
+  `tenant_id`          BIGINT UNSIGNED NOT NULL,
+  `departure_id`       BIGINT UNSIGNED NOT NULL,
+  `booking_pilgrim_id` BIGINT UNSIGNED NOT NULL,
+  `bus_no`             VARCHAR(20)  NOT NULL,
+  `seat_no`            INT          NOT NULL,
+  `plate_no`           VARCHAR(20)  NULL,
+  `driver_name`        VARCHAR(150) NULL,
+  `capacity`           INT          NOT NULL DEFAULT 44,
+  `assigned_by_name`   VARCHAR(150) NOT NULL,
+  `assigned_role`      VARCHAR(30)  NOT NULL,
+  `created_at`         DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`         DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_bus_public_id` (`public_id`),
+  UNIQUE KEY `uq_bus_bp` (`tenant_id`, `departure_id`, `booking_pilgrim_id`),
+  UNIQUE KEY `uq_bus_seat` (`tenant_id`, `departure_id`, `bus_no`, `seat_no`),
+  KEY `idx_bus_no` (`tenant_id`, `departure_id`, `bus_no`),
+  CONSTRAINT `chk_bus_seat` CHECK (`seat_no` >= 1 AND `seat_no` <= `capacity`),
+  CONSTRAINT `fk_bus_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_bus_departure` FOREIGN KEY (`departure_id`) REFERENCES `departures` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_bus_bp` FOREIGN KEY (`booking_pilgrim_id`) REFERENCES `booking_pilgrims` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ============================================================
+-- Batch 7 — Komisi strukturen multi-level (ADR-032)
+-- Upline memperoleh komisi berjenjang dari penjualan downline.
+-- Maks 3 level; rantai anti-siklus divalidasi server.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS `commission_structures` (
+  `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`       CHAR(25)     NOT NULL,
+  `tenant_id`       BIGINT UNSIGNED NOT NULL,
+  `agent_id`        BIGINT UNSIGNED NOT NULL,
+  `upline_agent_id` BIGINT UNSIGNED NOT NULL,
+  `level`           INT          NOT NULL,
+  `bps`             INT          NOT NULL DEFAULT 0,
+  `active`          BOOLEAN      NOT NULL DEFAULT TRUE,
+  `note`            VARCHAR(255) NULL,
+  `created_at`      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_struct_public_id` (`public_id`),
+  UNIQUE KEY `uq_struct_agent_level` (`tenant_id`, `agent_id`, `level`),
+  KEY `idx_struct_upline` (`tenant_id`, `upline_agent_id`),
+  CONSTRAINT `chk_struct_level` CHECK (`level` >= 1 AND `level` <= 3),
+  CONSTRAINT `chk_struct_self` CHECK (`agent_id` <> `upline_agent_id`),
+  CONSTRAINT `fk_struct_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_struct_agent` FOREIGN KEY (`agent_id`) REFERENCES `agents` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_struct_upline` FOREIGN KEY (`upline_agent_id`) REFERENCES `agents` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Catatan ALTER untuk instalasi lama (Batch 7): ALTER TABLE `agents` ADD COLUMN `npwp` VARCHAR(30) NULL;
 
 -- ---------------------------------------------------------------------------
 -- 3. Jamaah & dokumen & consent

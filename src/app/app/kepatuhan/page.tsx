@@ -2,7 +2,6 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Badge, Alert, EmptyState } from "@/components/ui";
 import { tanggal, hariLagi } from "@/lib/format";
-import { label } from "@/lib/state";
 import { statusEfektif, labelJurisdiksi, labelKategori, DAMPAK_KATEGORI } from "@/lib/kebijakan";
 import { ubahTugasKepatuhan, tambahTugasKepatuhan, tambahKebijakan, tandaiReviewKebijakan } from "./actions";
 

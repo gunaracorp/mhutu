@@ -1,0 +1,52 @@
+# MHUTU — CI ringan (Batch 7, ADR-033)
+# Jalankan seluruh verifikasi DB + build produksi + verifikasi HTTP pada setiap push.
+# Sandbox CI memakai SQLite (DATABASE_URL file:) — baseline MySQL tetap diuji lewat
+# skrip verifikasi yang mem-parsing sql/mhutu_core_schema_mysql.sql.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "file:./prisma/dev.db"
+      VAULT_SECRET: "ci-vault-secret-demo-ganti-di-produksi"
+      OTP_SECRET: "ci-otp-secret-demo-0123456789"
+      CRON_SECRET: "ci-cron-secret-demo-9876543210"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instal dependensi
+        run: npm ci
+
+      - name: Prisma generate + push skema + seed demo
+        run: |
+          npx prisma generate
+          npx prisma db push --skip-generate
+          npm run seed
+
+      - name: Verifikasi DB (batch 4.5 + 5 + 6 + 7)
+        run: npm run verify
+
+      - name: Build produksi
+        run: npm run build
+
+      - name: Verifikasi HTTP (server produksi)
+        run: |
+          npm start &
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:3000/; then break; fi
+            sleep 2
+          done
+          curl -sf -o /dev/null http://localhost:3000/ || { echo "Server gagal berjalan"; exit 1; }
+          npm run verify:http

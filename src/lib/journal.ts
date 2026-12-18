@@ -52,7 +52,7 @@ export async function postJournal(
   data: {
     tenantId: number;
     memo: string;
-    source: "OPENING" | "AUTO_INVOICE" | "AUTO_RECEIPT" | "AUTO_COMMISSION" | "COMMISSION_PAYOUT" | "REFUND" | "REVERSAL" | "MANUAL";
+    source: "OPENING" | "AUTO_INVOICE" | "AUTO_RECEIPT" | "AUTO_COMMISSION" | "AUTO_COMMISSION_STRUCTURE" | "COMMISSION_PAYOUT" | "REFUND" | "REVERSAL" | "MANUAL";
     entryDate?: Date;
     refType?: string;
     refId?: string;

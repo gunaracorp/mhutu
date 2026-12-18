@@ -84,7 +84,7 @@ export default function TanyaClient() {
             <li>• <b>Tenant-scoped</b> — semua query dipagari tenantId Anda; tidak ada data lintas tenant.</li>
             <li>• <b>Role-scoped</b> — metrik keuangan menolak peran tanpa akses uang; penolakan dicatat di audit trail.</li>
             <li>• <b>Deterministik</b> — jawaban berbasis rumus tetap pada data saat ditanya; dapat direproduksi dan disitasi ke record.</li>
-            <li>• <b>Abstain, bukan menebak</b> — pertanyaan di luar daftar intent dijawab "tidak yakin"; tidak ada halusinasi.</li>
+            <li>• <b>Abstain, bukan menebak</b> — pertanyaan di luar daftar intent dijawab &quot;tidak yakin&quot;; tidak ada halusinasi.</li>
             <li>• Tidak mengeluarkan fatwa, nasihat hukum final, atau keputusan keuangan — hanya membantu membaca data.</li>
           </ul>
         </div>

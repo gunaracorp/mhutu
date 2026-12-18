@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
 import { portalUpload } from "../actions";
 import { getPortalBooking } from "@/lib/portal";
-import { Card, CardHeader, Badge, Alert, Icon, ProgressBar } from "@/components/ui";
+import { Card, CardHeader, Badge, Alert, ProgressBar } from "@/components/ui";
 import { tanggal, rupiah, hariLagi } from "@/lib/format";
 import { label } from "@/lib/state";
 import { portalLogout } from "../actions";

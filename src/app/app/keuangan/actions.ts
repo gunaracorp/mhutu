@@ -45,7 +45,7 @@ export async function catatPembayaran(formData: FormData) {
 
   await db.$transaction(async (tx) => {
     const alokasi = Math.min(amount, sisa);
-    const receipt = await tx.receipt.create({
+    await tx.receipt.create({
       data: {
         tenantId: user.tenantId,
         bookingId: inv.bookingId,
@@ -575,10 +575,11 @@ async function nextNumber(
 ): Promise<string> {
   const tahun = new Date().getFullYear();
   const field = model === "Booking" ? "code" : "number";
-  const rows = (await (client as any)[model].findMany({
+  const delegat = (client as unknown as Record<string, { findMany: (args: Record<string, unknown>) => Promise<Array<Record<string, string>>> }>)[model];
+  const rows = await delegat.findMany({
     where: { tenantId, [field]: { startsWith: `${prefix}-${tahun}-` } },
     select: { [field]: true },
-  })) as Array<Record<string, string>>;
+  });
   let max = 0;
   for (const r of rows) {
     const n = parseInt(String(r[field]).split("-").pop() ?? "0", 10);
@@ -688,7 +689,7 @@ export async function catatKurs(formData: FormData) {
 }
 
 // F012 — jalankan deteksi anomali deterministik + simpan bendera baru (dedupe).
-export async function jalankanAnomali(formData: FormData) {
+export async function jalankanAnomali(_formData: FormData) {
   const user = await requireUser("keuangan");
   if (!canSeeMoney(user.role)) redirect("/app/keuangan?err=anomali_peran");
 

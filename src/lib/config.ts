@@ -39,4 +39,7 @@ export const KUNCI_CONFIG: { key: string; label: string; defaultValue: string; v
   { key: "cutoff_penjualan", label: "Cutoff penjualan default (hari H-)", defaultValue: "7", valueType: "int", desc: "Batas penjualan default keberangkatan baru" },
   { key: "batas_anomali_pembayaran", label: "Jendela anomali pembayaran (hari)", defaultValue: "7", valueType: "int", desc: "Jendela deteksi pembayaran ganda per booking" },
   { key: "zona_waktu_operasi", label: "Zona waktu operasi", defaultValue: "Asia/Jakarta", valueType: "text", desc: "Acuan tanggal gate & jadwal broadcast" },
+  // Batch 6 (ADR-030) — adapter notifikasi; "none" = dry-run (tidak mengirim)
+  { key: "notif_email_adapter", label: "Adapter email", defaultValue: "none", valueType: "text", desc: "none (dry-run) | smtp | http — kredensial di env server, bukan di sini" },
+  { key: "notif_wa_adapter", label: "Adapter WhatsApp", defaultValue: "none", valueType: "text", desc: "none (dry-run) | http — gateway WA via webhook env server" },
 ];

@@ -15,15 +15,20 @@ export async function GET(req: NextRequest) {
   if (!user) return new NextResponse("Tidak berotorisasi", { status: 401 });
 
   const jenisParam = req.nextUrl.searchParams.get("jenis") ?? "neraca";
-  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator"].includes(jenisParam) ? jenisParam : "neraca";
+  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator", "rooming", "spt23"].includes(jenisParam) ? jenisParam : "neraca";
 
   // Batch 5 — manifest berisi data personal: ekspor hanya DIREKTUR/OPERASIONAL;
   // jenis lain tetap memakai modul laporan.
   const isManifest = jenis === "manifest" || jenis === "manifest_regulator";
+  const isRooming = jenis === "rooming"; // Batch 7 — data personal jamaah: DIREKTUR/OPERASIONAL
+  const isSpt23 = jenis === "spt23";     // Batch 7 — rekap pajak: modul pajak (FIN/DIREKTUR)
   if (isManifest && !["DIREKTUR", "OPERASIONAL"].includes(user.role)) {
     return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   }
-  const modulWajib = isManifest ? "keberangkatan" : "laporan";
+  if (isRooming && !["DIREKTUR", "OPERASIONAL"].includes(user.role)) {
+    return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  }
+  const modulWajib = isManifest ? "keberangkatan" : isRooming ? "rooming" : isSpt23 ? "pajak" : "laporan";
   if (!canAccess(user.role, modulWajib)) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
 
   const rows: string[][] = [];
@@ -135,6 +140,56 @@ export async function GET(req: NextRequest) {
     rows.push([]);
     rows.push(["Konflik", "Baris", "Detail"]);
     for (const c of konflik) rows.push([c.code, String(c.row), c.detail]);
+  }
+
+  if (jenis === "rooming") {
+    // Batch 7 (ADR-031) — ekspor rooming & bus per keberangkatan. RBAC di atas.
+    const departureId = Number(req.nextUrl.searchParams.get("departure") ?? 0);
+    const dep = await db.departure.findFirst({ where: { id: departureId, tenantId: user.tenantId } });
+    if (!dep) return new NextResponse("Keberangkatan tidak ditemukan", { status: 404 });
+    const { ringkasRooming, csvRooming } = await import("@/lib/rooming");
+    const ring = await ringkasRooming(db, user.tenantId, dep.id);
+    await logAudit(db, {
+      tenantId: user.tenantId,
+      actorName: user.name,
+      actorRole: user.role,
+      actionCode: "EXPORT_EXECUTED",
+      subjectType: "Rooming",
+      subjectId: dep.code,
+      summary: `Ekspor rooming ${dep.code} — ${ring.baris.length} jamaah (${ring.belumKamar} belum kamar, ${ring.belumBus} belum bus) oleh ${user.role}`,
+      meta: { departureId: dep.id },
+    });
+    return new NextResponse(csvRooming(ring, dep.code), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="mhutu-rooming-${dep.code}.csv"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
+  if (jenis === "spt23") {
+    // Batch 7 (ADR-032) — rekap SPT Masa PPh 23, FORMAT UMUM (bukan format resmi DJP).
+    const tahun = Number(req.nextUrl.searchParams.get("tahun") ?? new Date().getFullYear());
+    const { rekapSpt23 } = await import("@/lib/komisi");
+    const spt = await rekapSpt23(db, user.tenantId, Number.isInteger(tahun) ? tahun : new Date().getFullYear());
+    await logAudit(db, {
+      tenantId: user.tenantId,
+      actorName: user.name,
+      actorRole: user.role,
+      actionCode: "EXPORT_EXECUTED",
+      subjectType: "SptRekap",
+      subjectId: String(tahun),
+      summary: `Ekspor rekap SPT Masa PPh 23 ${tahun} (format umum) — ${spt.length} baris oleh ${user.role}`,
+      meta: { tahun },
+    });
+    rows.push(["# FORMAT UMUM MHUTU — BUKAN format resmi DJP; sesuaikan dengan e-SPT sebelum pelaporan."]);
+    rows.push(["# Tahun", String(tahun), "Tenant", user.tenantName]);
+    rows.push(["Masa Pajak", "Kode Agen", "Nama Agen", "NPWP/NIK", "Jumlah Bukti Potong", "Bruto (Rp)", "PPh 23 Dipotong (Rp)"]);
+    for (const r of spt) {
+      rows.push([r.masa, r.agentCode, r.agentName, r.npwp ?? "belum diisi", String(r.buktiCount), String(r.bruto), String(r.pph)]);
+    }
+    rows.push(["TOTAL", "", "", "", String(spt.reduce((s, r) => s + r.buktiCount, 0)), String(spt.reduce((s, r) => s + r.bruto, 0)), String(spt.reduce((s, r) => s + r.pph, 0))]);
   } else if (jenis === "pajak") {
     // Ekspor bukti potong PPh 23 (Batch 4, ADR-012) — RBAC: modul pajak
     if (!canAccess(user.role, "pajak")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });

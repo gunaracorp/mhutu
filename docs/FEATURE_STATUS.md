@@ -40,8 +40,8 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | F022 | HRIS | AI rekrutmen | NOT STARTED | — | Fase 21/23 (fairness review) |
 | F023 | Operations | Departure command center + H-minus | DONE & VERIFIED | /app/keberangkatan | ReadinessCheck per cek; keputusan gate UJI-4 |
 | F024 | Operations | Peringatan paspor/dokumen | DONE & VERIFIED | Jamaah/Kepatuhan | Expiry date + peringatan; sumber aturan = Policy Engine |
-| F025 | Operations | Manifest, rooming, bus, ekspor | DONE & VERIFIED | /app/keberangkatan/[id]/manifest (ADR-024) | ManifestVersion snapshot + checksum sha256 + konflik C1–C3 deterministik; versi lama tak pernah diedit (B-6a..c) |
-| F026 | Operations | QR bagasi & chain-of-custody | DONE & VERIFIED (scan manual) | Manifest (ADR-024) | BagTag QR SVG + BagScan append-only; rantai wajib teruji (B-7); PWA scanner kamera = Fase 19 |
+| F025 | Operations | Manifest, rooming, bus, ekspor | DONE & VERIFIED | /app/keberangkatan/[id]/manifest + /app/rooming (ADR-024, ADR-031) | ManifestVersion snapshot + checksum + konflik C1–C3 (B-6a..c); Batch 7: rooming kamar (double/triple/quad) + penugasan bus kapasitas keras server-side (H7-14..19), ekspor CSV rooming (H7-8) |
+| F026 | Operations | QR bagasi & chain-of-custody | DONE & VERIFIED | Manifest + /app/scan-bagasi (ADR-024, ADR-031) | BagTag QR SVG + BagScan append-only; rantai wajib teruji (B-7); Batch 7: scanner kamera BarcodeDetector + fallback manual + senior-mode (H7-22..24) |
 | F027 | Operations | Survei kepuasan pasca-perjalanan | DONE & VERIFIED | /app/survei | Skor 1–5 dijaga server; agregat per keberangkatan (B-8); audit + outbox per respons |
 | F028 | Operations | Ekspor format regulator (tanpa scraping) | DONE & VERIFIED (format umum MHUTU) | /api/export?jenis=manifest_regulator | Peta kolom terdokumentasi + paspor ter-mask; teruji (H2-5b); adapter format resmi tetap BLOCKED sampai diotorisasi |
 | F029 | Sales Network | Hierarki cabang-agen | DONE & VERIFIED | Agent | Tenant-safe visibility; uji RBAC H-9..H-12 |

@@ -6,8 +6,8 @@
 
 ### *Satu codebase untuk CRM jamaah, operasi keberangkatan, keuangan double-entry, kepatuhan berversi, portal jamaah & agen, analitik explainable, dan bukti audit tamper-evident.*
 
-<a href="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+121+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+121+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia" alt="Typing SVG"/>
+<a href="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+171+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&pause=1200&color=10B981&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=110&lines=%F0%9F%9A%80+Next.js+16+%C2%B7+React+19+%C2%B7+TypeScript+5+%C2%B7+Tailwind+4+%C2%B7+Prisma+%C2%B7+MySQL+8.4;%F0%9F%94%92+RBAC+5+peran+deny-by-default+%C2%B7+Audit+Hash-Chain+Tamper-Evident;%E2%9A%96%EF%B8%8F+Ledger+Double-Entry+%C2%B7+Komisi+bertingkat+%C2%B7+PPh+23+%C2%B7+Refund+multi-approval;%F0%9F%8F%81+55+Fitur+Benchmark+%C2%B7+44+DONE+%26+VERIFIED+%C2%B7+171+Uji+PASS;%F0%9F%8C%8D+Tujuan%3A+Super+Web+App+Nomor+1+untuk+Bisnis+Perjalanan+Muslim+di+Asia" alt="Typing SVG"/>
 </a>
 
 <!-- BADGES — Identitas Teknologi -->
@@ -19,7 +19,7 @@
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 
 <!-- BADGES — Status Proyek -->
-![Tests](https://img.shields.io/badge/Uji_Verifikasi-121_PASS-10B981?style=for-the-badge&logo=checkmarx&logoColor=white)
+![Tests](https://img.shields.io/badge/Uji_Verifikasi-171_PASS-10B981?style=for-the-badge&logo=checkmarx&logoColor=white)
 ![Models](https://img.shields.io/badge/Model_Data-49-8B5CF6?style=for-the-badge&logo=databricks&logoColor=white)
 ![Pages](https://img.shields.io/badge/Halaman_App-34-F59E0B?style=for-the-badge&logo=buffer&logoColor=white)
 ![ADR](https://img.shields.io/badge/Keputusan_ADR-27-EC4899?style=for-the-badge&logo=gitbook&logoColor=white)
@@ -45,9 +45,9 @@
 | | | |
 |:---|:---|:---|
 | [**01.** Ringkasan Proyek](#01--ringkasan-proyek) | [**02.** Filosofi Evidence-First](#02--filosofi-evidence-first) | [**03.** 10 Mesin Diferensiasi](#03--10-mesin-diferensiasi) |
-| [**04.** Peta Fitur (55 Benchmark)](#04--peta-fitur--55-fitur-benchmark-) | [**05.** Peta Halaman (34 Halaman)](#05--peta-halaman--34-halaman-) | [**06.** Arsitektur Aplikasi](#06--arsitektur-aplikasi) |
-| [**07.** Tumpukan Teknologi](#07--tumpukan-teknologi) | [**08.** Skema Data (48 Model)](#08--skema-data--48-model--49-tabel-mysql) | [**09.** Mesin Keuangan](#09--mesin-keuangan--aturan-posting-jurnal) |
-| [**10.** Keamanan & Tata Kelola](#10--keamanan--tata-kelola) | [**11.** Verifikasi & Kualitas (121 PASS)](#11--verifikasi--kualitas--121-pass-) | [**12.** Dokumentasi Wajib](#12--dokumentasi-wajib-12-dokumen) |
+| [**04.** Peta Fitur (55 Benchmark)](#04--peta-fitur--55-fitur-benchmark-) | [**05.** Peta Halaman (37 Halaman)](#05--peta-halaman--34-halaman-) | [**06.** Arsitektur Aplikasi](#06--arsitektur-aplikasi) |
+| [**07.** Tumpukan Teknologi](#07--tumpukan-teknologi) | [**08.** Skema Data (52 Model)](#08--skema-data--52-model--53-tabel-mysql) | [**09.** Mesin Keuangan](#09--mesin-keuangan--aturan-posting-jurnal) |
+| [**10.** Keamanan & Tata Kelola](#10--keamanan--tata-kelola) | [**11.** Verifikasi & Kualitas (171 PASS)](#11--verifikasi--kualitas--121-pass-) | [**12.** Dokumentasi Wajib](#12--dokumentasi-wajib-12-dokumen) |
 | [**13.** Instalasi & Menjalankan](#13--instalasi--menjalankan) | [**14.** Akun Demo & Portal](#14--akun-demo--portal-jamaah) | [**15.** Peta Jalan](#15--peta-jalan) |
 | [**16.** Status 55 Fitur](#16--status-55-fitur--transparansi-berlabel) | [**17.** FAQ](#17--faq) | [**18.** Kontribusi & Lisensi](#18--kontribusi--lisensi) |
 
@@ -207,7 +207,7 @@ Setiap fitur dipetakan dari benchmark publik 55 kapabilitas dan diberi **status 
 
 ---
 
-## 📄 05 · Peta Halaman — 34 Halaman <sup>(RBAC deny-by-default)</sup>
+## 📄 05 · Peta Halaman — 37 Halaman <sup>(RBAC deny-by-default)</sup>
 
 <details>
 <summary>🌍 <b>Publik & Portal</b> — tanpa login / login ringan</summary>
@@ -233,6 +233,7 @@ Setiap fitur dipetakan dari benchmark publik 55 kapabilitas dan diberi **status 
 | `/app/jamaah` · `/app/jamaah/[id]` | Jamaah 360: checklist dokumen, consent, **paspor ter-mask** |
 | `/app/paket` | Kelola paket (umrah, haji, wisata muslim-friendly) |
 | `/app/keberangkatan` · `[id]` · `[id]/manifest` | Kalender, detail, **manifest berversi + konflik + checksum** |
+| `/app/rooming` | **Rooming & penugasan bus** — kamar/kursi dengan kapasitas keras server (ADR-031) |
 | `/app/booking` · `/app/booking/baru` | Booking **anti-oversell atomik** di server |
 
 </details>
@@ -243,9 +244,11 @@ Setiap fitur dipetakan dari benchmark publik 55 kapabilitas dan diberi **status 
 | Rute | Deskripsi |
 |---|---|
 | `/app/keuangan` | Invoice, receipt, alokasi, rekonsiliasi, reversal, void |
+| `/app/scan-bagasi` | **Scanner bagasi kamera** (BarcodeDetector) + fallback manual + senior mode (ADR-031) |
 | `/app/komisi` · `[id]/slip` | Komisi bertingkat + PPh 23 + **slip siap cetak** |
+| `/app/komisi/struktur` | **Struktur komisi multi-level** — rantai upline maks 3, anti-siklus (ADR-032) |
 | `/app/laporan` | Neraca saldo, buku jurnal, **P&L per keberangkatan** (F010) |
-| `/app/pajak` | Pajak + bukti potong + ekspor CSV |
+| `/app/pajak` | Pajak + bukti potong + **rekap SPT Masa PPh 23 (format umum)** + ekspor CSV |
 | `/app/proyeksi` | **Proyeksi kas 13 minggu** dari invoice + PO kurs-lock |
 
 </details>
@@ -283,7 +286,7 @@ flowchart TB
     subgraph CLIENT["🖥️ Klien"]
         WEB["🌐 Landing + Katalog Publik<br/>PWA · i18n ID/EN/AR"]
         PORTAL["🧕 Portal Jamaah & Agen<br/>login ringan"]
-        APP["💼 Back Office /app<br/>34 halaman · RBAC"]
+        APP["💼 Back Office /app<br/>37 halaman · RBAC"]
     end
 
     subgraph SERVER["⚙️ Next.js 16 Server (App Router)"]
@@ -301,7 +304,7 @@ flowchart TB
 
     subgraph DATA["🗄️ Data"]
         PRISMA[("💾 Prisma<br/>SQLite (dev)<br/>49 model")]
-        MYSQL[("🟦 MySQL 8.4<br/>baseline produksi<br/>50 tabel InnoDB")]
+        MYSQL[("🟦 MySQL 8.4<br/>baseline produksi<br/>53 tabel InnoDB")]
         VAULT[("🔒 Vault Files<br/>privat di luar webroot<br/>magic bytes + sha256")]
     end
 
@@ -335,21 +338,21 @@ flowchart TB
 | Lapisan | Teknologi | Versi | Peran |
 |---|---|---|:-:|
 | 🖼️ Framework | ![Next.js](https://img.shields.io/badge/Next.js-16.5.3-000000?style=flat-square&logo=nextdotjs&logoColor=white) | 16.5.3 | App Router, server components |
-| ⚛️ UI Runtime | ![React](https://img.shields.io/badge/React-19.3.1-61DAFB?style=flat-square&logo=react&logoColor=black) | 19.3.1 | UI 34 halaman |
+| ⚛️ UI Runtime | ![React](https://img.shields.io/badge/React-19.3.1-61DAFB?style=flat-square&logo=react&logoColor=black) | 19.3.1 | UI 37 halaman |
 | 🟦 Bahasa | ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white) | 5.x | Type-safety penuh |
 | 🎨 Styling | ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) | 4.3.3 | Design system token |
-| 🗄️ ORM | ![Prisma](https://img.shields.io/badge/Prisma-6.19.3-2D3748?style=flat-square&logo=prisma&logoColor=white) | 6.19.3 | 48 model + migrasi |
+| 🗄️ ORM | ![Prisma](https://img.shields.io/badge/Prisma-6.19.3-2D3748?style=flat-square&logo=prisma&logoColor=white) | 6.19.3 | 52 model + migrasi |
 | 🟨 Dev DB | SQLite | 3.x | Prototype lokal cepat |
 | 🟦 Prod DB | ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) | 8.4 | Baseline 49 tabel InnoDB |
 | 📱 PWA | Manifest + scaffold offline | — | Instalasi ke HP jamaah |
 | 🌐 i18n | ID · EN · AR (RTL-ready) | — | Scaffold 3 bahasa |
 | 🧾 QR | ![qrcode](https://img.shields.io/badge/qrcode-1.5.4-111111?style=flat-square) | 1.5.4 | BagTag chain-of-custody |
-| 🧪 Verifikasi | Node test scripts (tanpa dependensi) | — | **121 PASS** (lihat §11) |
+| 🧪 Verifikasi | Node test scripts (tanpa dependensi) | — | **171 PASS** (lihat §11) |
 | 🚀 Jalur Produksi | Laravel 13 + PHP 8.3–8.5 | — | Shared hosting (ADR-001) |
 
 ---
 
-## 🗃️ 08 · Skema Data — 49 Model + 50 Tabel MySQL
+## 🗃️ 08 · Skema Data — 52 Model + 53 Tabel MySQL
 
 <details open>
 <summary>📊 <b>Peta 49 model per domain</b> (klik untuk lipat)</summary>
@@ -368,7 +371,7 @@ flowchart TB
 
 </details>
 
-> 🗺️ **Data Dictionary lengkap:** [`docs/project/09-data-dictionary.md`](docs/project/09-data-dictionary.md) · 🟦 **Baseline MySQL 8.4 (50 tabel):** [`sql/mhutu_core_schema_mysql.sql`](sql/mhutu_core_schema_mysql.sql) — pemetaan 1:1 dari `prisma/schema.prisma`, siap porting ke migrations Laravel.
+> 🗺️ **Data Dictionary lengkap:** [`docs/project/09-data-dictionary.md`](docs/project/09-data-dictionary.md) · 🟦 **Baseline MySQL 8.4 (53 tabel):** [`sql/mhutu_core_schema_mysql.sql`](sql/mhutu_core_schema_mysql.sql) — pemetaan 1:1 dari `prisma/schema.prisma`, siap porting ke migrations Laravel.
 
 ---
 
@@ -412,7 +415,7 @@ Setiap peristiwa bisnis dipetakan ke jurnal **double-entry** yang berimbang — 
 
 ---
 
-## 🧪 11 · Verifikasi & Kualitas — 121 PASS <sup>(bukti, bukan klaim)</sup>
+## 🧪 11 · Verifikasi & Kualitas — 171 PASS <sup>(bukti, bukan klaim)</sup>
 
 ```bash
 # Verifikasi DB-level (tanpa server)
@@ -432,10 +435,12 @@ npm run verify:http       # 18/18 + 30/30 PASS
 | `scripts/verify-batch4.mjs` | Invariant Batch 4: neraca saldo D=K, komisi bertingkat, PPh 23, refund | ✅ PASS |
 | `scripts/verify-batch6.mjs` | **Batch 6**: OTP lifecycle (hash/AES/single-use/lock/rate limit), outbox tanpa kode polos, keputusan dry-run/ulang/dead, PWA files, isolasi tenant | **17/17 PASS** ✅ |
 | `scripts/verify-batch6-http.mjs` | **Batch 6 HTTP**: portal 2 langkah (kotak demo/terkunci/kedaluwarsa), sw.js, offline.html, cron 401/200/405 | **13/13 PASS** ✅ |
+| `scripts/verify-batch7.mjs` | **Batch 7**: skema 52 model/53 tabel, rooming kapasitas & kursi unik, rantai struktur + anti-siklus, mirror kaskade & SPT, parse QR, isolasi tenant, RBAC, CI files | **25/25 PASS** ✅ |
+| `scripts/verify-batch7-http.mjs` | **Batch 7 HTTP**: RBAC 3 modul baru, ekspor rooming/SPT + 403, e2e server action (kamar penuh/kursi dipakai/siklus/scanner) | **24/24 PASS** ✅ |
 
 <div align="center">
 
-**Total: 121 assertion PASS** (16+27+17 DB · 18+30+13 HTTP) — mencakup *isolasi tenant*, *neraca berimbang per tenant*, *rantai hash utuh*, *anti-oversell*, *hard gate*, *OTP lifecycle*, dan *RBAC deny-by-default*.
+**Total: 171 assertion PASS** (17+27+17+25 DB · 18+30+13+24 HTTP) — mencakup *isolasi tenant*, *neraca berimbang per tenant*, *rantai hash utuh*, *anti-oversell*, *hard gate*, *OTP lifecycle*, *kapasitas rooming/bus*, *anti-siklus komisi strukturen*, dan *RBAC deny-by-default*. CI GitHub Actions menjalankan seluruh suite pada setiap push (ADR-033).
 
 </div>
 
@@ -453,7 +458,7 @@ npm run verify:http       # 18/18 + 30/30 PASS
 | 06 | [`prd.md`](docs/project/06-prd.md) | Product Requirements Document |
 | 07 | [`functional-spec.md`](docs/project/07-functional-spec.md) | Spesifikasi fungsional |
 | 08 | [`architecture-adr.md`](docs/project/08-architecture-adr.md) | Arsitektur + **27 ADR** |
-| 09 | [`data-dictionary.md`](docs/project/09-data-dictionary.md) | Kamus data 48 model |
+| 09 | [`data-dictionary.md`](docs/project/09-data-dictionary.md) | Kamus data 52 model |
 | 10 | [`api-contracts.md`](docs/project/10-api-contracts.md) | Kontrak API berversi |
 | 11 | [`security-privacy-ai.md`](docs/project/11-security-privacy-ai.md) | Keamanan, privasi, tata kelola AI |
 | 12 | [`ux-qa-deployment-ops.md`](docs/project/12-ux-qa-deployment-ops.md) | UX, QA, deployment, operasional |
@@ -530,7 +535,8 @@ npm run verify:http   # HTTP/RBAC: 18/18 + 30/30 PASS
 | **4.5** | Mesin diferensiasi §5.1–§5.5 + Tanya Data + proyeksi kas + portabilitas + hardening + **12 dokumen** + matriks 55 fitur | ✅ Rilis |
 | **5** | Manifest berversi, bagasi QR, survei, inventaris, revaluasi kurs, fee kanal, anomali, broadcast consent, SOP, config berversi — **16 tabel baru** | ✅ Rilis |
 | **6** | **OTP produksi portal dua langkah (ADR-028)** — hash timing-safe + AES, rate limit; **PWA offline penuh (ADR-029)** — service worker + offline.html; **adapter notifikasi + cron outbox (ADR-030)** — dry-run/ulang/dead_letter, `/api/cron/outbox` | ✅ Rilis |
-| **7+** | Porting Laravel+MySQL shared hosting, adapter email/WA ber-kredensial nyata, integrasi partner resmi, scanner bagasi kamera, SaaS multi-tenant | 🔜 Planned |
+| **7** | **Rooming & penugasan bus kapasitas keras (ADR-031)** + **scanner bagasi kamera senior-mode** + **komisi strukturen multi-level anti-siklus (ADR-032)** + **rekap SPT PPh 23 format umum** + **CI GitHub Actions (ADR-033)** — 171 PASS | ✅ Rilis |
+| **8+** | Porting Laravel+MySQL shared hosting, adapter email/WA ber-kredensial nyata, integrasi partner resmi, SaaS multi-tenant, approval workflow struktur | 🔜 Planned |
 
 <div align="center">
 
@@ -541,8 +547,9 @@ timeline
     Batch 3-4 : Mesin Bisnis : Komisi & Pajak : Portal Jamaah
     Batch 4.5 : Mesin Diferensiasi : Audit Hash-Chain : 12 Dokumen
     Batch 5   : Operasi Lanjutan : Manifest & Bagasi : 91 Uji PASS
-    Batch 6   : Kanal Produksi   : OTP & PWA Luring : Cron Outbox
-    Batch 6+  : Produksi Nyata : Shared Hosting : SaaS Multi-Tenant
+    Batch 6   : Kanal Produksi   : OTP & PWA Luring : Cron Outbox : 121 PASS
+    Batch 7   : Rooming & Bus + Scanner : Komisi Strukturen : SPT PPh 23 : CI : 171 PASS
+    Batch 8+  : Produksi Nyata : Shared Hosting : SaaS Multi-Tenant
 ```
 
 </div>
@@ -594,7 +601,7 @@ Prototype memakai **data sintetis 100%**. Secara arsitektur: paspor ter-mask, va
 <details>
 <summary>🚀 <b>Bisakah langsung di-deploy ke shared hosting?</b></summary>
 
-Jalur produksi mengikuti ADR-001: **Laravel 13 + PHP 8.3–8.5 + MySQL 8.4**. Baseline skema MySQL (50 tabel) sudah siap dipetakan ke migrations Laravel. Prototype Next.js di repo ini adalah **spesifikasi hidup** + bukti perilaku lewat 121 uji PASS.
+Jalur produksi mengikuti ADR-001: **Laravel 13 + PHP 8.3–8.5 + MySQL 8.4**. Baseline skema MySQL (53 tabel) sudah siap dipetakan ke migrations Laravel. Prototype Next.js di repo ini adalah **spesifikasi hidup** + bukti perilaku lewat 171 uji PASS.
 
 </details>
 

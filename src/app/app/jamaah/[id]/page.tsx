@@ -2,9 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { Card, CardHeader, PageHeader, Badge, Alert, Icon } from "@/components/ui";
+import { Card, CardHeader, PageHeader, Badge, Icon } from "@/components/ui";
 import { tanggal, hariLagi, rupiah } from "@/lib/format";
-import { label } from "@/lib/state";
 import { ubahDokumen, ajukanDokumen } from "../actions";
 
 

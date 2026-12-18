@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { Card, CardHeader, PageHeader, Badge, Alert, KpiCard, EmptyState, Icon } from "@/components/ui";
+import { Card, CardHeader, PageHeader, Alert, KpiCard, EmptyState, Icon } from "@/components/ui";
 import { tambahSurvey } from "./actions";
 
 export const metadata = { title: "Survei Kepuasan" };

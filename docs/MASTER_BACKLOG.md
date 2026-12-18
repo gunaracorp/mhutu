@@ -136,10 +136,31 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 - B6-004 Verifikasi Batch 6: `verify-batch6.mjs` 17/17 PASS (DB) + `verify-batch6-http.mjs`
   13/13 PASS (HTTP) — total proyek 121 PASS. — DONE
 
-## Sisa Batch 6+ (bukan demo, butuh infrastruktur/pemilik)
+## Ditutup di Batch 7 (operasi keberangkatan + komisi strukturen + CI — ADR-031..033)
+
+- B7-001 Rooming list & penugasan bus (ADR-031): kamar double/triple/quad + bus dengan
+  kapasitas HARD LIMIT server-side; satu jamaah = satu kamar & satu bus per keberangkatan
+  (upsert = pindah); audit ROOM_/BUS_ASSIGNED. Halaman /app/rooming (DIR+OPS) + ekspor CSV. — DONE & VERIFIED
+- B7-002 Scanner bagasi kamera (ADR-031): BarcodeDetector + fallback input manual identik
+  + mode senior (huruf/tombol besar); transisi tetap state machine append-only. — DONE & VERIFIED
+- B7-003 Komisi strukturen multi-level (ADR-032): rantai downline→upline maks 3 level,
+  anti-siklus BFS, kaskade akrual dalam transaksi rekonsiliasi yang sama, ikut terbatal
+  saat receipt di-reversal; halaman /app/komisi/struktur (DIR+FIN). — DONE & VERIFIED
+- B7-004 Rekap & ekspor SPT Masa PPh 23 FORMAT UMUM (ADR-032): per masa per agen atas
+  komisi PAID (NPWP agen berversi), disclaimer eksplisit bukan format resmi DJP. — DONE & VERIFIED
+- B7-005 CI GitHub Actions (ADR-033): verify DB → build → verify HTTP per push/PR;
+  preflight guard CRON_SECRET di verify-batch6-http. — DONE
+- B7-006 Verifikasi Batch 7: verify-batch7.mjs 25/25 PASS (DB) + verify-batch7-http.mjs
+  24/24 PASS (HTTP) — total proyek 171 PASS (DB 86 + HTTP 85), 52 model + 53 tabel MySQL. — DONE
+- B7-007 Perbaikan hutang kualitas: seluruh 7 error lint dituntaskan (no-explicit-any,
+  no-unescaped-entities, setState-dalam-effect) + 21 warning unused-vars dibersihkan —
+  `npx eslint src` kini 0 error 0 warning. — DONE
+
+## Sisa Batch 7+ (bukan demo, butuh infrastruktur/pemilik)
 
 - Adapter email/WA dengan kredensial nyata (SMTP/gateway) — menunggu hosting + perjanjian
   provider; jalur worker sudah siap (putuskanOutbox → ulang/dead_letter).
 - Porting Laravel 13 + MySQL 8.4 runtime — tetap BLOCKED (PHP tidak tersedia di sandbox).
-- Integrasi partner resmi (VA bank, Siskohat bila diotorisasi) — BLOCKED eksternal.
-- Scanner kamera bagasi (senior-mode) + rooming list per bus — Fase 19 lanjutan.
+- Integrasi partner resmi (VA bank, Siskohat/Siskopatuh bila diotorisasi) — BLOCKED eksternal.
+- SPT Masa PPh 23 format RESMI DJP + slip komisi PDF (dompdf/tcpdf) — saat porting Laravel.
+- Komisi strukturen: approval workflow perubahan struktur + laporan MLM-compliance.

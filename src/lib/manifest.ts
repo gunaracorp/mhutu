@@ -136,3 +136,18 @@ export function csvRegulator(rows: ManifestRow[]): string {
   }
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
+
+// Batch 7 (ADR-031) — Parser payload QR bagasi scanner kamera.
+// Format kanonik: mhutu-bag-v1|<code>|<publicId>  (diproduksi saat cetak tag).
+// Fallback senior-mode: input manual menerima kode tag polos (tanpa prefix).
+export function parseQrBagasi(payload: string): { code: string; publicId: string | null } | null {
+  const teks = payload.trim();
+  if (!teks) return null;
+  const bagian = teks.split("|");
+  if (bagian[0] === "mhutu-bag-v1" && bagian.length >= 2 && bagian[1].trim()) {
+    return { code: bagian[1].trim(), publicId: bagian[2]?.trim() || null };
+  }
+  // Bukan format kanonik — perlakukan seluruh teks sebagai kode tag (fallback manual).
+  if (teks.includes("|")) return null; // format asing → tolak, jangan tebak
+  return { code: teks, publicId: null };
+}

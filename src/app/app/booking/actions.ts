@@ -122,7 +122,7 @@ export async function ajukanInvoice(formData: FormData) {
   dueAt.setDate(dueAt.getDate() + 30);
 
   await db.$transaction(async (tx) => {
-    const inv = await tx.invoice.create({
+    await tx.invoice.create({
       data: {
         tenantId: user.tenantId,
         bookingId: b.id,
@@ -341,10 +341,11 @@ async function nextNumber(
 ): Promise<string> {
   const tahun = new Date().getFullYear();
   const field = model === "Invoice" ? "number" : model === "Receipt" ? "number" : "code";
-  const rows = (await (client as any)[model].findMany({
+  const delegat = (client as unknown as Record<string, { findMany: (args: Record<string, unknown>) => Promise<Array<Record<string, string>>> }>)[model];
+  const rows = await delegat.findMany({
     where: { tenantId, [field]: { startsWith: `${prefix}-${tahun}-` } },
     select: { [field]: true },
-  })) as Array<Record<string, string>>;
+  });
   let max = 0;
   for (const r of rows) {
     const n = parseInt(String(r[field]).split("-").pop() ?? "0", 10);

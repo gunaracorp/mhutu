@@ -23,8 +23,6 @@ import { enkripsiOtp } from "@/lib/kripto";
 // ============================================================================
 
 const OTP_JENDELA_MS = 10 * 60 * 1000;
-const OTP_MAKS_KIRIM = 3;
-
 async function terbitkanOtp(
   tenantId: number,
   purpose: "PORTAL" | "AGEN",

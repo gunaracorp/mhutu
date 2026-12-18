@@ -2,7 +2,6 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Badge, EmptyState } from "@/components/ui";
 import { tanggalWaktu } from "@/lib/format";
-import { label } from "@/lib/state";
 import { verifyAuditChain } from "@/lib/audit";
 
 export const metadata = { title: "Audit & Outbox" };
