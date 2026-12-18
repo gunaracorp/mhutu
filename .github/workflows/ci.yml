@@ -19,12 +19,17 @@ jobs:
       OTP_SECRET: "ci-otp-secret-demo-0123456789"
       CRON_SECRET: "ci-cron-secret-demo-9876543210"
     steps:
-      # Repo SHA-256: fetch harus by REF (bukan by commit SHA — protokol GitHub menolak
-      # `git fetch origin <sha>` pada repo SHA-256 → "couldn't find remote ref").
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 1
+      # Repo SHA-256: actions/checkout gagal dua cara (fetch-by-SHA ditolak server;
+      # git runner default sha1 → "mismatched algorithms"). Clone manual eksplisit
+      # dengan --object-format=sha256 adalah jalur yang deterministik.
+      - name: Checkout (clone manual — repo SHA-256)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+          git config user.email "ci@mhutu.demo"
+          git config user.name "MHUTU CI"
 
       - uses: actions/setup-node@v4
         with:
