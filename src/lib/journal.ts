@@ -14,13 +14,17 @@ export type Db = PrismaClient | Prisma.TransactionClient;
 export const AKUN: { kode: string; nama: string }[] = [
   { kode: "1-1000", nama: "Kas & Bank" },
   { kode: "1-1300", nama: "Piutang Jamaah" },
+  { kode: "1-4500", nama: "Aset Revaluasi Kurs" },
   { kode: "2-2100", nama: "Utang Pemasok" },
   { kode: "2-2200", nama: "Utang Komisi Agen" },
   { kode: "2-2300", nama: "Utang Pajak PPh 23" },
+  { kode: "2-2400", nama: "Cadangan Revaluasi Kurs" },
   { kode: "3-3100", nama: "Ekuitas Pemilik" },
   { kode: "4-4100", nama: "Pendapatan Paket" },
+  { kode: "4-4200", nama: "Pendapatan Selisih Kurs" },
   { kode: "5-5100", nama: "Beban Operasional" },
   { kode: "5-5200", nama: "Beban Komisi Agen" },
+  { kode: "5-5300", nama: "Beban Selisih Kurs" },
 ];
 
 export const AKUN_MAP = Object.fromEntries(AKUN.map((a) => [a.kode, a.nama])) as Record<string, string>;

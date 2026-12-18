@@ -1,4 +1,4 @@
-# MHUTU — Prototype Fase 4.5 (God Mode Tier Max — Maximization)
+# MHUTU — Prototype Fase 5 (Penyempurnaan Benchmark 55 Fitur)
 
 **MHUTU — Manajemen Haji & Umrah Terpadu**: lapisan kerja harian penyelenggara haji &
 umrah (PPIU/PIHK/KBIHU) — dari prospek, dokumen, pembayaran, hingga kepulangan jamaah,
@@ -11,9 +11,12 @@ dengan bukti proses yang dapat diaudit (audit trail tamper-evident + jurnal doub
 
 ## Situs demo (GitHub Pages)
 
-- Demo interaktif: **https://gunaracorp.github.io/mhutu/** — landing + demo SPA 12 modul
-  (RBAC 5 peran, rekonsiliasi, komisi, refund — data sintetis di localStorage).
+- Demo interaktif: **https://gunaracorp.github.io/mhutu/** — landing + demo SPA 16 modul
+  (RBAC 5 peran, rekonsiliasi, komisi, refund, manifest+bagasi, inventaris, survei,
+  pengaturan/SOP — data sintetis di localStorage).
 - Sumber demo: folder `docs/` pada cabang `main` (Pages source: main /docs).
+- Contoh katalog publik white-label (fitur aplikasi): jalankan aplikasi lalu buka
+  `/katalog/amanah-demo` — satu katalog tenant menjadi halaman publik (F040).
 
 ## Menjalankan di lokal
 
@@ -28,11 +31,29 @@ npm run dev                   # http://localhost:3000
 ## Verifikasi (bukti tanpa klaim)
 
 ```bash
-node scripts/verify-batch45.mjs        # 16/16 PASS (DB: ledger, hash chain, isolasi tenant,
+node scripts/verify-batch45.mjs        # 17/17 PASS (Batch 4.5: ledger, hash chain, isolasi tenant,
                                        # hard gate, policy dates, SLA sampel, invariant)
-node scripts/verify-batch45-http.mjs   # 18/18 PASS (headers, RBAC 4 kasus, render, ekspor bundel)
-                                       # ^ butuh dev server berjalan
+node scripts/verify-batch5.mjs         # 27/27 PASS (Batch 5: config berversi, kartu stok append-only,
+                                       # checksum manifest, kustodi bagasi, revaluasi kurs, fee,
+                                       # anomali, broadcast consent, dekomposisi varians, SOP,
+                                       # isolasi tenant, kelengkapan seed)
+node scripts/verify-batch45-http.mjs   # 18/18 PASS (Batch 4.5 HTTP: headers, RBAC, render, ekspor)
+node scripts/verify-batch5-http.mjs    # 30/30 PASS (Batch 5 HTTP: 10 halaman baru render, RBAC 5 kasus,
+                                       # katalog publik, ekspor regulator, portal agen)
+# ^ dua skrip HTTP butuh server berjalan (npm run start)
 ```
+
+## Modul aplikasi (Batch 5 — semua halaman dengan RBAC deny-by-default)
+
+| Domain | Modul |
+|---|---|
+| CRM & jamaah | Leads (skor explainable F018), Jamaah 360, Portal jamaah + upload (F042), Portal agen (F031) |
+| Transaksi | Paket, Keberangkatan, Booking (anti-oversell), Katalog publik white-label (F040) |
+| Keuangan | Invoice/pembayaran/rekonsiliasi, Komisi bertingkat + PPh 23, Pajak, Proyeksi kas 13M, **Revaluasi kurs (F011), Anomali (F012), Fee kanal (F014)** |
+| Operasional | Readiness hard gate, **Manifest berversi + konflik (F025), Bagasi QR chain-of-custody (F026), Survei (F027), Inventaris + readiness kit (F015/F016)** |
+| Tata kelola | Kepatuhan + Policy Engine, Kasus & bukti, Audit hash-chain, **SOP berversi (F046)** |
+| Intelijen | Analitik (repeat F033, varians F034, kesehatan F035), Laporan + P&L keberangkatan (F010), Tanya Data + usulan tindakan (F047/F048), Notifikasi + broadcast consent (F019/F045), **Pengaturan berversi (F003/F051)** |
+| Interoperabilitas | Ekspor CSV (neraca/jurnal/komisi/pajak/manifest/regulator) + bundel portabilitas mhutu-export-v1 (F054) |
 
 ## Akun demo (tanpa kata sandi — mode demonstrasi)
 

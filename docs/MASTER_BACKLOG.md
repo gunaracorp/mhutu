@@ -98,3 +98,24 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 4. Komisi strukturen multi-level + slip PDF nyata + format SPT Masa PPh 23 resmi.
 5. Concurrency test anti-oversell & IDOR suite di CI Laravel (dibawa dari Batch 1).
 6. Refund: approval atas dasar kebijakan (mis. potongan pembatalan %) belum dimodelkan — saat ini refund parsial = nominal penuh yang diinput finance.
+
+## Ditutup di Batch 5 (penyempurnaan benchmark — lihat docs/FEATURE_STATUS.md)
+
+- F003 config berversi + F051 onboarding (ADR-019) · F010 P&L keberangkatan ·
+  F011 revaluasi · F012 anomali · F014 fee kanal (ADR-020) · F015/F016 inventaris +
+  readiness (ADR-021) · F018 skor lead explainable · F034 varians · F035 kesehatan
+  (ADR-022) · F019/F045 broadcast consent (ADR-023) · F025 manifest berversi ·
+  F026 bagasi QR + kustodi · F028 ekspor regulator format umum (ADR-024) ·
+  F031 portal agen · F042 upload portal (ADR-025) · F046 SOP berversi (ADR-026) ·
+  F048 usulan tindakan human-in-the-loop (ADR-027) · F040 katalog publik ·
+  F033 repeat purchase · F005/F007/F041 diperkuat bukti.
+
+## Sisa benchmark (sengaja belum, dengan alasan)
+
+- F020–F022 HRIS: menunggu keputusan privasi & review hukum payroll.
+- F036 planning PESTEL: menunggu data pilot; UMI tetap rahasia.
+- F037/F038 pembayaran VA/multi-metode nyata: BLOCKED eksternal (perjanjian bank/gateway).
+- F043 konten ibadah: review ulama + lisensi konten dulu.
+- F044 audio TGS: tidak layak di shared hosting (WebRTC managed Fase 26+).
+- F049 bot kanal: Phase 23 (di belakang AI gateway).
+- F052–F053 SLA/harga: legal review & studi harga independen.

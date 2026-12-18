@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, KpiCard, EmptyState, Icon, ProgressBar } from "@/components/ui";
 import { rupiah, rupiahShort, tanggal } from "@/lib/format";
+import { dekomposisiVarians, skorKesehatan } from "@/lib/skor";
+import { hitungSla } from "@/lib/pemasok";
 
 export const metadata = { title: "Analitik" };
 
@@ -16,12 +18,27 @@ export default async function AnalitikPage() {
   const tahun = new Date().getFullYear();
   const awalTahun = new Date(`${tahun}-01-01T00:00:00`);
 
-  const [receipts, leads, departures, commissions, agents] = await Promise.all([
+  const [receipts, leads, departures, commissions, agents, bookingPilgrims, bookings, journalLines, hardBlocked, complianceItems, licenses, supplierOrders] = await Promise.all([
     db.receipt.findMany({ where: { tenantId, verificationStatus: "reconciled" }, select: { amount: true, receivedAt: true } }),
     db.lead.findMany({ where: { tenantId }, select: { status: true, source: true, createdAt: true } }),
     db.departure.findMany({ where: { tenantId }, include: { package: true }, orderBy: { departureDate: "asc" } }),
     db.commission.findMany({ where: { tenantId, status: { in: ["accrued", "paid"] } }, include: { agent: true } }),
     db.agent.findMany({ where: { tenantId, status: "aktif" }, include: { tiers: true } }),
+    // F033 — repeat purchase: baris BookingPilgrim pada booking terkonfirmasi/selesai
+    db.bookingPilgrim.findMany({
+      where: { booking: { tenantId, status: { in: ["confirmed", "completed"] } } },
+      select: { pilgrimId: true, pilgrim: { select: { fullName: true } } },
+    }),
+    db.booking.findMany({ where: { tenantId, status: { in: ["confirmed", "completed"] } }, select: { netAmount: true, confirmedAt: true, createdAt: true } }),
+    db.journalLine.findMany({ where: { entry: { tenantId } }, select: { debit: true, credit: true } }),
+    // F035 — keberangkatan aktif dengan hard gate blocked
+    db.readinessCheck.findMany({
+      where: { isHardBlocker: true, status: "blocked", departure: { tenantId, status: { in: ["draft", "open", "closed"] } } },
+      select: { departureId: true },
+    }),
+    db.complianceItem.findMany({ where: { tenantId, status: "terbuka" }, select: { dueDate: true } }),
+    db.license.findMany({ where: { tenantId }, select: { expiresAt: true } }),
+    db.supplierOrder.findMany({ where: { tenantId }, select: { supplierId: true, status: true, promisedAt: true, fulfilledAt: true, amount: true, rateToIdr: true } }),
   ]);
 
   // Penerimaan terekonsiliasi 6 bulan terakhir
@@ -74,6 +91,51 @@ export default async function AnalitikPage() {
   for (const l of leads) perSource.set(l.source, (perSource.get(l.source) ?? 0) + 1);
   const sources = [...perSource.entries()].sort((a, b) => b[1] - a[1]);
   const maxSource = Math.max(...sources.map((s) => s[1]), 1);
+
+  // ===== Batch 5 — F033: repeat purchase =====
+  const perPilgrimCount = new Map<number, { nama: string; n: number }>();
+  for (const bp of bookingPilgrims) {
+    const cur = perPilgrimCount.get(bp.pilgrimId) ?? { nama: bp.pilgrim.fullName, n: 0 };
+    cur.n += 1;
+    perPilgrimCount.set(bp.pilgrimId, cur);
+  }
+  const repeatPilgrims = [...perPilgrimCount.values()].filter((x) => x.n >= 2).sort((a, b) => b.n - a.n);
+  const repeatRate = perPilgrimCount.size ? Math.round((repeatPilgrims.length / perPilgrimCount.size) * 100) : 0;
+
+  // ===== Batch 5 — F034: dekomposisi varians (bulan berjalan vs bulan lalu) =====
+  const bulanIniKey = `${kini.getFullYear()}-${kini.getMonth()}`;
+  const bulanLalu = new Date(kini.getFullYear(), kini.getMonth() - 1, 1);
+  const bulanLaluKey = `${bulanLalu.getFullYear()}-${bulanLalu.getMonth()}`;
+  const bkOf = (b: { confirmedAt: Date | null; createdAt: Date }) => b.confirmedAt ?? b.createdAt;
+  const baseRows = bookings.filter((b) => `${bkOf(b).getFullYear()}-${bkOf(b).getMonth()}` === bulanLaluKey);
+  const actualRows = bookings.filter((b) => `${bkOf(b).getFullYear()}-${bkOf(b).getMonth()}` === bulanIniKey);
+  const baseAgg = { volume: baseRows.length, hargaRata: baseRows.length ? Math.round(baseRows.reduce((s, b) => s + b.netAmount, 0) / baseRows.length) : 0 };
+  const actualAgg = { volume: actualRows.length, hargaRata: actualRows.length ? Math.round(actualRows.reduce((s, b) => s + b.netAmount, 0) / actualRows.length) : 0 };
+  const varians = dekomposisiVarians(baseAgg, actualAgg);
+
+  // ===== Batch 5 — F035: skor kesehatan eksekutif (explainable) =====
+  const totalDebit = journalLines.reduce((s, l) => s + l.debit, 0);
+  const totalCredit = journalLines.reduce((s, l) => s + l.credit, 0);
+  const ledgerSeimbang = totalDebit === totalCredit && totalDebit > 0;
+  const totalTagihanAktif = await db.invoice.aggregate({ where: { tenantId, status: { in: ["issued", "partially_paid", "overdue", "paid"] } }, _sum: { totalAmount: true } });
+  const rasioKas = totalTagihanAktif._sum.totalAmount ? Math.min(1, revenueYtd / totalTagihanAktif._sum.totalAmount) : 0;
+  const now2 = new Date();
+  const kepatuhanTerlambat =
+    complianceItems.filter((c) => c.dueDate && c.dueDate < now2).length +
+    licenses.filter((l) => l.expiresAt < now2).length;
+  const sla = hitungSla(supplierOrders);
+  const pertumbuhanPct = baseAgg.volume
+    ? Math.round(((actualAgg.volume - baseAgg.volume) / baseAgg.volume) * 100)
+    : actualAgg.volume > 0 ? 100 : 0;
+  const kesehatan = skorKesehatan({
+    ledgerSeimbang,
+    rasioKasTerekonsiliasi: rasioKas,
+    keberangkatanTerblokirHard: hardBlocked.length,
+    totalKeberangkatanAktif: departures.filter((d) => ["draft", "open", "closed"].includes(d.status)).length,
+    kepatuhanTerlambat,
+    pemasokSlaPct: sla.slaScore,
+    pertumbuhanPct,
+  });
 
   return (
     <>
@@ -185,6 +247,93 @@ export default async function AnalitikPage() {
           </div>
         </Card>
       </div>
+
+      {/* ===== Batch 5 — F033 repeat purchase ===== */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Repeat purchase jamaah (F033)"
+          desc="Jamaah dengan ≥2 booking terkonfirmasi — dari BookingPilgrim, bukan tebakan nama. Ambang privasi: hanya agregat + nama tanpa kontak."
+        />
+        {repeatPilgrims.length === 0 ? (
+          <p className="px-5 py-6 text-center text-sm text-slate-500">Belum ada jamaah repeat — peluang alumni campaign (F019).</p>
+        ) : (
+          <div className="px-5 py-4">
+            <div className="mb-3 flex items-center gap-4 text-xs">
+              <span><b className="text-navy-900">{repeatPilgrims.length}</b> jamaah repeat</span>
+              <span>dari <b>{perPilgrimCount.size}</b> jamaah aktif</span>
+              <span className="font-bold text-emerald-700">tingkat repeat {repeatRate}%</span>
+            </div>
+            <div className="space-y-2">
+              {repeatPilgrims.slice(0, 8).map((x) => (
+                <div key={x.nama} className="flex items-center justify-between rounded-lg border border-slate-100 px-4 py-2 text-sm">
+                  <span className="font-semibold text-navy-950">{x.nama}</span>
+                  <span className="text-xs font-bold text-emerald-700">{x.n}× perjalanan</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* ===== Batch 5 — F034 dekomposisi varians ===== */}
+      <Card className="mt-5">
+        <CardHeader
+          title="Dekomposisi varians penjualan (F034)"
+          desc="ΔRevenue = ΔVolume × Harga₀ + Volume₁ × ΔHarga — identitas eksak tanpa sisa interaksi. Bulan berjalan vs bulan lalu (booking terkonfirmasi)."
+        />
+        <div className="grid gap-4 px-5 py-4 sm:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 p-4">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Δ Total</p>
+            <p className={`mt-1 text-lg font-extrabold ${varians.deltaTotal >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+              {varians.deltaTotal >= 0 ? "+" : ""}{rupiahShort(varians.efekVolume + varians.efekHarga)}
+            </p>
+            <p className="text-[11px] text-slate-400">{actualAgg.volume} vs {baseAgg.volume} booking</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-4">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Efek volume</p>
+            <p className={`mt-1 text-lg font-extrabold ${varians.efekVolume >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+              {varians.efekVolume >= 0 ? "+" : ""}{rupiahShort(varians.efekVolume)}
+            </p>
+            <p className="text-[11px] text-slate-400">Δvolume {varians.deltaVolume} × harga awal {rupiahShort(baseAgg.hargaRata)}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-4">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Efek harga</p>
+            <p className={`mt-1 text-lg font-extrabold ${varians.efekHarga >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+              {varians.efekHarga >= 0 ? "+" : ""}{rupiahShort(varians.efekHarga)}
+            </p>
+            <p className="text-[11px] text-slate-400">volume aktual {actualAgg.volume} × Δharga {rupiahShort(varians.deltaHarga)}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-4">
+            <p className="text-[10px] font-bold uppercase text-slate-400">Harga rata-rata</p>
+            <p className="mt-1 text-lg font-extrabold text-navy-900">{rupiahShort(actualAgg.hargaRata)}</p>
+            <p className="text-[11px] text-slate-400">sebelumnya {rupiahShort(baseAgg.hargaRata)}</p>
+          </div>
+        </div>
+      </Card>
+
+      {/* ===== Batch 5 — F035 skor kesehatan ===== */}
+      <Card className="mt-5">
+        <CardHeader
+          title="Skor kesehatan eksekutif — EXPLAINABLE (F035)"
+          desc="Komposit 5 komponen dengan bobot TERBUKA (keuangan 30 · operasional 25 · kepatuhan 20 · pemasok 15 · pertumbuhan 10). Berbeda dari skor industri yang bobotnya rahasia — MHUTU menampilkan setiap faktor."
+        />
+        <div className="flex flex-wrap items-center gap-6 px-5 py-4">
+          <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-navy-950 text-white">
+            <span className="text-3xl font-extrabold">{kesehatan.total}</span>
+            <span className="text-[10px] font-bold uppercase text-gold-300">dari 100</span>
+          </div>
+          <div className="grid min-w-0 flex-1 gap-2">
+            {kesehatan.rinci.map((r) => (
+              <div key={r.nama} className="flex items-center gap-3">
+                <span className="w-28 shrink-0 text-xs font-bold text-navy-950">{r.nama} <span className="font-normal text-slate-400">(bobot {r.bobot})</span></span>
+                <div className="flex-1"><ProgressBar value={r.skor} max={r.bobot} tone={r.skor / r.bobot >= 0.8 ? "bg-emerald-500" : r.skor / r.bobot >= 0.5 ? "bg-gold-500" : "bg-rose-500"} /></div>
+                <span className="w-10 text-right text-xs font-bold text-navy-900">{r.skor}</span>
+                <span className="hidden w-72 text-[10px] text-slate-400 sm:block">{r.catatan}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Card>
 
       <p className="mt-5 text-xs leading-relaxed text-slate-500">
         Batasan demo: angka diambil langsung dari tabel domain (receipt, lead, departure, commission) — tidak ada angka

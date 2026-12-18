@@ -1,0 +1,42 @@
+// F003 — Konfigurasi sistem per tenant, BERVERSI.
+// Nilai efektif = versi dengan effectiveFrom terbaru yang sudah lewat (<= now).
+// Koreksi tidak pernah mengubah baris lama — selalu versi baru (pola PolicyItem).
+export type ConfigRow = {
+  key: string;
+  value: string;
+  valueType: string;
+  version: number;
+  effectiveFrom: Date;
+  note?: string | null;
+  updatedByName?: string | null;
+};
+
+// Pilih versi efektif untuk satu kunci (dari baris-baris tenant tersebut).
+export function versiEfektif(rows: ConfigRow[], key: string, now: Date): ConfigRow | null {
+  const kandidat = rows
+    .filter((r) => r.key === key && r.effectiveFrom.getTime() <= now.getTime())
+    .sort((a, b) =>
+      b.effectiveFrom.getTime() - a.effectiveFrom.getTime() || b.version - a.version
+    );
+  return kandidat[0] ?? null;
+}
+
+// Nilai efektif dengan fallback bila kunci belum pernah diatur.
+export function nilaiEfektif(
+  rows: ConfigRow[],
+  key: string,
+  now: Date,
+  fallback: string
+): string {
+  return versiEfektif(rows, key, now)?.value ?? fallback;
+}
+
+// Katalog kunci konfigurasi bawaan MHUTU (semua tenant memulai dari sini).
+export const KUNCI_CONFIG: { key: string; label: string; defaultValue: string; valueType: string; desc: string }[] = [
+  { key: "kurs_usd_idr", label: "Kurs USD→IDR (default)", defaultValue: "15800", valueType: "int", desc: "Dipakai modul keuangan bila tidak ada FxRate lebih baru" },
+  { key: "kurs_sar_idr", label: "Kurs SAR→IDR (default)", defaultValue: "4200", valueType: "int", desc: "Dipakai pemasok bila tidak ada FxRate lebih baru" },
+  { key: "pengingat_izin_hari", label: "Pengingat izin (hari)", defaultValue: "14", valueType: "int", desc: "Hari sebelum jatuh tempo izin untuk pengingat" },
+  { key: "cutoff_penjualan", label: "Cutoff penjualan default (hari H-)", defaultValue: "7", valueType: "int", desc: "Batas penjualan default keberangkatan baru" },
+  { key: "batas_anomali_pembayaran", label: "Jendela anomali pembayaran (hari)", defaultValue: "7", valueType: "int", desc: "Jendela deteksi pembayaran ganda per booking" },
+  { key: "zona_waktu_operasi", label: "Zona waktu operasi", defaultValue: "Asia/Jakarta", valueType: "text", desc: "Acuan tanggal gate & jadwal broadcast" },
+];

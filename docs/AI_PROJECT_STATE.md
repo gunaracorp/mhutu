@@ -264,3 +264,82 @@ tanpa menyalin Erahajj.
 3. PWA offline penuh + senior-mode + pemasangan i18n.
 4. Manifest/rooming berversi + QR bagasi (F025/F026); inventory P0 (F015).
 5. AI gateway Phase 23 awal: redaksi PII + allowlist + audit prompt (di atas Tanya Data).
+
+
+---
+
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 5 — Penyempurnaan Benchmark)
+
+Tanggal checkpoint: 18 Desember 2026 (perintah: "adakah yang erahajj fitur2 yang belum
+kita install? tolong sempurnakan")
+Status: IMPLEMENTED & TESTED (demo) — bukan produksi
+
+## Jawaban atas pertanyaan (gap benchmark 55 fitur)
+
+Sebelum Batch 5: 18 fitur DONE & VERIFIED, 27 IMPLEMENTED NOT VERIFIED / DESIGNED,
+10 NOT STARTED. Batch 5 menutup 23 baris — semua dengan bukti verifikasi (lihat
+docs/FEATURE_STATUS.md).
+
+## Yang selesai di Batch 5
+
+| Area | Status | Bukti eksekusi |
+|---|---|---|
+| F003 Konfigurasi berversi (ADR-019) | DONE & VERIFIED | ConfigItem v1/v2; resolusi efektif 4200 (kini) vs 4250 (2027); baris lama utuh — B-3a..c PASS; halaman /app/pengaturan |
+| F051 Onboarding baku (ADR-019) | DONE & VERIFIED | 6 langkah, 3 selesai teraudit; checklist di /app/pengaturan |
+| F010 P&L per keberangkatan (ADR-022 lensa) | DONE & VERIFIED | Pendapatan=alokasi terekonsiliasi 57 jt, biaya=PO×kurs lock 287,75 jt, budget=harga×kapasitas; B-16 PASS |
+| F011 Revaluasi kurs (ADR-020) | DONE & VERIFIED | FxRate + RevaluationRun + jurnal FX berimbang; eksposur SAR 100.500 unit @4200→4250 = rugi 5.025.000; B-9 PASS |
+| F012 Anomali (ADR-020) | DONE & VERIFIED | A1 dup pembayaran + A2 ref ganda; 0 false positive pada seed; fixture positif terdeteksi; B-11a..d PASS |
+| F014 Fee kanal (ADR-020) | DONE & VERIFIED | FeeSchedule; VA 10 jt → fee 6.500 net 9.993.500; B-10 PASS |
+| F015 Inventaris (ADR-021) | DONE & VERIFIED | StockMovement append-only; qtyOnHand == Σ movement (B-4); saldo negatif ditolak |
+| F016 Readiness kit | DONE & VERIFIED | kebutuhan = qtyPerPilgrim × jamaah; BUKU-MANASIK 1 < kebutuhan 2 → kurang; B-5a/b PASS |
+| F018 Lead scoring (ADR-022) | DONE & VERIFIED | 5 faktor terlihat (sumber/kontak/pipeline/follow-up/booking); halaman Leads |
+| F019+F045 Broadcast consent (ADR-023) | DONE & VERIFIED | Audiens = consent ∩ kontak; suppressed terhitung; seed memakai hitungan sama (B-12) |
+| F025 Manifest berversi (ADR-024) | DONE & VERIFIED | ManifestVersion snapshot + checksum sha256 + konflik C1–C3; deterministik (B-6a..c) |
+| F026 Bagasi QR (ADR-024) | DONE & VERIFIED | BagTag QR SVG nyata (qrcode pkg) + BagScan append-only; rantai wajib (B-7); tag hilang dicatat bukan dihapus |
+| F027 Survei | DONE & VERIFIED | skor 1–5 dijaga server; agregat transportasi 3,4 & keseluruhan 4,4 (B-8) |
+| F028 Ekspor regulator | DONE & VERIFIED (format umum MHUTU) | csvRegulator peta kolom + paspor ter-mask (H2-5b); adapter resmi tetap BLOCKED sampai diotorisasi |
+| F031 Portal agen (ADR-025) | DONE & VERIFIED | login kode+4digit; komisi/target server-authoritative (H2-6c) |
+| F033 Repeat purchase | DONE & VERIFIED | dari BookingPilgrim ≥2 booking; agregat tanpa kontak |
+| F034 Dekomposisi varians (ADR-022) | DONE & VERIFIED | ΔR = ΔV·P0 + V1·ΔP identitas eksak (B-13) — sisa interaksi = 0 |
+| F035 Skor kesehatan | DONE & VERIFIED | 5 komponen bobot TERBUKA 30/25/20/15/10 + catatan faktor |
+| F040 Katalog publik | DONE & VERIFIED | /katalog/[slug] tanpa sesi, sisa kursi nyata, 404 tak dikenal (H2-4a..c) |
+| F042 Upload portal (ADR-025) | DONE & VERIFIED | portal → brankas: magic bytes + EICAR + sha256 + audit |
+| F046 SOP berversi (ADR-026) | DONE & VERIFIED | draft→efektif→dicabut; tepat 1 efektif/kode (B-14); supersede otomatis |
+| F048 Usulan tindakan (ADR-027) | DONE & VERIFIED | 3 aturan deterministik; persetujuan DIREKTUR wajib; pembuat ≠ penyetuju (B-15) |
+| RBAC diperluas | DONE & VERIFIED | pengaturan (DIR/FIN), inventaris (DIR/OPS), survei (+SALES), sop (DIR/OPS/KEP); 30/30 HTTP PASS |
+| Baseline MySQL | DONE | 49 tabel (+16: config_items, onboarding_tasks, inventory_items, stock_movements, kit_requirements, manifest_versions, bag_tags, bag_scans, survey_responses, fx_rates, revaluation_runs, fee_schedules, anomaly_flags, broadcast_messages, sop_documents, action_drafts) |
+| Ekspor baru | DONE | /api/export?jenis=manifest & manifest_regulator; RBAC DIREKTUR/OPERASIONAL saja |
+
+## Hasil verifikasi agregat (bukti)
+- `node scripts/verify-batch5.mjs` → **27/27 PASS**
+- `node scripts/verify-batch5-http.mjs` → **30/30 PASS** (server produksi)
+- `node scripts/verify-batch45.mjs` → **17/17 PASS** (regresi — ledger, rantai hash, isolasi tetap sehat)
+- `npm run build` → 33 halaman, 0 error TS
+
+## Temuan & perbaikan selama testing Batch 5
+1. Konstanta diekspor dari file "use server" ditolak Next — AGENT_COOKIE pindah ke lib/portal.ts.
+2. Dekomposisi varians v1 (ΔV·P0 + V0·ΔP) menyisakan suku interaksi — formula dikoreksi
+   menjadi ΔV·P0 + V1·ΔP (identitas eksak) di lib/skor.ts + mirror verify (B-13).
+3. Guard ekspor global berbasis modul laporan menolak OPERASIONAL — jenis manifest kini
+   memakai modul keberangkatan + pembatasan peran eksplisit (DIREKTUR/OPERASIONAL).
+4. Seed broadcast awal memakai angka klaim (37/0) yang tidak cocok consent nyata —
+   diganti perhitungan consent yang sama dengan mesin kirim (ADR-023).
+5. R1 aturan F048 awalnya hanya menangkap invoice `issued` — status `overdue` ikut.
+
+## Yang BELUM selesai (jangan diklaim)
+- Multi-gudang & jurnal biaya inventaris (Fase 16), PWA offline penuh + scanner kamera
+  bagasi (Fase 19), adapter WA/email/VA resmi (Fase 20, butuh perjanjian provider),
+  mix-variance BI (Fase 22), LLM gateway (Phase 23), porting Laravel/MySQL runtime
+  (butuh PHP), uji beban & pentest.
+- Fitur yang TIDAK di-install dan alasannya tetap: F020–F022 HRIS (privasi & review
+  hukum payroll dulu), F036 planning PESTEL (menunggu pilot), F037 VA nyata (BLOCKED
+  eksternal), F043 konten ibadah (review ulama + lisensi), F044 audio TGS (tidak layak
+  di shared hosting), F049 bot kanal (Phase 23), F052–F053 SLA & harga (legal & studi).
+
+## Status task selanjutnya (Batch 6 rekomendasi)
+1. Porting Laravel 13 + MySQL 8.4 dari baseline 49 tabel (butuh runtime PHP / audit hosting).
+2. PWA offline penuh + scanner bagasi kamera (senior-mode) — Phase 19.
+3. OTP portal produksi + rate limit + hash penyimpanan (ADR-013).
+4. Rooming list & penugasan bus pada manifest (F025 lanjutan) + ekspor Siskopatuh bila
+   diotorisasi (F028 lanjutan).
+5. CI ringan: jalankan verify-batch45 + verify-batch5 pada setiap push (GitHub Actions).

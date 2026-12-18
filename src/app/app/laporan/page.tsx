@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Badge, Alert, KpiCard, EmptyState, Icon } from "@/components/ui";
 import { rupiah, tanggal } from "@/lib/format";
 import { AKUN } from "@/lib/journal";
+import Link from "next/link";
 import { simpanJurnal } from "./actions";
 
 export const metadata = { title: "Laporan & Jurnal" };
@@ -15,7 +16,7 @@ export default async function LaporanPage({
   const user = await requireUser("laporan");
   const { err, ok } = await searchParams;
 
-  const [entries, lines] = await Promise.all([
+  const [entries, lines, departuresPnL] = await Promise.all([
     db.journalEntry.findMany({
       where: { tenantId: user.tenantId },
       include: { lines: true },
@@ -23,6 +24,22 @@ export default async function LaporanPage({
       take: 25,
     }),
     db.journalLine.findMany({ where: { entry: { tenantId: user.tenantId } } }),
+    // F010 — bahan P&L per keberangkatan: booking→invoice→alokasi (receipt non-reversed)
+    db.departure.findMany({
+      where: { tenantId: user.tenantId },
+      include: {
+        package: true,
+        supplierOrders: { where: { status: { in: ["dipesan", "dikonfirmasi", "terpenuhi"] } } },
+        bookings: {
+          where: { status: { in: ["pending_payment", "confirmed", "completed"] } },
+          include: {
+            pilgrims: { where: { status: "ikut" } },
+            invoices: { include: { receipts: { include: { allocations: true } } } },
+          },
+        },
+      },
+      orderBy: { departureDate: "asc" },
+    }),
   ]);
 
   // ===== Neraca saldo (trial balance) — agregat seluruh baris jurnal terposting
@@ -50,6 +67,27 @@ export default async function LaporanPage({
     dua_sisi: "Satu baris hanya boleh berisi debit ATAU kredit — bukan keduanya.",
     nol: "Nilai jurnal harus di atas nol.",
   };
+
+  // ===== F010 — P&L per keberangkatan (deterministik dari ledger sumber yang sama) =====
+  // Pendapatan = alokasi terekonsiliasi (receipt non-reversed) atas invoice booking keberangkatan.
+  // Biaya = PO pemasok terhubung keberangkatan × kurs lock (commitment, bukan opini).
+  const pnl = departuresPnL.map((d) => {
+    const pendapatan = d.bookings.reduce((s, b) =>
+      s + b.invoices.reduce((s2, i) =>
+        s2 + i.receipts.filter((r) => r.verificationStatus === "reconciled").reduce((s3, r) => s3 + r.allocations.reduce((s4, a) => s4 + a.amount, 0), 0)
+      , 0), 0);
+    const biaya = d.supplierOrders.reduce((s, o) => s + o.amount * o.rateToIdr, 0);
+    const jamaah = d.bookings.reduce((s, b) => s + b.pilgrims.length, 0);
+    const hargaPaket = d.package.publishedPriceAmount * d.capacity;
+    return {
+      id: d.id, code: d.code, paket: d.package.name, status: d.status,
+      tanggal: d.departureDate, jamaah, kapasitas: d.capacity,
+      pendapatan, biaya, margin: pendapatan - biaya,
+      marginPct: pendapatan > 0 ? Math.round(((pendapatan - biaya) / pendapatan) * 1000) / 10 : null,
+      budget: hargaPaket,
+    };
+  });
+  const pnlAktif = pnl.filter((r) => r.pendapatan > 0 || r.biaya > 0);
 
   return (
     <>
@@ -189,6 +227,49 @@ export default async function LaporanPage({
                         {e.refType ? <p className="mt-0.5 text-[10px] font-mono text-slate-400">{e.refType} · {e.refId}</p> : null}
                       </td>
                       <td className="text-right text-xs font-bold">{rupiah(nilai)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {/* ===== Batch 5 — F010 P&L per keberangkatan ===== */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Laba-rugi per keberangkatan — budget vs actual (F010)"
+          desc="Pendapatan = alokasi terekonsiliasi · Biaya = PO pemasok × kurs lock · Budget = harga publik × kapasitas. Deterministik dari sumber ledger yang sama."
+        />
+        {pnlAktif.length === 0 ? (
+          <EmptyState title="Belum ada transaksi pada keberangkatan" />
+        ) : (
+          <div className="overflow-x-auto scrollbar-thin">
+            <table className="table-base">
+              <thead>
+                <tr>
+                  <th>Keberangkatan</th><th className="text-right">Jamaah</th><th className="text-right">Pendapatan</th>
+                  <th className="text-right">Biaya (PO)</th><th className="text-right">Margin</th><th className="text-right">%</th>
+                  <th className="text-right">Budget kapasitas</th><th className="text-right">vs budget</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pnlAktif.map((r) => {
+                  const pctBudget = r.budget ? Math.round((r.pendapatan / r.budget) * 100) : 0;
+                  return (
+                    <tr key={r.id}>
+                      <td>
+                        <Link href={`/app/keberangkatan/${r.id}/manifest`} className="font-mono text-xs font-bold text-navy-900 hover:underline">{r.code}</Link>
+                        <p className="text-[11px] text-slate-400">{r.paket} · {tanggal(r.tanggal)}</p>
+                      </td>
+                      <td className="text-right text-sm">{r.jamaah}/{r.kapasitas}</td>
+                      <td className="text-right text-sm font-semibold text-emerald-700">{rupiah(r.pendapatan)}</td>
+                      <td className="text-right text-sm text-rose-700">{rupiah(r.biaya)}</td>
+                      <td className={`text-right text-sm font-bold ${(r.margin ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{rupiah(r.margin)}</td>
+                      <td className="text-right text-xs">{r.marginPct == null ? "—" : `${r.marginPct}%`}</td>
+                      <td className="text-right text-xs text-slate-500">{rupiah(r.budget)}</td>
+                      <td className="text-right text-xs font-semibold">{pctBudget}%</td>
                     </tr>
                   );
                 })}

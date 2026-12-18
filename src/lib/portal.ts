@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 
 export const PORTAL_COOKIE = "mhutu_portal_session";
+export const AGENT_COOKIE = "mhutu_agent_session";
 
 export async function setPortalSession(bookingId: number) {
   const store = await cookies();

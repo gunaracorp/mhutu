@@ -13,10 +13,19 @@ function csvCell(v: string | number): string {
 export async function GET(req: NextRequest) {
   const user = await getSession();
   if (!user) return new NextResponse("Tidak berotorisasi", { status: 401 });
-  if (!canAccess(user.role, "laporan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
 
   const jenisParam = req.nextUrl.searchParams.get("jenis") ?? "neraca";
-  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel"].includes(jenisParam) ? jenisParam : "neraca";
+  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator"].includes(jenisParam) ? jenisParam : "neraca";
+
+  // Batch 5 — manifest berisi data personal: ekspor hanya DIREKTUR/OPERASIONAL;
+  // jenis lain tetap memakai modul laporan.
+  const isManifest = jenis === "manifest" || jenis === "manifest_regulator";
+  if (isManifest && !["DIREKTUR", "OPERASIONAL"].includes(user.role)) {
+    return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  }
+  const modulWajib = isManifest ? "keberangkatan" : "laporan";
+  if (!canAccess(user.role, modulWajib)) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+
   const rows: string[][] = [];
 
   if (jenis === "bundel") {
@@ -81,7 +90,52 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  if (jenis === "pajak") {
+  if (jenis === "manifest" || jenis === "manifest_regulator") {
+    // Batch 5 — F025/F028: ekspor manifest berversi. RBAC pakai halaman keberangkatan.
+    if (!canAccess(user.role, "keberangkatan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+    const versionId = Number(req.nextUrl.searchParams.get("versionId") ?? 0);
+    const mv = await db.manifestVersion.findFirst({
+      where: { id: versionId, departure: { tenantId: user.tenantId } },
+      include: { departure: true },
+    });
+    if (!mv) return new NextResponse("Versi manifest tidak ditemukan", { status: 404 });
+
+    await logAudit(db, {
+      tenantId: user.tenantId,
+      actorName: user.name,
+      actorRole: user.role,
+      actionCode: "EXPORT_EXECUTED",
+      subjectType: "ManifestVersion",
+      subjectId: `${mv.departure.code}#v${mv.version}`,
+      summary: `Ekspor ${jenis} manifest ${mv.departure.code} v${mv.version} (checksum ${mv.checksum.slice(0, 12)}…) oleh ${user.role}`,
+      meta: { jenis, versionId },
+    });
+
+    if (jenis === "manifest_regulator") {
+      // F028 — format umum MHUTU dengan peta kolom terdokumentasi; paspor selalu ter-mask.
+      const { csvRegulator } = await import("@/lib/manifest");
+      const csv = csvRegulator(JSON.parse(mv.payloadJson));
+      return new NextResponse(csv, {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="mhutu-manifest-regulator-${mv.departure.code}-v${mv.version}.csv"`,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
+    // manifest umum: baris + konflik + checksum + metadata
+    const data = JSON.parse(mv.payloadJson) as Record<string, unknown>[];
+    rows.push(["Versi", "Keberangkatan", "Checksum", "Dibuat", "Oleh", "Jumlah Jamaah"]);
+    rows.push([String(mv.version), mv.departure.code, mv.checksum, mv.generatedAt.toISOString(), mv.generatedBy, String(mv.pilgrimCount)]);
+    rows.push([]);
+    rows.push(Object.keys(data[0] ?? {}).map((k) => String(k)));
+    for (const r of data) rows.push(Object.values(r).map((v) => (v == null ? "" : String(v))));
+    const konflik = JSON.parse(mv.conflictsJson) as { code: string; row: number; detail: string }[];
+    rows.push([]);
+    rows.push(["Konflik", "Baris", "Detail"]);
+    for (const c of konflik) rows.push([c.code, String(c.row), c.detail]);
+  } else if (jenis === "pajak") {
     // Ekspor bukti potong PPh 23 (Batch 4, ADR-012) — RBAC: modul pajak
     if (!canAccess(user.role, "pajak")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
     const { pajakKomisi } = await import("@/lib/komisi");

@@ -214,3 +214,72 @@ export function readinessDecision(checks: { status: string; isHardBlocker: boole
     return { code: "belum_siap", label: "Belum Siap", tone: "bg-amber-100 text-amber-900 ring-amber-300" };
   return { code: "siap", label: "Siap Berangkat", tone: "bg-emerald-100 text-emerald-800 ring-emerald-300" };
 }
+
+// ============================================================================
+// Batch 5 — status mesin domain tambahan
+// ============================================================================
+
+// F026 — rantai kustodi bagasi (append-only, urutan wajib):
+// dicetak → di_scan_masuk → dimuat → diserahterima; hilang dari status mana pun.
+export const BAG_TRANSITIONS: Record<string, string[]> = {
+  dicetak: ["di_scan_masuk", "hilang"],
+  di_scan_masuk: ["dimuat", "hilang"],
+  dimuat: ["diserahterima", "hilang"],
+  diserahterima: [],
+  hilang: [],
+};
+
+// F046 — SOP: draft → efektif → dicabut; revisi baru selalu draft.
+export const SOP_TRANSITIONS: Record<string, string[]> = {
+  draft: ["efektif"],
+  efektif: ["dicabut"],
+  dicabut: [],
+};
+
+// F045 — broadcast: draf → terjadwal → terkirim; dibatalkan dari draf/terjadwal.
+export const BROADCAST_TRANSITIONS: Record<string, string[]> = {
+  draf: ["terjadwal", "terkirim", "dibatalkan"],
+  terjadwal: ["terkirim", "dibatalkan"],
+  terkirim: [],
+  dibatalkan: [],
+};
+
+// F048 — usulan tindakan: diusulkan → disetujui (L: DIREKTUR) → dieksekusi; atau ditolak.
+export const ACTION_TRANSITIONS: Record<string, string[]> = {
+  diusulkan: ["disetujui", "ditolak"],
+  disetujui: ["dieksekusi"],
+  dieksekusi: [],
+  ditolak: [],
+};
+
+// F012 — anomali: terbuka → ditinjau → diabaikan (keputusan manusia tercatat).
+export const ANOMALY_TRANSITIONS: Record<string, string[]> = {
+  terbuka: ["ditinjau", "diabaikan"],
+  ditinjau: ["diabaikan"],
+  diabaikan: [],
+};
+
+LABEL["dicetak"] = "Dicetak";
+LABEL["di_scan_masuk"] = "Scan Masuk";
+LABEL["dimuat"] = "Dimuat";
+LABEL["diserahterima"] = "Serah Terima";
+LABEL["hilang"] = "Hilang";
+LABEL["efektif"] = "Efektif";
+LABEL["terjadwal"] = "Terjadwal";
+LABEL["terkirim"] = "Terkirim";
+LABEL["diusulkan"] = "Diusulkan";
+LABEL["ditinjau"] = "Ditinjau";
+LABEL["diabaikan"] = "Diabaikan";
+LABEL["PEMBELIAN"] = "Pembelian";
+LABEL["PENGELUARAN"] = "Pengeluaran";
+LABEL["PENGEMBALIAN"] = "Pengembalian";
+LABEL["PENYESUAIAN"] = "Penyesuaian";
+LABEL["SCAN_MASUK"] = "Scan Masuk";
+LABEL["MUAT"] = "Muat";
+LABEL["SERAH"] = "Serah";
+LABEL["DUP_PEMBAYARAN"] = "Pembayaran Ganda";
+LABEL["REF_DUPLIKAT"] = "Ref Provider Duplikat";
+LABEL["KURS_LOMPAT"] = "Lompatan Kurs";
+LABEL["info"] = "Info";
+LABEL["draf"] = "Draf";
+LABEL["superseded"] = "Digantikan Versi Baru";

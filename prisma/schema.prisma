@@ -43,6 +43,20 @@ model Tenant {
   suppliers       Supplier[]
   supplierOrders  SupplierOrder[]
   cases           CaseFile[]
+  // Batch 5 — Penyempurnaan benchmark (F003, F015, F019, F026, F027, F046, F048, F051)
+  configItems     ConfigItem[]
+  inventoryItems  InventoryItem[]
+  inventoryMoves  StockMovement[]
+  bagTags         BagTag[]
+  surveyResponses SurveyResponse[]
+  fxRates         FxRate[]
+  revaluations    RevaluationRun[]
+  feeSchedules    FeeSchedule[]
+  anomalyFlags    AnomalyFlag[]
+  broadcasts      BroadcastMessage[]
+  onboardingTasks OnboardingTask[]
+  sopDocuments    SopDocument[]
+  actionDrafts    ActionDraft[]
 }
 
 model User {
@@ -101,6 +115,7 @@ model Pilgrim {
   bookingPilgrims     BookingPilgrim[]
   convertedLeads      Lead[]           @relation("LeadConversion")
   vaultFiles          VaultFile[]
+  bagTags             BagTag[]
 }
 
 model DocumentItem {
@@ -193,6 +208,11 @@ model Departure {
   bookings     Booking[]
   readiness    ReadinessCheck[]
   supplierOrders SupplierOrder[]
+  // Batch 5 — manifest berversi, bagasi, kit, survei
+  manifestVersions ManifestVersion[]
+  bagTags          BagTag[]
+  kitRequirements  KitRequirement[]
+  surveyResponses  SurveyResponse[]
 }
 
 model ReadinessCheck {
@@ -237,6 +257,7 @@ model Booking {
   receipts        Receipt[]
   commissions     Commission[]
   refunds         Refund[]
+  surveyResponses SurveyResponse[]
 }
 
 // (relasi tier tingkat komisi)
@@ -628,4 +649,271 @@ model Refund {
   journalRef     String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+}
+
+// ============================================================================
+// Batch 5 — PENYEMPURNAAN BENCHMARK (fitur F003..F051 yang belum ter-install)
+// ============================================================================
+
+// F003 — Konfigurasi sistem per tenant, BERVERSI: koreksi tidak mengubah nilai lama,
+// melainkan menambah versi baru dengan tanggal efektif (pola sama dengan PolicyItem).
+model ConfigItem {
+  id            Int       @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  key           String    // kurs_usd_idr | kurs_sar_idr | cutoff_penjualan | pengingat_izin_hari
+  value         String
+  valueType     String    @default("text") // text | int | decimal | bool
+  version       Int       @default(1)
+  effectiveFrom DateTime  @default(now())
+  note          String?
+  updatedByName String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([tenantId, key, version])
+}
+
+// F051 — Onboarding terstruktur per tenant: langkah aktivasi baku, bukan pelatihan ad-hoc.
+model OnboardingTask {
+  id        Int       @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  step      Int
+  code      String    // ONB-01 dst
+  title     String
+  desc      String
+  roleHint  String?
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  doneBy    String?
+  createdAt DateTime  @default(now())
+
+  @@unique([tenantId, code])
+}
+
+// F015 — Inventaris: kartu stok APPEND-ONLY. qtyOnHand selalu = Σ qty movement.
+model InventoryItem {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  sku             String
+  name            String
+  category        String    @default("perlengkapan") // perlengkapan | kit | merch
+  unit            String    @default("pcs")
+  qtyOnHand       Int       @default(0) // denormalisasi dari Σ movement — diverifikasi script
+  reorderPoint    Int       @default(0)
+  unitCostAmount  Int       @default(0)
+  status          String    @default("aktif") // aktif | arsip
+  createdAt       DateTime  @default(now())
+  movements       StockMovement[]
+  kitRequirements KitRequirement[]
+
+  @@unique([tenantId, sku])
+}
+
+model StockMovement {
+  id           Int           @id @default(autoincrement())
+  tenantId     Int
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  itemId       Int
+  item         InventoryItem @relation(fields: [itemId], references: [id])
+  kind         String        // PEMBELIAN | PENGELUARAN | PENGEMBALIAN | PENYESUAIAN
+  qty          Int           // bertanda: + masuk, − keluar
+  balanceAfter Int
+  refType      String?       // SupplierOrder | Departure | null
+  refId        String?
+  note         String?
+  actorName    String
+  occurredAt   DateTime      @default(now())
+}
+
+// F016 — Kebutuhan kit per keberangkatan; readiness = Σ kebutuhan vs qtyOnHand.
+model KitRequirement {
+  id            Int           @id @default(autoincrement())
+  departureId   Int
+  departure     Departure     @relation(fields: [departureId], references: [id])
+  itemId        Int
+  item          InventoryItem @relation(fields: [itemId], references: [id])
+  qtyPerPilgrim Int           @default(1)
+}
+
+// F025 — Manifest BERVERSI: generate = snapshot + checksum; versi lama tak pernah diedit.
+model ManifestVersion {
+  id            Int       @id @default(autoincrement())
+  departureId   Int
+  departure     Departure @relation(fields: [departureId], references: [id])
+  version       Int
+  status        String    @default("aktif") // aktif | superseded
+  pilgrimCount  Int
+  payloadJson   String
+  conflictsJson String
+  checksum      String    // sha256 payload kanonik
+  generatedBy   String
+  generatedRole String
+  generatedAt   DateTime  @default(now())
+
+  @@unique([departureId, version])
+}
+
+// F026 — Bagasi QR + chain-of-custody append-only.
+model BagTag {
+  id          Int       @id @default(autoincrement())
+  tenantId    Int
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  departureId Int
+  departure   Departure @relation(fields: [departureId], references: [id])
+  pilgrimId   Int
+  pilgrim     Pilgrim   @relation(fields: [pilgrimId], references: [id])
+  code        String
+  qrPayload   String    // mhutu-bag-v1|<code>|<publicId>
+  status      String    @default("dicetak") // dicetak | di_scan_masuk | dimuat | diserahterima | hilang
+  scans       BagScan[]
+  createdAt   DateTime  @default(now())
+
+  @@unique([tenantId, code])
+}
+
+model BagScan {
+  id        Int      @id @default(autoincrement())
+  tagId     Int
+  tag       BagTag   @relation(fields: [tagId], references: [id])
+  kind      String   // SCAN_MASUK | MUAT | SERAH
+  actorName String
+  note      String?
+  scannedAt DateTime @default(now())
+}
+
+// F027 — Survei kepuasan pasca-perjalanan; agregat deterministik per keberangkatan.
+model SurveyResponse {
+  id             Int       @id @default(autoincrement())
+  tenantId       Int
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  departureId    Int
+  departure      Departure @relation(fields: [departureId], references: [id])
+  bookingId      Int?
+  booking        Booking?  @relation(fields: [bookingId], references: [id])
+  respondentName String
+  qAkomodasi     Int // 1..5
+  qPemandu       Int
+  qTransportasi  Int
+  qKonsumsi      Int
+  qKeseluruhan   Int
+  comment        String?
+  submittedAt    DateTime  @default(now())
+}
+
+// F011 — Kurs historis berversi (demo: input manual terdokumentasi).
+model FxRate {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  currency  String   // SAR | USD
+  rateToIdr Int
+  asOf      DateTime
+  source    String   @default("manual_terdokumentasi")
+  createdAt DateTime @default(now())
+}
+
+// F011 — Revaluasi eksposur valas atas PO terbuka; jurnal FX_REVALUASI.
+model RevaluationRun {
+  id             Int      @id @default(autoincrement())
+  tenantId       Int
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  currency       String
+  asOf           DateTime
+  ratePrev       Int
+  rateNew        Int
+  exposureFx     Int
+  gainLossAmount Int // positif = rugi kurs (beban), negatif = laba kurs
+  journalNumber  String?
+  createdByName  String
+  createdAt      DateTime @default(now())
+}
+
+// F014 — Jadwal fee kanal pembayaran (bank/EDC/gateway) per tenant.
+model FeeSchedule {
+  id             Int      @id @default(autoincrement())
+  tenantId       Int
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  channel        String   // transfer_bca | va_mandiri | tunai | gateway
+  feeBps         Int      @default(0)
+  fixedFeeAmount Int      @default(0)
+  settlementDays Int      @default(1)
+  active         Boolean  @default(true)
+}
+
+// F012 — Bendera anomali deterministik; keputusan akhir tetap manusia.
+model AnomalyFlag {
+  id         Int       @id @default(autoincrement())
+  tenantId   Int
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  kind       String    // DUP_PEMBAYARAN | REF_DUPLIKAT | KURS_LOMPAT
+  refType    String    // Receipt | SupplierOrder
+  refId      String
+  detail     String
+  severity   String    @default("sedang") // info | sedang | tinggi
+  status     String    @default("terbuka") // terbuka | ditinjau | diabaikan
+  detectedAt DateTime  @default(now())
+  reviewedBy String?
+  reviewedAt DateTime?
+
+  @@index([tenantId, status])
+}
+
+// F019/F045 — Broadcast patuh-consent; audiens dihitung deterministik saat kirim.
+model BroadcastMessage {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  title           String
+  body            String
+  channel         String    @default("inapp") // inapp | wa_stub | email_stub
+  audience        String    // lead_aktif | jamaah_keberangkatan | alumni
+  audienceRefId   Int?
+  status          String    @default("draf") // draf | terjadwal | terkirim | dibatalkan
+  scheduledFor    DateTime?
+  sentAt          DateTime?
+  recipientCount  Int       @default(0)
+  suppressedCount Int       @default(0)
+  consentVersion  String    @default("v1.0")
+  sentBy          String?
+  createdAt       DateTime  @default(now())
+}
+
+// F046 — SOP/QMS berversi; efektif = baris berstatus efektif.
+model SopDocument {
+  id            Int       @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  code          String
+  title         String
+  version       String
+  status        String    @default("draft") // draft | efektif | dicabut
+  effectiveFrom DateTime?
+  summary       String
+  ownerRole     String?
+  supersededBy  String?
+  createdAt     DateTime  @default(now())
+
+  @@unique([tenantId, code, version])
+}
+
+// F048 — Usulan tindakan dari mesin aturan deterministik; eksekusi WAJIB setelah
+// persetujuan manusia (human-in-the-loop).
+model ActionDraft {
+  id            Int       @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  ruleCode      String    // R-OVERDUE-INV | R-POLICY-REVIEW | R-STOCK-LOW
+  title         String
+  rationale     String
+  payloadJson   String
+  status        String    @default("diusulkan") // diusulkan | disetujui | ditolak | dieksekusi
+  proposedAt    DateTime  @default(now())
+  decidedByName String?
+  decidedAt     DateTime?
+  executedNote  String?
+
+  @@index([tenantId, status])
 }

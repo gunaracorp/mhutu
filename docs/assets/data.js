@@ -262,4 +262,63 @@ window.MHUTU_DATA = {
         { by: "Ahmad Fauzi", role: "OPERASIONAL", note: "Rooming direvisi dan dikonfirmasi.", evidence: null, date: "2026-12-11 09:00" },
       ] },
   ],
+
+  // ===== Batch 5 — Penyempurnaan benchmark (config, onboarding, inventaris, manifest, bagasi, survei, sop, broadcast) =====
+  configItems: [
+    { id: 1, key: "kurs_usd_idr", value: "15800", valueType: "int", version: 1, effectiveFrom: "2026-12-01", note: "Bawaan awal tenant", by: "Hj. Suryadi Wibowo" },
+    { id: 2, key: "kurs_sar_idr", value: "4200", valueType: "int", version: 1, effectiveFrom: "2026-12-01", note: "Bawaan awal tenant", by: "Hj. Suryadi Wibowo" },
+    { id: 3, key: "kurs_sar_idr", value: "4250", valueType: "int", version: 2, effectiveFrom: "2027-01-01", note: "Kurs budget 2027 — versi lama tetap", by: "Rina Marlina" },
+    { id: 4, key: "pengingat_izin_hari", value: "14", valueType: "int", version: 1, effectiveFrom: "2026-12-01", note: null, by: "Dra. Halimah Zahra" },
+    { id: 5, key: "batas_anomali_pembayaran", value: "7", valueType: "int", version: 1, effectiveFrom: "2026-12-01", note: null, by: "Rina Marlina" },
+  ],
+  onboarding: [
+    { step: 1, code: "ONB-01", title: "Lengkapi profil tenant & slug katalog", done: true, by: "Hj. Suryadi Wibowo" },
+    { step: 2, code: "ONB-02", title: "Daftarkan izin usaha (PIHK/SIPOU)", done: true, by: "Dra. Halimah Zahra" },
+    { step: 3, code: "ONB-03", title: "Atur konfigurasi kurs & cutoff", done: true, by: "Rina Marlina" },
+    { step: 4, code: "ONB-04", title: "Muat katalog paket & jadwal", done: true, by: "Ahmad Fauzi" },
+    { step: 5, code: "ONB-05", title: "Aktifkan jaringan agen & tingkat komisi", done: false, by: null },
+    { step: 6, code: "ONB-06", title: "Pelatihan tim: gate & rekonsiliasi", done: false, by: null },
+  ],
+  inventory: [
+    { id: 1, sku: "KOPER-25", name: "Koper 25 kg MHUTU (demo)", unit: "pcs", qty: 35, reorder: 10, cost: 850000, moves: [ { kind: "PEMBELIAN", qty: 40, bal: 40, date: "2026-12-05" }, { kind: "PENGELUARAN", qty: -5, bal: 35, date: "2026-12-10" } ] },
+    { id: 2, sku: "SERAGAM-M", name: "Seragam jamaah ukuran M", unit: "pcs", qty: 42, reorder: 12, cost: 320000, moves: [ { kind: "PEMBELIAN", qty: 45, bal: 45, date: "2026-12-05" }, { kind: "PENGELUARAN", qty: -3, bal: 42, date: "2026-12-11" } ] },
+    { id: 3, sku: "KIT-DOA", name: "Set tasbih + buku doa", unit: "set", qty: 60, reorder: 15, cost: 85000, moves: [ { kind: "PEMBELIAN", qty: 60, bal: 60, date: "2026-12-05" } ] },
+    { id: 4, sku: "BUKU-MANASIK", name: "Buku manasik revisi 2026", unit: "pcs", qty: 1, reorder: 60, cost: 45000, moves: [ { kind: "PEMBELIAN", qty: 50, bal: 50, date: "2026-12-06" }, { kind: "PENGELUARAN", qty: -49, bal: 1, date: "2026-11-01" } ] },
+  ],
+  kitRequirements: [
+    { depCode: "UMR-0101", sku: "KOPER-25", per: 1 }, { depCode: "UMR-0101", sku: "SERAGAM-M", per: 1 },
+    { depCode: "UMR-0101", sku: "KIT-DOA", per: 1 }, { depCode: "UMR-0101", sku: "BUKU-MANASIK", per: 1 },
+  ],
+  manifest: {
+    depCode: "UMR-0101", version: 1, checksum: "aac4420fe6ca1ebd9a0e7a1b8f6d5c3e2b1a4f8e7d6c5b4a3f2e1d0c9b8a7f6e", generatedBy: "Ahmad Fauzi (OPERASIONAL)", generatedAt: "2026-12-17 16:40",
+    rows: [
+      { no: 1, booking: "BKG-2026-001", name: "Nurhayati Simatupang", gender: "P", passport: "X1\u2022\u2022\u2022\u20224729", doc: "6/6" },
+      { no: 2, booking: "BKG-2026-001", name: "Suherman", gender: "L", passport: "X2\u2022\u2022\u2022\u20228831", doc: "5/6" },
+      { no: 3, booking: "BKG-2026-002", name: "Abdullah Syafiq", gender: "L", passport: "A1\u2022\u2022\u2022\u20225562", doc: "5/6" },
+      { no: 4, booking: "BKG-2026-002", name: "Maryam Ulfa", gender: "P", passport: "A1\u2022\u2022\u2022\u20229044", doc: "6/6" },
+    ],
+    conflicts: [
+      { code: "C2", row: 2, detail: "Suherman: dokumen terverifikasi 5/6" },
+      { code: "C2", row: 3, detail: "Abdullah Syafiq: dokumen terverifikasi 5/6" },
+    ],
+  },
+  bagTags: [
+    { code: "BAG-UMR-0501-01", pilgrim: "Karno Widodo", status: "diserahterima", scans: 3 },
+    { code: "BAG-UMR-0501-02", pilgrim: "Fatimah Zahra", status: "diserahterima", scans: 3 },
+    { code: "BAG-UMR-0501-03", pilgrim: "Bagus Prakoso", status: "diserahterima", scans: 3 },
+    { code: "BAG-UMR-0101-01", pilgrim: "Nurhayati Simatupang", status: "di_scan_masuk", scans: 1 },
+  ],
+  surveys: [
+    { id: 1, dep: "UMR-0501", name: "Hj. Siti Aminah", akomodasi: 4, pemandu: 5, transportasi: 3, konsumsi: 4, keseluruhan: 4, comment: "Hotel bagus, bus sering molor." },
+    { id: 2, dep: "UMR-0501", name: "Karno Widodo", akomodasi: 5, pemandu: 5, transportasi: 3, konsumsi: 5, keseluruhan: 5, comment: "Muthawwif sangat membantu." },
+    { id: 3, dep: "UMR-0501", name: "Fatimah Zahra", akomodasi: 4, pemandu: 4, transportasi: 4, konsumsi: 4, keseluruhan: 4, comment: null },
+    { id: 4, dep: "UMR-0501", name: "Bagus Prakoso", akomodasi: 4, pemandu: 5, transportasi: 3, konsumsi: 3, keseluruhan: 4, comment: "Konsumsi Madinah bisa lebih variatif." },
+    { id: 5, dep: "UMR-0501", name: "Ratna Juwita", akomodasi: 5, pemandu: 4, transportasi: 4, konsumsi: 4, keseluruhan: 5, comment: null },
+  ],
+  sops: [
+    { id: 1, code: "SOP-DEP-01", title: "Prosedur gate keberangkatan H-7", version: "v1.0", status: "dicabut", effectiveFrom: "2026-08-01", supersededBy: "SOP-DEP-01@v2.0" },
+    { id: 2, code: "SOP-DEP-01", title: "Prosedur gate keberangkatan H-7 (hard gate)", version: "v2.0", status: "efektif", effectiveFrom: "2026-12-01", supersededBy: null },
+    { id: 3, code: "SOP-FIN-02", title: "Rekonsiliasi penerimaan harian", version: "v1.0", status: "efektif", effectiveFrom: "2026-10-01", supersededBy: null },
+    { id: 4, code: "SOP-FIN-02", title: "Rekonsiliasi + fee kanal", version: "v1.1", status: "draft", effectiveFrom: null, supersededBy: null },
+  ],
 };

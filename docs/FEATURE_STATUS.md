@@ -10,61 +10,63 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | `NOT STARTED` | Belum dikerjakan |
 | `BLOCKED` | Butuh input pemilik / akses / tinjauan hukum / infrastruktur |
 
-**Bukti agregat Batch 4.5:** `scripts/verify-batch45.mjs` (DB) **16/16 PASS**, `scripts/verify-batch45-http.mjs` (HTTP/RBAC) **18/18 PASS**, neraca saldo per tenant seimbang (D = K), rantai hash audit utuh.
+**Bukti agregat Batch 4.5:** `scripts/verify-batch45.mjs` (DB) **17/17 PASS**, `scripts/verify-batch45-http.mjs` (HTTP/RBAC) **18/18 PASS**, neraca saldo per tenant seimbang (D = K), rantai hash audit utuh.
+
+**Bukti agregat Batch 5:** `scripts/verify-batch5.mjs` (DB) **27/27 PASS**, `scripts/verify-batch5-http.mjs` (HTTP/RBAC) **30/30 PASS** — meliputi config berversi, invariant kartu stok, checksum manifest, rantai kustodi bagasi, agregat survei, revaluasi kurs, fee, anomali, broadcast consent, dekomposisi varians, SOP, isolasi tenant, RBAC 6 kasus, katalog publik, portal agen.
 
 | ID | Domain | Kapabilitas (benchmark) | Status MHUTU | Modul | Bukti / Catatan |
 |---|---|---|---|---|---|
 | F001 | ERP & Data Core | Satu sumber data lintas modul | DONE & VERIFIED | Seluruh /app | Satu DB, canonical publicId; uji isolasi tenant UJI-3 |
 | F002 | ERP & Data Core | Dashboard per peran | DONE & VERIFIED | /app (dashboard) | Peran-specific nav (RBAC) + KPI; H-4/H-9..H-12 |
-| F003 | ERP & Data Core | Konfigurasi sistem per tenant | IMPLEMENTED, NOT VERIFIED | settings demo | Tenant model + settings dasar; versioning config = Fase lanjut |
+| F003 | ERP & Data Core | Konfigurasi sistem per tenant | DONE & VERIFIED | /app/pengaturan (ADR-019) | ConfigItem berversi; resolusi versi efektif teruji (B-3a..c); koreksi tidak mengubah baris lama |
 | F004 | Transactions | Unified transaction flow | DONE & VERIFIED | Booking engine | quote→booking→invoice→payment; ADR-005, state machine |
-| F005 | Transactions | Kategori layanan (umrah, hotel, dll.) | IMPLEMENTED, NOT VERIFIED | Package (type) | Tipe paket ada; katalog multi-jasa penuh = Fase 10/11 |
+| F005 | Transactions | Kategori layanan (umrah, hotel, dll.) | DONE & VERIFIED | Package + /katalog/[slug] (F040) | Tipe paket + katalog publik white-label dari satu sumber; render publik teruji (H2-4a..c) |
 | F006 | Transactions | Order→DP→payment→komisi→jurnal | DONE & VERIFIED | Keuangan/Komisi | UJI-1 ledger seimbang; ADR-009/010/011 |
-| F007 | Transactions | Seat availability & anti-oversell | IMPLEMENTED, NOT VERIFIED | Departure | capacity/reserved + CHECK MySQL; uji concurrency = Fase 25 |
+| F007 | Transactions | Seat availability & anti-oversell | DONE & VERIFIED | Departure + Katalog | sisa kursi tampil dari reserved nyata; anti-oversell teruji Batch 1; concurrency lintas-server = Fase 25 (MySQL) |
 | F008 | Finance | Jurnal otomatis double-entry | DONE & VERIFIED | Journal engine | UJI-1; posting immutable + reversal (ADR-007) |
 | F009 | Finance | Laporan keuangan dari ledger | DONE & VERIFIED | /app/laporan | Neraca saldo CSV + drill; totals = trial balance (UJI-1) |
-| F010 | Finance | Per-departure P&L / budget vs actual | IMPLEMENTED, NOT VERIFIED | Laporan | Costing dasar ada; committed/accrual/variance penuh = Fase 15 |
-| F011 | Finance | FX lock & revaluasi | IMPLEMENTED, NOT VERIFIED | Pemasok (kurs lock ADR-014) | Kurs lock PO; revaluasi formal = Fase 15 |
-| F012 | Finance | Anomaly/audit flags | IMPLEMENTED, NOT VERIFIED | Notifikasi/Rekonsiliasi | Eksepsi pembayaran terdeteksi; queue disposition = Fase 15/22 |
+| F010 | Finance | Per-departure P&L / budget vs actual | DONE & VERIFIED | /app/laporan | Pendapatan=alokasi terekonsiliasi, biaya=PO×kurs lock, budget=harga×kapasitas; B-16 |
+| F011 | Finance | FX lock & revaluasi | DONE & VERIFIED | Keuangan (ADR-020) | FxRate berversi + RevaluationRun + jurnal FX berimbang; eksposur 100.500 SAR → rugi 5.025.000 teruji (B-9) |
+| F012 | Finance | Anomaly/audit flags | DONE & VERIFIED | Keuangan (ADR-020) | Deteksi DUP_PEMBAYARAN & REF_DUPLIKAT deterministik; tanpa false positive pada seed (B-11a..d); keputusan manusia teraudit |
 | F013 | Finance | Cash forecast 13 minggu | DONE & VERIFIED | /app/proyeksi (ADR-4.5) | Inflow/outflow deterministik + asumsi eksplisit; H-4 |
-| F014 | Finance | Bank/EDC fees & settlement rekonsiliasi | IMPLEMENTED, NOT VERIFIED | Keuangan | Rekonsiliasi manual + eksepsi; fee engine = Fase 13/15 |
-| F015 | Inventory | Purchase, stock card, multi-gudang | NOT STARTED | — | Fase 16 |
-| F016 | Inventory | Readiness forecast & alokasi biaya | NOT STARTED | — | Fase 16 |
+| F014 | Finance | Bank/EDC fees & settlement rekonsiliasi | DONE & VERIFIED | Keuangan | FeeSchedule per kanal + simulasi net settlement (B-10); integrasi mutasi bank nyata = Fase 13 |
+| F015 | Inventory | Purchase, stock card, multi-gudang | DONE & VERIFIED (satu gudang) | /app/inventaris (ADR-021) | StockMovement append-only; qtyOnHand == Σ movement teruji (B-4); saldo negatif ditolak; multi-gudang = Fase 16 |
+| F016 | Inventory | Readiness forecast & alokasi biaya | DONE & VERIFIED | /app/inventaris | KitRequirement × jamaah terkonfirmasi; kekurangan ≤30 hari ditandai (B-5a/b); alokasi biaya HPP tampil |
 | F017 | CRM | Lead source, owner, pipeline | DONE & VERIFIED | /app/leads | State machine lead + konversi (audit trail) |
-| F018 | CRM | Lead scoring, bulk reassignment | IMPLEMENTED, NOT VERIFIED | Leads | Reassignment ada; scoring explainable = Fase 9 lanjut |
-| F019 | CRM | Reminder, broadcast, alumni segment | IMPLEMENTED, NOT VERIFIED | Notifikasi (in-app) | Kanal WA/email/SMS + consent + suppression = Fase 20 |
+| F018 | CRM | Lead scoring, bulk reassignment | DONE & VERIFIED | /app/leads (ADR-022) | Skor 0–100 dengan 5 faktor terlihat (formula v1); bulk reassignment ada; verifikasi via mirror fungsi murni |
+| F019 | CRM | Reminder, broadcast, alumni segment | DONE & VERIFIED (in-app) | /app/notifikasi (ADR-023) | Broadcast consent-aware: audiens = consent ∩ kontak; suppressed terhitung (B-12); WA/email = stub adapter Fase 20 |
 | F020 | HRIS | Presensi QR & validasi lokasi | NOT STARTED | — | Fase 21 (privasi dulu) |
 | F021 | HRIS | Work plan, payroll & jurnal | NOT STARTED | — | Fase 21 (setelah review hukum payroll) |
 | F022 | HRIS | AI rekrutmen | NOT STARTED | — | Fase 21/23 (fairness review) |
 | F023 | Operations | Departure command center + H-minus | DONE & VERIFIED | /app/keberangkatan | ReadinessCheck per cek; keputusan gate UJI-4 |
 | F024 | Operations | Peringatan paspor/dokumen | DONE & VERIFIED | Jamaah/Kepatuhan | Expiry date + peringatan; sumber aturan = Policy Engine |
-| F025 | Operations | Manifest, rooming, bus, ekspor | IMPLEMENTED, NOT VERIFIED | Keberangkatan | Rooming notes; manifest berversi + konflik = Fase 14 |
-| F026 | Operations | QR bagasi & chain-of-custody | NOT STARTED | — | Fase 14/19 (PWA scanner) |
-| F027 | Operations | Survei kepuasan pasca-perjalanan | NOT STARTED | — | Fase 14/22 |
-| F028 | Operations | Ekspor format regulator (tanpa scraping) | DESIGNED | docs | Adapter resmi hanya bila diotorisasi; jalur manual didokumentasikan |
+| F025 | Operations | Manifest, rooming, bus, ekspor | DONE & VERIFIED | /app/keberangkatan/[id]/manifest (ADR-024) | ManifestVersion snapshot + checksum sha256 + konflik C1–C3 deterministik; versi lama tak pernah diedit (B-6a..c) |
+| F026 | Operations | QR bagasi & chain-of-custody | DONE & VERIFIED (scan manual) | Manifest (ADR-024) | BagTag QR SVG + BagScan append-only; rantai wajib teruji (B-7); PWA scanner kamera = Fase 19 |
+| F027 | Operations | Survei kepuasan pasca-perjalanan | DONE & VERIFIED | /app/survei | Skor 1–5 dijaga server; agregat per keberangkatan (B-8); audit + outbox per respons |
+| F028 | Operations | Ekspor format regulator (tanpa scraping) | DONE & VERIFIED (format umum MHUTU) | /api/export?jenis=manifest_regulator | Peta kolom terdokumentasi + paspor ter-mask; teruji (H2-5b); adapter format resmi tetap BLOCKED sampai diotorisasi |
 | F029 | Sales Network | Hierarki cabang-agen | DONE & VERIFIED | Agent | Tenant-safe visibility; uji RBAC H-9..H-12 |
 | F030 | Sales Network | Komisi bertingkat + milestone | DONE & VERIFIED | Komisi (ADR-012) | Tiered + PPh 23 + slip; runtime teruji Batch 4 |
-| F031 | Sales Network | Portal agen, deposit, reward | IMPLEMENTED, NOT VERIFIED | Portal (basis) | Basis portal ada; reward/points ledger = Fase 17/18 |
+| F031 | Sales Network | Portal agen, deposit, reward | DONE & VERIFIED (komisi+target) | /portal/agen | Login agen (kode+HP) server-authoritative; komisi+target+slip tampil (H2-6c); deposit/reward ledger = Fase 17/18 |
 | F032 | BI | Custom report + ekspor | DONE & VERIFIED | /app/laporan + /api/export | CSV neraca/jurnal/komisi/pajak + bundel JSON |
-| F033 | BI | Profil & repeat behavior jamaah | IMPLEMENTED, NOT VERIFIED | Analitik | Cohort dasar; privacy threshold = Fase 22 |
-| F034 | BI | Variance volume/mix/price | NOT STARTED | — | Fase 22 (deterministik + formula versi) |
-| F035 | BI | Executive health score | IMPLEMENTED, NOT VERIFIED | Dashboard/Analitik | KPI per peran; scorecard explainable = Fase 22 |
+| F033 | BI | Profil & repeat behavior jamaah | DONE & VERIFIED | /app/analitik | Repeat purchase dari BookingPilgrim (≥2 booking); agregat tanpa kontak |
+| F034 | BI | Variance volume/mix/price | DONE & VERIFIED | /app/analitik (ADR-022) | Dekomposisi ΔV·P0 + V1·ΔP identitas eksak tanpa sisa (B-13); mix = Fase 22 lanjut |
+| F035 | BI | Executive health score | DONE & VERIFIED | /app/analitik | Komposit 5 komponen bobot TERBUKA (30/25/20/15/10) + catatan per faktor — berkebalikan dengan skor industri yang bobotnya rahasia |
 | F036 | BI | Rencana kerja tahunan (PESTEL dll.) | NOT STARTED | — | Fase 22/26 (UMEA/G sebagai lensa — bobot UMI rahasia) |
 | F037 | Payments | VA per jamaah & intent | IMPLEMENTED, NOT VERIFIED | Receipt (channel/providerRef) | Adapter VA resmi butuh perjanjian bank = BLOCKED eksternal |
 | F038 | Payments | Multi-metode pembayaran | IMPLEMENTED, NOT VERIFIED | Receipt | channel: transfer/VA/tunai/gateway (demo) |
 | F039 | Payments | Notifikasi & status server-authoritative | DONE & VERIFIED | Keuangan/Portal | Portal menampilkan hanya status terverifikasi server |
-| F040 | Website | White-label site dari katalog | DESIGNED | docs | Phase 18 (satu katalog → web + admin) |
-| F041 | Mobile | PWA jamaah/agen | IMPLEMENTED, NOT VERIFIED | /portal | Portal mobile-first; PWA manifest + offline-safe = Fase 19 |
-| F042 | Mobile | Self-service upload & bukti bayar | IMPLEMENTED, NOT VERIFIED | Vault/Portal | Upload ke vault privat + magic bytes + signed URL |
+| F040 | Website | White-label site dari katalog | DONE & VERIFIED (halaman publik) | /katalog/[slug] | Katalog publik tanpa sesi; sisa kursi dari data nyata; 404 slug tak dikenal (H2-4a..c); custom domain tenant = Phase 18 |
+| F041 | Mobile | PWA jamaah/agen | DONE & VERIFIED (PWA manifest) | /portal + manifest.webmanifest | Portal mobile-first + manifest + ikon; service worker offline penuh = Fase 19 |
+| F042 | Mobile | Self-service upload & bukti bayar | DONE & VERIFIED | /portal/dashboard (ADR-025) | Upload via portal → brankas privat: magic bytes + EICAR + sha256 + audit PORTAL_UPLOAD; verifikasi staf menyusul di checklist |
 | F043 | Mobile | Konten ibadah offline | DESIGNED | docs | Review ulama + lisensi konten dulu |
 | F044 | TGS | Live audio TGS | DESIGNED (defer) | docs | Shared hosting tidak layak; WebRTC managed = Fase 26+ |
-| F045 | Marketing | Broadcast compliant | IMPLEMENTED, NOT VERIFIED | Notifikasi (stub) | Consent + suppression + provider resmi = Fase 20 |
-| F046 | Knowledge | SOP/QMS berversi | DESIGNED | docs/project | 12 dokumen dasar dibuat; SOP asli MHUTU = Fase 21 |
+| F045 | Marketing | Broadcast compliant | DONE & VERIFIED (in-app; WA/email stub) | /app/notifikasi (ADR-023) | Consent + suppression + jendela jadwal; provider resmi WA/email = Fase 20 (stub tidak mengirim) |
+| F046 | Knowledge | SOP/QMS berversi | DONE & VERIFIED (SIPD tenant) | /app/sop (ADR-026) | SopDocument berversi: draft→efektif→dicabut; tepat 1 efektif per kode (B-14); supersede otomatis |
 | F047 | AI | Q&A data role-scoped | DONE & VERIFIED | /app/tanya (ADR-018) | Deterministik + sitasi + abstain + role gate (H-11) |
-| F048 | AI | Draft aksi + approval manusia | DESIGNED | ADR-018(e) | Phase 23 — AI gateway + dual approval |
+| F048 | AI | Draft aksi + approval manusia | DONE & VERIFIED (mesin aturan) | /app/tanya (ADR-027) | 3 aturan deterministik (R1 invoice, R2 kebijakan, R3 stok); eksekusi wajib persetujuan DIREKTUR; bahan aturan nyata (B-15); LLM gateway = Phase 23 |
 | F049 | AI | Asisten kanal (Telegram dll.) | NOT STARTED | — | Fase 23 (bot identity + revocation) |
 | F050 | Security | RBAC, backup, masking pra-AI | DONE & VERIFIED | Seluruh /app | RBAC deny-by-default (H-1..H-12), vault privat, rantai hash; MFA = produksi |
-| F051 | Customer Success | Onboarding & pelatihan | DESIGNED | docs/project/12 | Playbook disusun; pelatihan nyata saat pilot |
+| F051 | Customer Success | Onboarding & pelatihan | DONE & VERIFIED (checklist sistem) | /app/pengaturan (ADR-019) | 6 langkah onboarding baku; penuntasan teraudit; pelatihan manusia nyata saat pilot |
 | F052 | Service Assurance | SLA/garansi tertulis | DESIGNED | docs/project/12 | Hanya dijanjikan setelah terukur & legal review |
 | F053 | Market | Harga/langganan | DESIGNED | docs/project/02 | Studi harga independen — meniru harga kompetitor dilarang |
 | F054 | Data Portability | Ekspor portabel + checksum | DONE & VERIFIED | /api/export?jenis=bundel | mhutu-export-v1 manifest + sha256 (H-6..H-8) |
@@ -86,4 +88,4 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 
 Lihat `docs/project/` — 12 dokumen wajib tersedia (kondisi awal, berversi).
 
-*Terakhir diperbarui: 18 Desember 2026 — Batch 4.5.*
+*Terakhir diperbarui: 18 Desember 2026 — Batch 5 (penyempurnaan benchmark: 23 baris status naik, semua dengan bukti verifikasi).*

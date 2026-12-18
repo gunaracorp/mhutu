@@ -1,5 +1,5 @@
 import { Alert, Icon } from "@/components/ui";
-import { portalLogin } from "./actions";
+import { agentLogin, portalLogin } from "./actions";
 
 export const metadata = { title: "Masuk Portal Jamaah" };
 
@@ -63,6 +63,16 @@ export default async function PortalLoginPage({
           <p className="mt-1 font-mono">Kode booking: <b>BKG-2026-001</b> · 4 digit HP: <b>1127</b></p>
           <p className="mt-1">Data sepenuhnya sintetis untuk demonstrasi — bukan data jamaah sungguhan.</p>
         </div>
+
+        {/* Batch 5 — F031 portal agen */}
+        <details className="mt-4 border-t border-slate-100 pt-4">
+          <summary className="cursor-pointer text-xs font-bold text-navy-900">Anda agen? Masuk Portal Agen</summary>
+          <form action={agentLogin} className="mt-3 space-y-3">
+            <input name="kode" placeholder="Kode agen (cth. AG-004)" className="input w-full font-mono" required />
+            <input name="digit" placeholder="4 digit akhir HP agen" inputMode="numeric" pattern="\d{4}" maxLength={4} className="input w-full font-mono tracking-[0.3em]" required />
+            <button type="submit" className="btn-ghost w-full justify-center py-2">Masuk Portal Agen</button>
+          </form>
+        </details>
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3">

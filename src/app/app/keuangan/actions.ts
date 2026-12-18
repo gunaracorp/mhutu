@@ -7,7 +7,9 @@ import { requireUser } from "@/lib/auth";
 import { logAudit, emitOutbox } from "@/lib/audit";
 import { postJournal, reverseJournal } from "@/lib/journal";
 import { akrualKomisiReceipt, batalkanKomisiUntukReceipt } from "@/lib/komisi";
-import { canTransition, INVOICE_TRANSITIONS, RECEIPT_TRANSITIONS, REFUND_TRANSITIONS } from "@/lib/state";
+import { canTransition, INVOICE_TRANSITIONS, RECEIPT_TRANSITIONS, REFUND_TRANSITIONS, ANOMALY_TRANSITIONS } from "@/lib/state";
+import { deteksiAnomali, hitungRevaluasi } from "@/lib/keuangan5";
+import { canSeeMoney } from "@/lib/auth";
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 function parseRupiah(raw: FormDataEntryValue | null): number {
@@ -583,4 +585,173 @@ async function nextNumber(
     if (Number.isFinite(n) && n > max) max = n;
   }
   return `${prefix}-${tahun}-${String(max + 1).padStart(pad, "0")}`;
+}
+
+// ============================================================================
+// Batch 5 — F011 revaluasi kurs · F012 anomali · F014 fee settlement
+// ============================================================================
+
+// F011 — Jalankan revaluasi eksposur valas atas PO terbuka; posting jurnal berimbang.
+// Rugi kurs: DR Beban Selisih Kurs / CR Cadangan Revaluasi Kurs.
+// Laba kurs: DR Aset Revaluasi Kurs / CR Pendapatan Selisih Kurs.
+export async function jalankanRevaluasi(formData: FormData) {
+  const user = await requireUser("keuangan");
+  if (!canSeeMoney(user.role)) redirect("/app/keuangan?err=anomali_peran");
+  const currency = String(formData.get("currency") ?? "SAR");
+  if (!["SAR", "USD"].includes(currency)) redirect("/app/keuangan?err=isi");
+
+  const rateBaru = await db.fxRate.findFirst({
+    where: { tenantId: user.tenantId, currency },
+    orderBy: [{ asOf: "desc" }, { id: "desc" }],
+  });
+  if (!rateBaru) redirect("/app/keuangan?err=kurs_kosong");
+
+  const orders = await db.supplierOrder.findMany({
+    where: { tenantId: user.tenantId, currency, status: { in: ["dipesan", "dikonfirmasi"] } },
+    select: { amount: true, rateToIdr: true, status: true },
+  });
+  const hitung = hitungRevaluasi(orders.map((o) => ({ currency, amount: o.amount, rateToIdr: o.rateToIdr, status: o.status })), rateBaru.rateToIdr);
+  if (!hitung || hitung.gainLossAmount === 0) redirect("/app/keuangan?err=reval_nihil");
+
+  await db.$transaction(async (tx) => {
+    const journalNumber = await postJournal(tx, {
+      tenantId: user.tenantId,
+      memo: `Revaluasi kurs ${currency}: ${hitung.exposureFx.toLocaleString("id-ID")} ${currency} @ ${hitung.ratePrev} → ${rateBaru.rateToIdr}`,
+      source: "MANUAL",
+      refType: "RevaluationRun",
+      refId: `${currency}-${rateBaru.asOf.toISOString().slice(0, 10)}`,
+      lines:
+        hitung.gainLossAmount > 0
+          ? [
+              { accountCode: "5-5300", debit: hitung.gainLossAmount },
+              { accountCode: "2-2400", credit: hitung.gainLossAmount },
+            ]
+          : [
+              { accountCode: "1-4500", debit: Math.abs(hitung.gainLossAmount) },
+              { accountCode: "4-4200", credit: Math.abs(hitung.gainLossAmount) },
+            ],
+    });
+    const run = await tx.revaluationRun.create({
+      data: {
+        tenantId: user.tenantId,
+        currency,
+        asOf: rateBaru.asOf,
+        ratePrev: hitung.ratePrev,
+        rateNew: rateBaru.rateToIdr,
+        exposureFx: hitung.exposureFx,
+        gainLossAmount: hitung.gainLossAmount,
+        journalNumber,
+        createdByName: user.name,
+      },
+    });
+    await logAudit(tx, {
+      tenantId: user.tenantId,
+      actorName: user.name, actorRole: user.role,
+      actionCode: "FX_REVALUATION_RUN",
+      subjectType: "RevaluationRun", subjectId: String(run.id),
+      summary: `Revaluasi ${currency}: eksposur ${hitung.exposureFx.toLocaleString("id-ID")} ${currency}, kurs ${hitung.ratePrev}→${rateBaru.rateToIdr}, ${hitung.gainLossAmount > 0 ? "rugi" : "laba"} Rp ${Math.abs(hitung.gainLossAmount).toLocaleString("id-ID")} — jurnal ${journalNumber}`,
+      meta: { currency, exposureFx: hitung.exposureFx, ratePrev: hitung.ratePrev, rateNew: rateBaru.rateToIdr, gainLoss: hitung.gainLossAmount },
+    });
+    await emitOutbox(tx, {
+      tenantId: user.tenantId,
+      aggregateType: "RevaluationRun", aggregateId: String(run.id),
+      eventType: "FX_REVALUATION_RUN", payload: { currency, gainLoss: hitung.gainLossAmount, journalNumber },
+    });
+  });
+  revalidatePath("/app/keuangan");
+  redirect("/app/keuangan");
+}
+
+// Catat kurs baru (sumber: input manual terdokumentasi pada demo).
+export async function catatKurs(formData: FormData) {
+  const user = await requireUser("keuangan");
+  const currency = String(formData.get("currency") ?? "");
+  const rateToIdr = Number(formData.get("rateToIdr") ?? 0) || 0;
+  const asOfRaw = String(formData.get("asOf") ?? "");
+  if (!["SAR", "USD"].includes(currency) || rateToIdr <= 0) redirect("/app/keuangan?err=isi");
+
+  await db.$transaction(async (tx) => {
+    const row = await tx.fxRate.create({
+      data: { tenantId: user.tenantId, currency, rateToIdr, asOf: asOfRaw ? new Date(asOfRaw) : new Date() },
+    });
+    await logAudit(tx, {
+      tenantId: user.tenantId,
+      actorName: user.name, actorRole: user.role,
+      actionCode: "FX_RATE_RECORDED",
+      subjectType: "FxRate", subjectId: String(row.id),
+      summary: `Kurs ${currency}→IDR ${rateToIdr.toLocaleString("id-ID")} per ${row.asOf.toISOString().slice(0, 10)} (sumber manual terdokumentasi)`,
+      meta: { currency, rateToIdr },
+    });
+  });
+  revalidatePath("/app/keuangan");
+  redirect("/app/keuangan");
+}
+
+// F012 — jalankan deteksi anomali deterministik + simpan bendera baru (dedupe).
+export async function jalankanAnomali(formData: FormData) {
+  const user = await requireUser("keuangan");
+  if (!canSeeMoney(user.role)) redirect("/app/keuangan?err=anomali_peran");
+
+  const cfg = await db.configItem.findFirst({
+    where: { tenantId: user.tenantId, key: "batas_anomali_pembayaran" },
+    orderBy: { version: "desc" },
+  });
+  const jendela = cfg ? Number(cfg.value) || 7 : 7;
+
+  const receipts = await db.receipt.findMany({
+    where: { tenantId: user.tenantId },
+    select: { id: true, number: true, bookingId: true, amount: true, providerRef: true, channel: true, receivedAt: true, verificationStatus: true },
+  });
+  const hasil = deteksiAnomali(receipts, jendela);
+  const existing = await db.anomalyFlag.findMany({ where: { tenantId: user.tenantId }, select: { kind: true, refId: true, status: true } });
+  const sudahAda = new Set(existing.filter((f) => f.status !== "diabaikan").map((f) => `${f.kind}|${f.refId}`));
+
+  const baru = hasil.filter((h) => !sudahAda.has(`${h.kind}|${h.refId}`));
+  await db.$transaction(async (tx) => {
+    for (const h of baru) {
+      await tx.anomalyFlag.create({
+        data: { tenantId: user.tenantId, kind: h.kind, refType: h.refType, refId: h.refId, detail: h.detail, severity: h.severity },
+      });
+    }
+    if (baru.length > 0) {
+      await logAudit(tx, {
+        tenantId: user.tenantId,
+        actorName: user.name, actorRole: user.role,
+        actionCode: "ANOMALY_SCAN",
+        subjectType: "AnomalyFlag", subjectId: null,
+        summary: `Scan anomali: ${hasil.length} temuan (${baru.length} baru), jendela ${jendela} hari`,
+        meta: { total: hasil.length, baru: baru.length, jendela },
+      });
+    }
+  });
+  revalidatePath("/app/keuangan");
+  redirect("/app/keuangan");
+}
+
+// F012 — tinjau/abaikan bendera (keputusan manusia tercatat).
+export async function putuskanAnomali(formData: FormData) {
+  const user = await requireUser("keuangan");
+  const id = Number(formData.get("flagId"));
+  const next = String(formData.get("next") ?? "");
+  if (!["ditinjau", "diabaikan"].includes(next)) redirect("/app/keuangan?err=transisi");
+
+  const flag = await db.anomalyFlag.findFirst({ where: { id, tenantId: user.tenantId } });
+  if (!flag) redirect("/app/keuangan?err=tidak_ditemukan");
+  if (!(ANOMALY_TRANSITIONS[flag.status] ?? []).includes(next)) redirect("/app/keuangan?err=transisi");
+
+  await db.$transaction(async (tx) => {
+    await tx.anomalyFlag.update({
+      where: { id: flag.id },
+      data: { status: next, reviewedBy: user.name, reviewedAt: new Date() },
+    });
+    await logAudit(tx, {
+      tenantId: user.tenantId,
+      actorName: user.name, actorRole: user.role,
+      actionCode: "ANOMALY_REVIEWED",
+      subjectType: "AnomalyFlag", subjectId: String(flag.id),
+      summary: `${flag.kind} (${flag.refId}) → ${next} oleh ${user.name}`,
+    });
+  });
+  revalidatePath("/app/keuangan");
+  redirect("/app/keuangan");
 }

@@ -3,7 +3,7 @@
   "use strict";
 
   const D = window.MHUTU_DATA;
-  const KEY = "mhutu_demo_v3";
+  const KEY = "mhutu_demo_v4";
   const $ = (s, el) => (el || document).querySelector(s);
 
   /* ---------- State ---------- */
@@ -22,11 +22,11 @@
 
   /* ---------- RBAC (cermin src/lib/auth.ts) ---------- */
   const ROLE_PAGES = {
-    DIREKTUR: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "pemasok", "kasus", "proyeksi", "tanya"],
+    DIREKTUR: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "pemasok", "kasus", "proyeksi", "tanya", "inventaris", "manifest", "survei", "sop", "pengaturan"],
     FINANCE: ["dashboard", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "proyeksi", "tanya", "kasus"],
-    SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "tanya"],
-    OPERASIONAL: ["dashboard", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "pemasok", "kasus", "tanya"],
-    KEPATUHAN: ["dashboard", "jamaah", "kepatuhan", "notifikasi", "audit", "kasus", "tanya"],
+    SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "tanya", "survei", "manifest"],
+    OPERASIONAL: ["dashboard", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "pemasok", "kasus", "tanya", "inventaris", "manifest", "survei", "sop"],
+    KEPATUHAN: ["dashboard", "jamaah", "kepatuhan", "notifikasi", "audit", "kasus", "tanya", "sop"],
   };
   const currentUser = () => state.users.find((u) => u.id === state.viewRole) || state.users[0];
   const can = (page) => (ROLE_PAGES[currentUser().role] || []).includes(page);
@@ -58,6 +58,9 @@
     ditangani: "Ditangani", eskalasi: "Eskalasi", ditutup: "Ditutup",
     rendah: "Rendah", sedang: "Sedang", tinggi: "Tinggi", kritis: "Kritis",
     dipesan: "Dipesan", dikonfirmasi: "Dikonfirmasi", terpenuhi: "Terpenuhi", bermasalah: "Bermasalah",
+    dicetak: "Dicetak", di_scan_masuk: "Scan Masuk", dimuat: "Dimuat", diserahterima: "Serah Terima", hilang: "Hilang",
+    efektif: "Efektif", dicabut: "Dicabut", draf: "Draf", terjadwal: "Terjadwal",
+    PEMBELIAN: "Pembelian", PENGELUARAN: "Pengeluaran", PENGEMBALIAN: "Pengembalian", PENYESUAIAN: "Penyesuaian",
     berlaku: "Berlaku", akan_berlaku: "Akan Berlaku", perlu_review: "Perlu Review", dicabut: "Dicabut", kedaluwarsa: "Kedaluwarsa",
     OPENING: "Saldo Awal", AUTO_INVOICE: "Otomatis (Invoice)", AUTO_RECEIPT: "Otomatis (Penerimaan)",
     AUTO_COMMISSION: "Otomatis (Akrual Komisi)", COMMISSION_PAYOUT: "Payout Komisi", REFUND: "Refund Dana", REVERSAL: "Pembalik", MANUAL: "Manual",
@@ -171,8 +174,13 @@
     tanya: { title: "Tanya Data", icon: "analitik", render: renderTanya },
     notifikasi: { title: "Notifikasi", icon: "bell", render: renderNotifikasi },
     audit: { title: "Audit & Outbox", icon: "audit", render: renderAudit },
+    inventaris: { title: "Inventaris (F015/F016)", icon: "paket", render: renderInventaris },
+    manifest: { title: "Manifest & Bagasi", icon: "kalender", render: renderManifest },
+    survei: { title: "Survei Kepuasan", icon: "leads", render: renderSurvei },
+    sop: { title: "SOP Berversi", icon: "audit", render: renderSop },
+    pengaturan: { title: "Pengaturan", icon: "dashboard", render: renderPengaturan },
   };
-  const NAV_ORDER = ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "pemasok", "kasus", "proyeksi", "tanya", "notifikasi", "audit"];
+  const NAV_ORDER = ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "pemasok", "kasus", "proyeksi", "tanya", "inventaris", "manifest", "survei", "sop", "pengaturan", "notifikasi", "audit"];
 
   function kpi(ico, tone, label, val, sub) {
     return `<div class="card kpi"><div class="kpi-ico ${tone}">${icon(ico)}</div><div><label>${label}</label><div class="val">${val}</div><div class="sub">${sub || ""}</div></div></div>`;
@@ -183,6 +191,107 @@
   function tbl(head, rows) {
     const body = Array.isArray(rows) ? rows.join("") : rows;
     return `<div class="tbl-scroll"><table class="tbl"><thead><tr>${head.map((h) => `<th${h.r ? ' class="r"' : ""}>${h.t}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  /* ===== Batch 5 — modul baru ===== */
+  function versiEfektif(rows, key, now) {
+    const k = rows.filter((r) => r.key === key && new Date(r.effectiveFrom).getTime() <= now.getTime())
+      .sort((a, b) => new Date(b.effectiveFrom).getTime() - new Date(a.effectiveFrom).getTime() || b.version - a.version);
+    return k[0] || null;
+  }
+  function renderInventaris() {
+    const now = new Date();
+    const dep0 = state.departures.find((d) => d.code === "UMR-0101");
+    const pilgrims = dep0 ? dep0.reserved : 0;
+    const rows = state.inventory.map((it) => {
+      const req = state.kitRequirements.find((k) => k.sku === it.sku && k.depCode === "UMR-0101");
+      const need = req ? req.per * pilgrims : 0;
+      const gap = it.qty - need;
+      return `<tr><td><b class="mono">${it.sku}</b><div class="mut">${it.name}</div></td>
+        <td class="r">${it.qty} ${it.unit}</td><td class="r">${need}</td>
+        <td class="r" style="color:${gap < 0 ? "var(--rose)" : "var(--emerald)"};font-weight:700">${gap >= 0 ? "+" + gap : gap}</td>
+        <td>${gap >= 0 && need > 0 ? badge("ready") : need > 0 ? badge("blocked") : '<span class="mut">tidak diatur</span>'}</td>
+        <td class="r">${money(it.qty * it.cost)}</td></tr>`;
+    }).join("");
+    const nil = state.inventory.reduce((s2, i) => s2 + i.qty * i.cost, 0);
+    const moves = state.inventory.flatMap((i) => i.moves.map((m) => ({ ...m, sku: i.sku }))).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 6)
+      .map((m) => `<tr><td class="mono">${m.sku}</td><td>${LABEL[m.kind] || m.kind}</td><td class="r">${m.qty > 0 ? "+" : ""}${m.qty}</td><td class="r">${m.bal}</td><td>${tanggal(m.date)}</td></tr>`).join("");
+    return pageHead("Inventaris & Kesiapan Kit", "Kartu stok APPEND-ONLY — koreksi salah catat = movement berikutnya, bukan edit (F015). Readiness kit per keberangkatan dihitung deterministik (F016).") +
+      kpi("paket", "tone-navy", "SKU aktif", state.inventory.length, "kartu stok append-only") +
+      kpi("uang", "tone-emerald", "Nilai stok (HPP)", money(nil), "qtyOnHand × unitCost") +
+      kpi("bell", "tone-rose", "Di bawah titik pesan", state.inventory.filter((i) => i.qty <= i.reorder).length, "perlu pembelian") +
+      `<div class="card"><h3>Readiness kit — UMR-0101 (${pilgrims} jamaah terkonfirmasi)</h3>
+      ${tbl([{ t: "Item" }, { t: "Stok", r: 1 }, { t: "Kebutuhan", r: 1 }, { t: "Selisih", r: 1 }, { t: "Status" }, { t: "Nilai", r: 1 }], rows)}
+      <p class="mut" style="font-size:11px">Kekurangan = ring merah di aplikasi asli — pembelian sempat dieksekusi sebelum gate H-7. UMR-0101 paket hotel blocked (hard gate) tetap DILARANG berangkat walau kit siap.</p></div>
+      <div class="card"><h3>Movement terakhir (append-only)</h3>
+      ${tbl([{ t: "SKU" }, { t: "Jenis" }, { t: "Qty", r: 1 }, { t: "Saldo", r: 1 }, { t: "Tanggal" }], moves)}
+      <p class="mut" style="font-size:11px">Invariant diverifikasi script: qtyOnHand SELALU == Σ movement; saldo negatif ditolak server.</p></div>`;
+  }
+  function renderManifest() {
+    const m = state.manifest;
+    const rows = m.rows.map((r) => `<tr><td class="mut">${r.no}</td><td class="mono">${r.booking}</td><td><b>${r.name}</b></td><td>${r.gender === "L" ? "Laki-laki" : "Perempuan"}</td><td class="mono">${r.passport}</td><td>${r.doc}</td></tr>`).join("");
+    const conf = m.conflicts.map((c) => `<div style="font-size:12px">${c.code} · baris ${c.row} — ${c.detail}</div>`).join("");
+    const bags = state.bagTags.map((t) => `<tr><td class="mono">${t.code}</td><td>${t.pilgrim}</td><td>${badge(t.status)}</td><td class="r">${t.scans} scan</td>
+      <td><div style="display:flex;gap:3px">${["dicetak", "di_scan_masuk", "dimuat", "diserahterima"].map((st, i) => {
+        const idx = ["dicetak", "di_scan_masuk", "dimuat", "diserahterima"].indexOf(t.status);
+        return `<span style="height:6px;width:26px;border-radius:99px;display:inline-block;background:${i <= idx ? "var(--emerald)" : "var(--line)"}"></span>`;
+      }).join("")}</div></td></tr>`).join("");
+    return pageHead("Manifest Berversi & Bagasi QR", "Manifest = SNAPSHOT + checksum sha256; versi lama tak pernah diedit (F025). Bagasi QR dengan rantai kustodi wajib append-only (F026).") +
+      `<div class="card"><h3>Manifest v${m.version} — ${m.depCode} · ${m.rows.length} jamaah</h3>
+      <p class="mut" style="font-size:11px">checksum <span class="mono">${m.checksum.slice(0, 24)}…</span> · dibuat ${m.generatedAt} oleh ${m.generatedBy} · konflik terdeteksi: ${m.conflicts.length}</p>
+      <div style="background:var(--amber-bg,#fff7e6);border:1px solid #f2d9a4;border-radius:10px;padding:8px 12px;margin:8px 0">${conf || "Tanpa konflik."}</div>
+      ${tbl([{ t: "No" }, { t: "Booking" }, { t: "Nama" }, { t: "JK" }, { t: "Paspor (mask)" }, { t: "Dok" }], rows)}
+      <p class="mut" style="font-size:11px">Nomor paspor SELALU ter-mask di layar & ekspor. Ekspor: CSV manifest · CSV format regulator (peta kolom terdokumentasi, F028). Di aplikasi asli: tombol "Generate manifest berversi" membuat versi baru + mengganti status lama menjadi superseded.</p></div>
+      <div class="card"><h3>Bagasi QR — chain-of-custody</h3>
+      ${tbl([{ t: "Kode" }, { t: "Jamaah" }, { t: "Status" }, { t: "Scan", r: 1 }, { t: "Rantai" }], bags)}
+      <p class="mut" style="font-size:11px">Rantai wajib: dicetak → scan masuk → dimuat → serah terima; tag hilang dicatat sebagai status (bukan penghapusan). Setiap scan masuk audit trail. QR digambar nyata (SVG) pada aplikasi asli.</p></div>`;
+  }
+  function renderSurvei() {
+    const sv = state.surveys;
+    const avg = (k) => sv.reduce((s2, r) => s2 + r[k], 0) / sv.length;
+    const akom = avg("akomodasi"), pem = avg("pemandu"), tra = avg("transportasi"), kon = avg("konsumsi"), kes = avg("keseluruhan");
+    const rows = sv.map((r) => `<tr><td><b>${r.name}</b><div class="mut">${r.dep}</div></td><td class="r">${r.akomodasi}</td><td class="r">${r.pemandu}</td><td class="r">${r.transportasi}</td><td class="r">${r.konsumsi}</td><td class="r" style="font-weight:700">${r.keseluruhan}</td><td class="mut" style="font-size:11px">${r.comment || "—"}</td></tr>`).join("");
+    return pageHead("Survei Kepuasan Pasca-Perjalanan", "Feedback terstruktur per keberangkatan — agregat deterministik tanpa opini sistem (F027).") +
+      kpi("leads", "tone-navy", "Total respons", sv.length, "UMR-0501 (selesai)") +
+      kpi("dashboard", "tone-emerald", "Rata-rata keseluruhan", kes.toFixed(2), "skala 1–5") +
+      kpi("bell", "tone-rose", "Perlu perhatian", (kes < 3.5 ? 1 : 0) + " (transportasi " + tra.toFixed(1) + ")", "skor kategori terendah") +
+      `<div class="card"><h3>Agregat per kategori</h3>
+      ${tbl([{ t: "Kategori" }, { t: "Skor", r: 1 }, { t: "Penilaian" }], [
+        `<tr><td>Akomodasi</td><td class="r"><b>${akom.toFixed(1)}</b></td><td>${badge(akom >= 4 ? "ready" : akom >= 3.5 ? "at_risk" : "blocked")}</td></tr>`,
+        `<tr><td>Pemandu</td><td class="r"><b>${pem.toFixed(1)}</b></td><td>${badge(pem >= 4 ? "ready" : "at_risk")}</td></tr>`,
+        `<tr><td>Transportasi</td><td class="r"><b style="color:var(--rose)">${tra.toFixed(1)}</b></td><td>${badge("blocked")}</td></tr>`,
+        `<tr><td>Konsumsi</td><td class="r"><b>${kon.toFixed(1)}</b></td><td>${badge(kon >= 4 ? "ready" : "at_risk")}</td></tr>`,
+        `<tr><td>Keseluruhan</td><td class="r"><b>${kes.toFixed(1)}</b></td><td>${badge(kes >= 4 ? "ready" : "at_risk")}</td></tr>`,
+      ])}<p class="mut" style="font-size:11px">Transportasi 3,4 — konsisten dengan kasus bus telat (CASE-2026-0002): data survei & kasus saling menguatkan.</p></div>
+      <div class="card"><h3>Respons per jamaah</h3>
+      ${tbl([{ t: "Responden" }, { t: "Akom", r: 1 }, { t: "Pand", r: 1 }, { t: "Trans", r: 1 }, { t: "Konsum", r: 1 }, { t: "Keseluruhan", r: 1 }, { t: "Komentar" }], rows)}</div>`;
+  }
+  function renderSop() {
+    const rows = state.sops.map((d) => `<tr><td class="mono"><b>${d.code}</b><div class="mut">${d.title}</div></td><td class="mono">${d.version}</td><td>${badge(d.status)}</td>
+      <td>${d.effectiveFrom ? tanggal(d.effectiveFrom) : "—"}</td><td class="mut" style="font-size:11px">${d.supersededBy ? "digantikan " + d.supersededBy : d.status === "draft" ? "menunggu persetujuan" : "—"}</td></tr>`).join("");
+    return pageHead("SOP & Prosedur Berversi", "Proses berhenti bergantung ingatan staf — setiap prosedur kunci punya versi, tanggal efektif, dan riwayat pencabutan (F046).") +
+      `<div class="card"><h3>Registry SOP (${state.sops.length} baris versi)</h3>
+      ${tbl([{ t: "Kode / Judul" }, { t: "Versi" }, { t: "Status" }, { t: "Efektif" }, { t: "Catatan" }], rows)}
+      <p class="mut" style="font-size:11px">Transisi dijaga state machine: draft → efektif → dicabut. Efektif baru OTOMATIS mencabut versi efektif lama (supersededBy tercatat) — tepat satu efektif per kode, diverifikasi script (B-14). Di aplikasi asli: tombol Efektifkan / Cabut per baris, semua teraudit.</p></div>`;
+  }
+  function renderPengaturan() {
+    const now = new Date();
+    const keys = ["kurs_usd_idr", "kurs_sar_idr", "pengingat_izin_hari", "batas_anomali_pembayaran"];
+    const labels = { kurs_usd_idr: "Kurs USD→IDR (default)", kurs_sar_idr: "Kurs SAR→IDR (default)", pengingat_izin_hari: "Pengingat izin (hari)", batas_anomali_pembayaran: "Jendela anomali pembayaran (hari)" };
+    const confRows = keys.map((k) => {
+      const ef = versiEfektif(state.configItems, k, now);
+      const hist = state.configItems.filter((c) => c.key === k).sort((a, b) => b.version - a.version)
+        .map((c) => `<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--line)"><span class="mono"><b>v${c.version}</b> = ${c.value}</span> · efektif ${tanggal(c.effectiveFrom)} · oleh ${c.by} ${ef && ef.version === c.version ? badge("aktif") : ""}</div>`).join("");
+      return `<tr><td class="mono"><b>${k}</b><div class="mut">${labels[k]}</div></td><td><span style="color:var(--emerald);font-weight:700;font-family:var(--mono)">${ef ? ef.value : "—"}</span></td><td>${hist}</td></tr>`;
+    }).join("");
+    const done = state.onboarding.filter((o) => o.done).length;
+    const onbRows = state.onboarding.map((o) => `<tr><td class="mono">${o.code}</td><td>${o.title}</td><td>${o.done ? badge("selesai") + `<div class="mut" style="font-size:10px">${o.by}</div>` : '<span class="mut">menunggu</span>'}</td></tr>`).join("");
+    return pageHead("Pengaturan Tenant", "Konfigurasi berversi — koreksi tidak pernah mengubah nilai lama, selalu versi baru dengan tanggal efektif (F003). Onboarding terstruktur (F051).") +
+      `<div class="card"><h3>Konfigurasi berversi</h3>
+      ${tbl([{ t: "Kunci" }, { t: "Nilai efektif" }, { t: "Riwayat versi" }], confRows)}
+      <p class="mut" style="font-size:11px">kurs_sar_idr v2 = 4.250 baru berlaku 1 Jan 2027 — hari ini sistem tetap memakai 4.200. Koreksi selalu versi baru; baris lama utuh untuk audit (B-3a..c).</p></div>
+      <div class="card"><h3>Onboarding terstruktur (${done}/${state.onboarding.length} selesai)</h3>
+      ${tbl([{ t: "Kode" }, { t: "Langkah" }, { t: "Status" }], onbRows)}</div>`;
   }
 
   function renderDashboard() {

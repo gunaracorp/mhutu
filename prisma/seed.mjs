@@ -10,6 +10,23 @@ const D = (s) => new Date(s); // helper tanggal ISO
 const M = (juta) => juta * 1_000_000; // rupiah integer
 
 async function main() {
+  // Batch 5 — hapus tabel baru (children first, FK-safe)
+  await db.bagScan.deleteMany();
+  await db.stockMovement.deleteMany();
+  await db.kitRequirement.deleteMany();
+  await db.manifestVersion.deleteMany();
+  await db.surveyResponse.deleteMany();
+  await db.bagTag.deleteMany();
+  await db.inventoryItem.deleteMany();
+  await db.revaluationRun.deleteMany();
+  await db.fxRate.deleteMany();
+  await db.feeSchedule.deleteMany();
+  await db.anomalyFlag.deleteMany();
+  await db.broadcastMessage.deleteMany();
+  await db.onboardingTask.deleteMany();
+  await db.sopDocument.deleteMany();
+  await db.actionDraft.deleteMany();
+  await db.configItem.deleteMany();
   await db.caseUpdate.deleteMany();
   await db.caseFile.deleteMany();
   await db.supplierOrder.deleteMany();
@@ -515,11 +532,168 @@ async function main() {
     { tenantId: tenant.id, role: "DIREKTUR", title: "Ringkasan mingguan (demo)", body: "Penerimaan terekonsiliasi Rp262,5 jt · 10 booking aktif · 1 eksepsi rekonsiliasi terbuka.", severity: "info", channel: "inapp", createdAt: D("2026-12-18T07:30:00") },
   ]});
 
+  // ===== Batch 5 — F003 config berversi (v2 SAR efektif 2027 = uji resolusi versi) =====
+  await db.configItem.createMany({ data: [
+    { tenantId: tenant.id, key: "kurs_usd_idr", value: "15800", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: direktur.name, note: "Bawaan awal tenant" },
+    { tenantId: tenant.id, key: "kurs_sar_idr", value: "4200", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: direktur.name, note: "Bawaan awal tenant" },
+    { tenantId: tenant.id, key: "kurs_sar_idr", value: "4250", valueType: "int", version: 2, effectiveFrom: D("2027-01-01"), updatedByName: finance.name, note: "Kurs budget 2027 — efektif tahun depan (versi lama tetap)" },
+    { tenantId: tenant.id, key: "pengingat_izin_hari", value: "14", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: kepatuhan.name },
+    { tenantId: tenant.id, key: "batas_anomali_pembayaran", value: "7", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: finance.name },
+    { tenantId: tenant.id, key: "cutoff_penjualan", value: "7", valueType: "int", version: 1, effectiveFrom: D("2026-12-01"), updatedByName: direktur.name },
+  ]});
+
+  // ===== Batch 5 — F051 onboarding =====
+  await db.onboardingTask.createMany({ data: [
+    { tenantId: tenant.id, step: 1, code: "ONB-01", title: "Lengkapi profil tenant & slug katalog", desc: "Nama, slug publik, zona waktu operasi.", roleHint: "DIREKTUR", done: true, doneAt: D("2026-12-02T10:00:00"), doneBy: direktur.name },
+    { tenantId: tenant.id, step: 2, code: "ONB-02", title: "Daftarkan izin usaha (PIHK/SIPOU)", desc: "Registry izin + tanggal kedaluwarsa untuk pengingat otomatis.", roleHint: "KEPATUHAN", done: true, doneAt: D("2026-12-02T14:00:00"), doneBy: kepatuhan.name },
+    { tenantId: tenant.id, step: 3, code: "ONB-03", title: "Atur konfigurasi kurs & cutoff", desc: "Kurs default, cutoff penjualan, jendela anomali.", roleHint: "FINANCE", done: true, doneAt: D("2026-12-03T09:00:00"), doneBy: finance.name },
+    { tenantId: tenant.id, step: 4, code: "ONB-04", title: "Muat katalog paket & jadwal keberangkatan", desc: "Minimal 1 paket published dengan keberangkatan aktif.", roleHint: "OPERASIONAL", done: true, doneAt: D("2026-12-03T11:00:00"), doneBy: ops.name },
+    { tenantId: tenant.id, step: 5, code: "ONB-05", title: "Aktifkan jaringan agen & tingkat komisi", desc: "Kode agen, mode komisi, target tahunan.", roleHint: "DIREKTUR", done: false, doneAt: null, doneBy: null },
+    { tenantId: tenant.id, step: 6, code: "ONB-06", title: "Pelatihan tim: gate keberangkatan & rekonsiliasi", desc: "Playbook halaman kesiapan + keuangan; checklist selesai tercatat di audit.", roleHint: "DIREKTUR", done: false, doneAt: null, doneBy: null },
+  ]});
+
+  // ===== Batch 5 — F015/F016 inventaris =====
+  const invKoper = await db.inventoryItem.create({ data: { tenantId: tenant.id, sku: "KOPER-25", name: "Koper 25 kg MHUTU (demo)", category: "perlengkapan", unit: "pcs", qtyOnHand: 35, reorderPoint: 10, unitCostAmount: 850000 } });
+  const invSeragam = await db.inventoryItem.create({ data: { tenantId: tenant.id, sku: "SERAGAM-M", name: "Seragam jamaah ukuran M", category: "perlengkapan", unit: "pcs", qtyOnHand: 42, reorderPoint: 12, unitCostAmount: 320000 } });
+  const invSablon = await db.inventoryItem.create({ data: { tenantId: tenant.id, sku: "KIT-DOA", name: "Set tasbih + buku doa", category: "kit", unit: "set", qtyOnHand: 60, reorderPoint: 15, unitCostAmount: 85000 } });
+  const invBuku = await db.inventoryItem.create({ data: { tenantId: tenant.id, sku: "BUKU-MANASIK", name: "Buku manasik revisi 2026", category: "kit", unit: "pcs", qtyOnHand: 1, reorderPoint: 60, unitCostAmount: 45000 } });
+  await db.stockMovement.createMany({ data: [
+    { tenantId: tenant.id, itemId: invKoper.id, kind: "PEMBELIAN", qty: 40, balanceAfter: 40, refType: "SupplierOrder", refId: "PO-2026-0001", note: "Pengiriman gelombang 1 (demo)", actorName: ops.name, occurredAt: D("2026-12-05T10:00:00") },
+    { tenantId: tenant.id, itemId: invKoper.id, kind: "PENGELUARAN", qty: -5, balanceAfter: 35, refType: "Departure", refId: "UMR-0101", note: "Sampel distribusi uji kualitas", actorName: ops.name, occurredAt: D("2026-12-10T10:00:00") },
+    { tenantId: tenant.id, itemId: invSeragam.id, kind: "PEMBELIAN", qty: 45, balanceAfter: 45, note: "Pembelian awal (demo)", actorName: ops.name, occurredAt: D("2026-12-05T10:10:00") },
+    { tenantId: tenant.id, itemId: invSeragam.id, kind: "PENGELUARAN", qty: -3, balanceAfter: 42, refType: "Departure", refId: "UMR-0101", note: "Cek ukuran jamaah besar", actorName: ops.name, occurredAt: D("2026-12-11T09:00:00") },
+    { tenantId: tenant.id, itemId: invSablon.id, kind: "PEMBELIAN", qty: 60, balanceAfter: 60, note: "Pembelian awal (demo)", actorName: ops.name, occurredAt: D("2026-12-05T10:20:00") },
+    { tenantId: tenant.id, itemId: invBuku.id, kind: "PEMBELIAN", qty: 50, balanceAfter: 50, note: "Pembelian awal (demo)", actorName: ops.name, occurredAt: D("2026-12-06T09:00:00") },
+    { tenantId: tenant.id, itemId: invBuku.id, kind: "PENGELUARAN", qty: -49, balanceAfter: 1, refType: "Departure", refId: "UMR-2611", note: "Distribusi penuh batch UMR-2611 (demo)", actorName: ops.name, occurredAt: D("2026-11-01T08:00:00") },
+  ]});
+  await db.kitRequirement.createMany({ data: [
+    { departureId: deps[0].id, itemId: invKoper.id, qtyPerPilgrim: 1 },
+    { departureId: deps[0].id, itemId: invSeragam.id, qtyPerPilgrim: 1 },
+    { departureId: deps[0].id, itemId: invSablon.id, qtyPerPilgrim: 1 },
+    { departureId: deps[0].id, itemId: invBuku.id, qtyPerPilgrim: 1 },
+    { departureId: deps[1].id, itemId: invKoper.id, qtyPerPilgrim: 1 },
+    { departureId: deps[1].id, itemId: invSablon.id, qtyPerPilgrim: 1 },
+  ]});
+
+  // ===== Batch 5 — F011 kurs & F014 fee =====
+  await db.fxRate.createMany({ data: [
+    { tenantId: tenant.id, currency: "SAR", rateToIdr: 4200, asOf: D("2026-12-01"), source: "manual_terdokumentasi" },
+    { tenantId: tenant.id, currency: "SAR", rateToIdr: 4250, asOf: D("2026-12-18"), source: "manual_terdokumentasi" },
+    { tenantId: tenant.id, currency: "USD", rateToIdr: 15800, asOf: D("2026-12-18"), source: "manual_terdokumentasi" },
+  ]});
+  await db.feeSchedule.createMany({ data: [
+    { tenantId: tenant.id, channel: "transfer_bca", feeBps: 0, fixedFeeAmount: 0, settlementDays: 1, active: true },
+    { tenantId: tenant.id, channel: "va_mandiri", feeBps: 4, fixedFeeAmount: 2500, settlementDays: 1, active: true },
+    { tenantId: tenant.id, channel: "gateway", feeBps: 29, fixedFeeAmount: 0, settlementDays: 2, active: true },
+    { tenantId: tenant.id, channel: "tunai", feeBps: 0, fixedFeeAmount: 0, settlementDays: 0, active: true },
+  ]});
+
+  // ===== Batch 5 — F046 SOP berversi =====
+  await db.sopDocument.createMany({ data: [
+    { tenantId: tenant.id, code: "SOP-DEP-01", title: "Prosedur gate keberangkatan H-7", version: "v1.0", status: "dicabut", effectiveFrom: D("2026-08-01"), summary: "Checklist awal gate keberangkatan (dicabut: diganti v2.0).", ownerRole: "OPERASIONAL", supersededBy: "SOP-DEP-01@v2.0", createdAt: D("2026-07-20") },
+    { tenantId: tenant.id, code: "SOP-DEP-01", title: "Prosedur gate keberangkatan H-7 (hard gate)", version: "v2.0", status: "efektif", effectiveFrom: D("2026-12-01"), summary: "Hard blocker mengalahkan persentase kesiapan; keputusan DILARANG otomatis bila gate blocked. Bukti: readiness + audit.", ownerRole: "OPERASIONAL", createdAt: D("2026-11-28") },
+    { tenantId: tenant.id, code: "SOP-FIN-02", title: "Rekonsiliasi penerimaan harian", version: "v1.0", status: "efektif", effectiveFrom: D("2026-10-01"), summary: "Setiap penerimaan dicocokkan mutasi rekening; eksepsi masuk antrean pemeriksaan; posting jurnal otomatis.", ownerRole: "FINANCE", createdAt: D("2026-09-25") },
+    { tenantId: tenant.id, code: "SOP-FIN-02", title: "Rekonsiliasi penerimaan harian (draf revisi fee)", version: "v1.1", status: "draft", summary: "Tambahan: pemetaan fee kanal (F014) sebelum pencocokan setoran bersih.", ownerRole: "FINANCE", createdAt: D("2026-12-17") },
+  ]});
+
+  // ===== Batch 5 — F027 survei (UMR-2611 completed) =====
+  const dep2611 = deps[5];
+  await db.surveyResponse.createMany({ data: [
+    { tenantId: tenant.id, departureId: dep2611.id, respondentName: "Hj. Siti Aminah", qAkomodasi: 4, qPemandu: 5, qTransportasi: 3, qKonsumsi: 4, qKeseluruhan: 4, comment: "Hotel bagus, bus menit terakhir sering molor.", submittedAt: D("2026-11-20T10:00:00") },
+    { tenantId: tenant.id, departureId: dep2611.id, respondentName: "Karno Widodo", qAkomodasi: 5, qPemandu: 5, qTransportasi: 3, qKonsumsi: 5, qKeseluruhan: 5, comment: "Muthawwif sangat membantu.", submittedAt: D("2026-11-21T12:00:00") },
+    { tenantId: tenant.id, departureId: dep2611.id, respondentName: "Fatimah Zahra", qAkomodasi: 4, qPemandu: 4, qTransportasi: 4, qKonsumsi: 4, qKeseluruhan: 4, comment: null, submittedAt: D("2026-11-22T08:30:00") },
+    { tenantId: tenant.id, departureId: dep2611.id, respondentName: "Bagus Prakoso", qAkomodasi: 4, qPemandu: 5, qTransportasi: 3, qKonsumsi: 3, qKeseluruhan: 4, comment: "Konsumsi kota Madinah bisa lebih variatif.", submittedAt: D("2026-11-22T18:00:00") },
+    { tenantId: tenant.id, departureId: dep2611.id, respondentName: "Ratna Juwita", qAkomodasi: 5, qPemandu: 4, qTransportasi: 4, qKonsumsi: 4, qKeseluruhan: 5, comment: null, submittedAt: D("2026-11-23T09:15:00") },
+  ]});
+
+  // ===== Batch 5 — F026 bagasi (rantai penuh untuk UMR-2611; bagas2 masih dicetak) =====
+  const bp2611 = await db.bookingPilgrim.findMany({
+    where: { booking: { tenantId: tenant.id, departureId: dep2611.id }, status: "ikut" },
+    include: { pilgrim: true },
+    take: 4,
+  });
+  const bagCodes = [];
+  for (let i = 0; i < bp2611.length; i++) {
+    const code = `BAG-UMR-2611-${String(i + 1).padStart(2, "0")}`;
+    bagCodes.push(code);
+    const tag = await db.bagTag.create({
+      data: {
+        tenantId: tenant.id, departureId: dep2611.id, pilgrimId: bp2611[i].pilgrimId,
+        code, qrPayload: `mhutu-bag-v1|${code}|B${dep2611.id}P${bp2611[i].pilgrimId}`,
+        status: "diserahterima",
+      },
+    });
+    await db.bagScan.createMany({ data: [
+      { tagId: tag.id, kind: "SCAN_MASUK", actorName: ops.name, note: "Pengumpulan bandara Soetta (demo)", scannedAt: D("2026-11-08T04:00:00") },
+      { tagId: tag.id, kind: "MUAT", actorName: "Petugas bus (demo)", note: "Dimuat bus group 1", scannedAt: D("2026-11-08T05:30:00") },
+      { tagId: tag.id, kind: "SERAH", actorName: ops.name, note: "Diterima jamaah — tanpa insiden", scannedAt: D("2026-11-08T21:00:00") },
+    ]});
+  }
+  // 1 tag hilang (dari status dimuat) — insiden tercatat, bukan penghapusan
+  const bp0101 = await db.bookingPilgrim.findMany({
+    where: { booking: { tenantId: tenant.id, departureId: deps[0].id }, status: "ikut" },
+    include: { pilgrim: true },
+    take: 2,
+  });
+  const tagHilang = await db.bagTag.create({
+    data: { tenantId: tenant.id, departureId: deps[0].id, pilgrimId: bp0101[0].pilgrimId, code: "BAG-UMR-0101-01", qrPayload: `mhutu-bag-v1|BAG-UMR-0101-01|B${deps[0].id}P${bp0101[0].pilgrimId}`, status: "di_scan_masuk" },
+  });
+  await db.bagScan.create({ data: { tagId: tagHilang.id, kind: "SCAN_MASUK", actorName: ops.name, note: "Pengumpulan kantor cabang (demo)", scannedAt: D("2026-12-15T08:00:00") } });
+
+  // ===== Batch 5 — F045 broadcast =====
+  // Hitung audiens broadcast JUJUR dari consent (pemasaran disetujui) — sama dengan logika kirim
+  const consentsMarketing = await db.consent.findMany({
+    where: { pilgrim: { tenantId: tenant.id }, purposeCode: "pemasaran", status: "disetujui" },
+    select: { pilgrimId: true },
+  });
+  const consentIds = new Set(consentsMarketing.map((c) => c.pilgrimId));
+  const b0101 = await db.bookingPilgrim.findMany({
+    where: { booking: { tenantId: tenant.id, departureId: deps[0].id, status: { in: ["pending_payment", "confirmed", "completed"] } }, status: "ikut" },
+    include: { pilgrim: true },
+  });
+  let bcRecipient = 0, bcSuppressed = 0;
+  for (const bp of b0101) {
+    if (bp.pilgrim.recordStatus === "aktif" && consentIds.has(bp.pilgrimId) && bp.pilgrim.phone) bcRecipient += 1;
+    else bcSuppressed += 1;
+  }
+  await db.broadcastMessage.createMany({ data: [
+    { tenantId: tenant.id, title: "Manasik akbar 28 Desember 2026", body: "Undangan manasik akbar untuk jamaah UMR-0101 (kirim patuh-consent) — detail agenda menyusul dari pendamping.", channel: "inapp", audience: "jamaah_keberangkatan", audienceRefId: deps[0].id, status: "terkirim", sentAt: D("2026-12-17T09:00:00"), recipientCount: bcRecipient, suppressedCount: bcSuppressed, consentVersion: "v1.0", sentBy: sales.name, createdAt: D("2026-12-16T15:00:00") },
+    { tenantId: tenant.id, title: "Alumni Umrah — program lanjutan Haji Khusus", body: "Kepada alumni umrah: kuota terbatas program haji khusus 2027. Hubungi pendamping Anda.", channel: "wa_stub", audience: "alumni", status: "terjadwal", scheduledFor: D("2027-01-05T09:00:00"), createdAt: D("2026-12-17T16:00:00") },
+  ]});
+
+  // ===== Batch 5 — F025 manifest berversi untuk UMR-0101 (snapshot + konflik + checksum) =====
+  const bookingsM = await db.booking.findMany({
+    where: { tenantId: tenant.id, departureId: deps[0].id, status: { in: ["pending_payment", "confirmed", "completed"] } },
+    include: { pilgrims: { where: { status: "ikut" }, include: { pilgrim: { include: { documents: true } } } } },
+  });
+  const mRows = [];
+  let mNo = 0;
+  const konflik = [];
+  for (const b of bookingsM) {
+    for (const bp of b.pilgrims) {
+      mNo += 1;
+      const expiry = bp.pilgrim.passportExpiry ? bp.pilgrim.passportExpiry.toISOString().slice(0, 10) : null;
+      const docVerified = bp.pilgrim.documents.filter((d) => d.status === "terverifikasi").length;
+      mRows.push({ no: mNo, bookingCode: b.code, pilgrimName: bp.pilgrim.fullName, gender: bp.pilgrim.gender, passengerType: bp.passengerType, passportMasked: bp.pilgrim.passportMasked, passportExpiry: expiry, docVerified, docTotal: bp.pilgrim.documents.length, phoneMasked: bp.pilgrim.phone ? bp.pilgrim.phone.replace(/(\d{4})\d+(\d{2})/, "$1***$2") : null });
+      if (!bp.pilgrim.passportMasked) konflik.push({ code: "C1", row: mNo, detail: `${bp.pilgrim.fullName}: nomor paspor belum tercatat` });
+      if (bp.pilgrim.documents.length > 0 && docVerified < bp.pilgrim.documents.length) konflik.push({ code: "C2", row: mNo, detail: `${bp.pilgrim.fullName}: dokumen terverifikasi ${docVerified}/${bp.pilgrim.documents.length}` });
+      if (expiry && deps[0].returnDate && new Date(expiry) < deps[0].returnDate) konflik.push({ code: "C3", row: mNo, detail: `${bp.pilgrim.fullName}: paspor kedaluwarsa ${expiry} sebelum kepulangan` });
+    }
+  }
+  const checksumM = createHash("sha256").update(`mhutu-manifest-v1|${1}|` + mRows.map((r) => [r.no, r.bookingCode, r.pilgrimName, r.gender ?? "", r.passportMasked ?? "", r.passportExpiry ?? ""].join("|")).join("\n")).digest("hex");
+  await db.manifestVersion.create({ data: {
+    departureId: deps[0].id, version: 1, status: "aktif", pilgrimCount: mRows.length,
+    payloadJson: JSON.stringify(mRows), conflictsJson: JSON.stringify(konflik),
+    checksum: checksumM, generatedBy: ops.name, generatedRole: "OPERASIONAL", generatedAt: D("2026-12-17T16:40:00"),
+  } });
+
   console.log("Seed selesai:", {
     users: users.length, leads: leads.length, pilgrims: pilgrims.length,
     bookings: 10, departures: 6, packages: packages.length,
     jurnal: jrn, vault: 3, notifikasi: 8, komisi: 2, refund: 2, tier: 3,
     kebijakan: 5, pemasok: 4, po: 6, kasus: 3,
+    config: 6, onboarding: 6, inventaris: 4, kit: 6, kurs: 3, fee: 4, sop: 4,
+    survei: 5, bagasi: bp2611.length + 1, broadcast: 2, manifest: mRows.length + " baris v1",
   });
 }
 

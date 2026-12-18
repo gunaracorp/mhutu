@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Badge, Alert, Icon } from "@/components/ui";
 import { tanggal } from "@/lib/format";
 import { LEAD_TRANSITIONS, label } from "@/lib/state";
+import { skorLead, kelasSkor } from "@/lib/skor";
 import { buatLead, ubahStatusLead, hapusFollowUp } from "./actions";
 
 export const metadata = { title: "CRM — Leads" };
@@ -28,7 +29,7 @@ export default async function LeadsPage({
 
   const leads = await db.lead.findMany({
     where: { tenantId: user.tenantId, ...(status ? { status } : {}) },
-    include: { assignedUser: true, convertedPilgrim: true },
+    include: { assignedUser: true, convertedPilgrim: true, bookings: { select: { id: true } } },
     orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
   });
 
@@ -123,6 +124,7 @@ export default async function LeadsPage({
             <thead>
               <tr>
                 <th>Prospek</th>
+                <th>Skor (explainable)</th>
                 <th>Sumber</th>
                 <th>Pemilik</th>
                 <th>Follow-up</th>
@@ -139,6 +141,29 @@ export default async function LeadsPage({
                       <p className="font-bold text-navy-950">{l.name}</p>
                       <p className="text-xs text-slate-500">{l.phone ?? "—"} {l.email ? `· ${l.email}` : ""}</p>
                       {l.notes ? <p className="mt-1 max-w-sm text-[11px] italic text-slate-400">{l.notes}</p> : null}
+                    </td>
+                    <td>
+                      {(() => {
+                        const { skor, faktor } = skorLead(l, new Date());
+                        const { kelas, tone } = kelasSkor(skor);
+                        return (
+                          <details>
+                            <summary className="cursor-pointer list-none">
+                              <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ${tone}`}>
+                                {skor} · {kelas}
+                              </span>
+                              <span className="ml-1 text-[10px] font-semibold text-slate-400">faktor?</span>
+                            </summary>
+                            <div className="mt-1 w-56 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                              {faktor.map((f) => (
+                                <p key={f.nama} className="text-[10px] text-slate-600">
+                                  <b>{f.nama}</b> +{f.poin} — {f.detail}
+                                </p>
+                              ))}
+                            </div>
+                          </details>
+                        );
+                      })()}
                     </td>
                     <td>
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">

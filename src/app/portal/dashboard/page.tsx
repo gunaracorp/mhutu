@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { portalUpload } from "../actions";
 import { getPortalBooking } from "@/lib/portal";
 import { Card, CardHeader, Badge, Alert, Icon, ProgressBar } from "@/components/ui";
 import { tanggal, rupiah, hariLagi } from "@/lib/format";
@@ -25,7 +26,12 @@ const PROGRAM = [
   { t: "Keberangkatan", d: "Handling bandara, pendamping kelompok, hotel Makkah & Madinah." },
 ];
 
-export default async function PortalDashboardPage() {
+export default async function PortalDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string; ok?: string }>;
+}) {
+  const { err, ok } = await searchParams;
   const booking = await getPortalBooking();
   if (!booking) redirect("/portal?err=sesi");
 
@@ -177,6 +183,30 @@ export default async function PortalDashboardPage() {
           </ol>
         </Card>
       </div>
+
+      {/* Batch 5 — F042 upload dokumen self-service */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Unggah dokumen Anda (self-service)"
+          desc="PDF/JPG/PNG maksimal 5 MB. Berkas masuk brankas privat terenkripsi kontainernya di produksi; staf memverifikasi sebelum checklist Anda naik ke terverifikasi."
+        />
+        {err === "upload_isi" ? <div className="mx-5 mt-3"><Alert kind="error">Pilih berkas terlebih dahulu.</Alert></div> : null}
+        {err === "upload_besar" ? <div className="mx-5 mt-3"><Alert kind="error">Berkas melebihi 5 MB.</Alert></div> : null}
+        {err === "upload_tipe" ? <div className="mx-5 mt-3"><Alert kind="error">Tipe berkas tidak dikenali — hanya PDF/JPG/PNG.</Alert></div> : null}
+        {err === "upload_virus" ? <div className="mx-5 mt-3"><Alert kind="error">Berkas gagal pemindaian keamanan.</Alert></div> : null}
+        {ok === "upload" ? <div className="mx-5 mt-3"><Alert kind="success">Dokumen terkirim — terima kasih. Status verifikasi akan diperbarui oleh staf.</Alert></div> : null}
+        <form action={portalUpload} className="grid gap-3 px-5 py-4 sm:grid-cols-3">
+          <select name="docType" className="input">
+            <option value="paspor">Paspor</option>
+            <option value="foto_4x6">Foto 4x6</option>
+            <option value="ktp">KTP</option>
+            <option value="kartu_vaksin">Kartu vaksin</option>
+            <option value="buku_manasik">Buku manasik</option>
+          </select>
+          <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" className="input sm:col-span-1" required />
+          <button type="submit" className="btn-primary btn-sm sm:col-span-1">Unggah ke brankas</button>
+        </form>
+      </Card>
 
       <p className="text-center text-[11px] text-slate-400">
         Login portal tercatat pada audit trail penyelenggara (PORTAL_LOGIN) · demo MHUTU — data sintetis

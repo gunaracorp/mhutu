@@ -3,7 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Badge, Alert, KpiCard, EmptyState, Icon } from "@/components/ui";
 import { tanggal, rupiah } from "@/lib/format";
 import { label } from "@/lib/state";
-import { catatPembayaran, prosesReceipt, voidInvoice, ajukanRefund, setujuiRefundL1, setujuiRefundL2, prosesRefund, batalkanRefund } from "./actions";
+import { hitungRevaluasi, deteksiAnomali, hitungFee } from "@/lib/keuangan5";
+import { catatPembayaran, prosesReceipt, voidInvoice, ajukanRefund, setujuiRefundL1, setujuiRefundL2, prosesRefund, batalkanRefund, catatKurs, jalankanRevaluasi, jalankanAnomali, putuskanAnomali } from "./actions";
 
 export const metadata = { title: "Keuangan" };
 
@@ -22,7 +23,7 @@ export default async function KeuanganPage({
   const user = await requireUser("keuangan");
   const { err, sisa } = await searchParams;
 
-  const [invoices, receipts, refunds] = await Promise.all([
+  const [invoices, receipts, refunds, poValas, fxRates, feeSchedules, anomalyFlags, revaluationRuns, allReceipts] = await Promise.all([
     db.invoice.findMany({
       where: { tenantId: user.tenantId },
       include: { booking: { include: { departure: { include: { package: true } } } }, receipts: { include: { allocations: true } } },
@@ -38,6 +39,18 @@ export default async function KeuanganPage({
       include: { booking: true, receipt: true },
       orderBy: { id: "desc" },
     }),
+    db.supplierOrder.findMany({
+      where: { tenantId: user.tenantId, currency: { not: "IDR" }, status: { in: ["dipesan", "dikonfirmasi"] } },
+      include: { supplier: true },
+    }),
+    db.fxRate.findMany({ where: { tenantId: user.tenantId }, orderBy: [{ asOf: "desc" }, { id: "desc" }] }),
+    db.feeSchedule.findMany({ where: { tenantId: user.tenantId }, orderBy: { channel: "asc" } }),
+    db.anomalyFlag.findMany({ where: { tenantId: user.tenantId }, orderBy: { detectedAt: "desc" }, take: 12 }),
+    db.revaluationRun.findMany({ where: { tenantId: user.tenantId }, orderBy: { createdAt: "desc" }, take: 6 }),
+    db.receipt.findMany({
+      where: { tenantId: user.tenantId },
+      select: { id: true, number: true, bookingId: true, amount: true, providerRef: true, channel: true, receivedAt: true, verificationStatus: true },
+    }),
   ]);
 
   const totalTagihan = invoices.filter((i) => ["issued", "partially_paid", "overdue", "paid"].includes(i.status)).reduce((s, i) => s + i.totalAmount, 0);
@@ -45,6 +58,18 @@ export default async function KeuanganPage({
   const piutang = invoices
     .filter((i) => ["issued", "partially_paid", "overdue"].includes(i.status))
     .reduce((s, i) => s + (i.totalAmount - i.receipts.filter((r) => r.verificationStatus !== "reversed").reduce((s2, r) => s2 + r.allocations.reduce((s3, a) => s3 + a.amount, 0), 0)), 0);
+
+  // F011 — pratinjau revaluasi per mata uang (deterministik)
+  const pratinjauReval = ["SAR", "USD"].map((cur) => {
+    const orders = poValas.filter((o) => o.currency === cur).map((o) => ({ currency: cur, amount: o.amount, rateToIdr: o.rateToIdr, status: o.status }));
+    const kursTerbaru = fxRates.find((f) => f.currency === cur);
+    const hitung = kursTerbaru ? hitungRevaluasi(orders, kursTerbaru.rateToIdr) : null;
+    return { currency: cur, kursTerbaru: kursTerbaru ?? null, hitung, poCount: orders.length };
+  });
+
+  // F012 — pratinjau deteksi anomali (belum disimpan — disimpan lewat aksi)
+  const anomaliPratinjau = deteksiAnomali(allReceipts, 7);
+  const kunciAnomaliAda = new Set(anomalyFlags.filter((f) => f.status !== "diabaikan").map((f) => `${f.kind}|${f.refId}`));
 
   const pesanErr: Record<string, string> = {
     amount: "Nominal pembayaran harus di atas nol.",
@@ -60,6 +85,9 @@ export default async function KeuanganPage({
     refund_lebih: `Nominal refund melebihi sisa refundable${sisa ? ` (sisa: ${rupiah(Number(sisa))})` : ""}.`,
     refund_parsial_ada: `Refund penuh tidak dapat diajukan: sudah ada refund parsial yang diproses. Gunakan refund parsial untuk sisa${sisa ? ` ${rupiah(Number(sisa))}` : ""}.`,
     refund_peran: "Persetujuan/proses refund dijaga peran: L1 khusus Direktur, L2 & proses khusus Finance.",
+    anomali_peran: "Modul revaluasi & anomali terbatas untuk Direktur dan Finance.",
+    kurs_kosong: "Catat kurs terbaru terlebih dahulu sebelum revaluasi.",
+    reval_nihil: "Tidak ada eksposur terbuka untuk mata uang tersebut (atau selisih kurs nol).",
   };
 
   return (
@@ -317,6 +345,135 @@ export default async function KeuanganPage({
             </table>
           </div>
         )}
+      </Card>
+
+      {/* ===== Batch 5 — F011 Revaluasi kurs ===== */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Revaluasi kurs eksposur pemasok (F011)"
+          desc="Selisih kurs atas PO valas terbuka (dipesan/dikonfirmasi) — posting jurnal berimbang: rugi → DR Beban Selisih Kurs, laba → CR Pendapatan Selisih Kurs."
+        />
+        <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
+          {pratinjauReval.map((r) => (
+            <div key={r.currency} className="rounded-xl border border-slate-200 p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-bold text-navy-950">{r.currency} → IDR</p>
+                <p className="text-xs text-slate-500">
+                  kurs terbaru: <span className="font-mono font-bold text-navy-900">{r.kursTerbaru ? r.kursTerbaru.rateToIdr.toLocaleString("id-ID") : "—"}</span>
+                  {r.kursTerbaru ? <span className="text-slate-400"> ({tanggal(r.kursTerbaru.asOf)})</span> : null}
+                </p>
+              </div>
+              {r.hitung ? (
+                <div className="mt-2 space-y-1 text-xs text-slate-600">
+                  <p>Eksposur: <b>{r.hitung.exposureFx.toLocaleString("id-ID")} {r.currency}</b> ({r.poCount} PO terbuka)</p>
+                  <p>Kurs lock rata-rata tertimbang: <b>{r.hitung.ratePrev.toLocaleString("id-ID")}</b> → terbaru <b>{r.kursTerbaru?.rateToIdr.toLocaleString("id-ID")}</b></p>
+                  <p className={r.hitung.gainLossAmount > 0 ? "font-bold text-rose-700" : "font-bold text-emerald-700"}>
+                    {r.hitung.gainLossAmount > 0 ? "Rugi kurs" : "Laba kurs"} (pra-revaluasi): Rp {Math.abs(r.hitung.gainLossAmount).toLocaleString("id-ID")}
+                  </p>
+                  <form action={jalankanRevaluasi}>
+                    <input type="hidden" name="currency" value={r.currency} />
+                    <button type="submit" className="btn-primary btn-sm mt-1">Jalankan revaluasi & posting jurnal</button>
+                  </form>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-slate-400">Tidak ada PO {r.currency} terbuka — tidak ada yang direvaluasi.</p>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-3 border-t border-slate-100 px-5 py-4 sm:grid-cols-2">
+          <form action={catatKurs} className="flex flex-wrap items-end gap-2">
+            <select name="currency" className="input !w-28"><option value="SAR">SAR</option><option value="USD">USD</option></select>
+            <input name="rateToIdr" type="number" className="input !w-36" placeholder="IDR / unit" />
+            <input name="asOf" type="date" className="input !w-40" />
+            <button type="submit" className="btn-ghost btn-sm">Catat kurs</button>
+          </form>
+          <div className="text-[11px] text-slate-500">
+            {revaluationRuns.length === 0 ? "Belum ada revaluasi dijalankan." : revaluationRuns.slice(0, 3).map((rr) => (
+              <p key={rr.id}>
+                <span className="font-mono font-bold text-navy-900">{rr.journalNumber}</span> — {rr.currency} {rr.exposureFx.toLocaleString("id-ID")} @{rr.ratePrev}→{rr.rateNew} · {rr.gainLossAmount > 0 ? "rugi" : "laba"} Rp {Math.abs(rr.gainLossAmount).toLocaleString("id-ID")}
+              </p>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {/* ===== Batch 5 — F012 Anomali ===== */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Deteksi anomali pembayaran (F012)"
+          desc="Aturan deterministik: A1 pembayaran ganda per booking dalam jendela config (default 7 hari) · A2 providerRef dipakai lebih dari satu penerimaan. Bendera bukan vonis — keputusan manusia."
+          action={
+            <form action={jalankanAnomali}>
+              <button type="submit" className="btn-primary btn-sm">Jalankan scan</button>
+            </form>
+          }
+        />
+        {anomaliPratinjau.filter((a) => !kunciAnomaliAda.has(`${a.kind}|${a.refId}`)).length > 0 ? (
+          <div className="mx-5 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            {anomaliPratinjau.filter((a) => !kunciAnomaliAda.has(`${a.kind}|${a.refId}`)).length} temuan baru belum tersimpan — jalankan scan untuk mencatat bendera.
+          </div>
+        ) : null}
+        {anomalyFlags.length === 0 ? (
+          <p className="px-5 py-6 text-center text-sm text-slate-500">Belum ada bendera anomali tercatat.</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {anomalyFlags.map((f) => (
+              <div key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-600">{label(f.kind)}</span>
+                    <Badge s={f.severity} />
+                    <Badge s={f.status} />
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">{f.detail}</p>
+                  <p className="text-[10px] text-slate-400">terdeteksi {tanggal(f.detectedAt)}{f.reviewedBy ? ` · diputuskan oleh ${f.reviewedBy}` : ""}</p>
+                </div>
+                {f.status === "terbuka" ? (
+                  <div className="flex gap-2">
+                    <form action={putuskanAnomali}>
+                      <input type="hidden" name="flagId" value={f.id} /><input type="hidden" name="next" value="ditinjau" />
+                      <button type="submit" className="btn-ghost btn-sm">Tandai ditinjau</button>
+                    </form>
+                    <form action={putuskanAnomali}>
+                      <input type="hidden" name="flagId" value={f.id} /><input type="hidden" name="next" value="diabaikan" />
+                      <button type="submit" className="btn-ghost btn-sm">Abaikan</button>
+                    </form>
+                  </div>
+                ) : f.status === "ditinjau" ? (
+                  <form action={putuskanAnomali}>
+                    <input type="hidden" name="flagId" value={f.id} /><input type="hidden" name="next" value="diabaikan" />
+                    <button type="submit" className="btn-ghost btn-sm">Abaikan</button>
+                  </form>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* ===== Batch 5 — F014 Fee & settlement ===== */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Fee kanal & net settlement (F014)"
+          desc="Simulasi net diterima per kanal: bruto − (bruto × feeBps/10.000) − fee tetap. Setoran bersih ≠ bruto — dipetakan sebelum rekonsiliasi."
+        />
+        <div className="grid gap-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+          {(feeSchedules.length > 0 ? feeSchedules : []).map((f) => {
+            const simulasi = hitungFee(10_000_000, f);
+            return (
+              <div key={f.id} className="rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-bold text-navy-950">{label(f.channel) ?? f.channel}</p>
+                <p className="mt-1 text-xs text-slate-500">fee {(f.feeBps / 100).toFixed(2)}% + Rp {f.fixedFeeAmount.toLocaleString("id-ID")}</p>
+                <p className="text-[11px] text-slate-400">settlement {f.settlementDays} hari · {f.active ? "aktif" : "nonaktif"}</p>
+                <p className="mt-2 text-xs">Simulasi bruto Rp 10 jt → fee <b className="text-rose-700">Rp {simulasi.feeAmount.toLocaleString("id-ID")}</b>, net <b className="text-emerald-700">Rp {simulasi.net.toLocaleString("id-ID")}</b></p>
+              </div>
+            );
+          })}
+          {feeSchedules.length === 0 ? (
+            <p className="text-xs text-slate-400 sm:col-span-4">Jadwal fee kanal belum diatur — seed Batch 5 mengisi contoh (transfer BCA, VA Mandiri, gateway).</p>
+          ) : null}
+        </div>
       </Card>
 
       <p className="mt-5 text-xs leading-relaxed text-slate-500">

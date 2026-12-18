@@ -17,11 +17,11 @@ export type SessionUser = {
 
 // Permission per halaman/modul — deny by default
 export const ROLE_PAGES: Record<Role, string[]> = {
-  DIREKTUR: ["dashboard", "leads", "jamaah", "vault", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "pemasok", "kasus", "tanya", "proyeksi"],
-  FINANCE: ["dashboard", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "vault", "kepatuhan", "notifikasi", "audit", "proyeksi", "tanya", "kasus"],
-  SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "tanya"],
-  OPERASIONAL: ["dashboard", "jamaah", "vault", "paket", "keberangkatan", "booking", "notifikasi", "pemasok", "kasus", "tanya"],
-  KEPATUHAN: ["dashboard", "jamaah", "vault", "kepatuhan", "notifikasi", "audit", "kasus", "tanya"],
+  DIREKTUR: ["dashboard", "leads", "jamaah", "vault", "paket", "keberangkatan", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "pemasok", "kasus", "tanya", "proyeksi", "pengaturan", "inventaris", "survei", "sop"],
+  FINANCE: ["dashboard", "booking", "keuangan", "komisi", "laporan", "pajak", "analitik", "vault", "kepatuhan", "notifikasi", "audit", "proyeksi", "tanya", "kasus", "pengaturan"],
+  SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "tanya", "survei"],
+  OPERASIONAL: ["dashboard", "jamaah", "vault", "paket", "keberangkatan", "booking", "notifikasi", "pemasok", "kasus", "tanya", "inventaris", "survei", "sop"],
+  KEPATUHAN: ["dashboard", "jamaah", "vault", "kepatuhan", "notifikasi", "audit", "kasus", "tanya", "sop"],
 };
 
 export function canSeeMoney(role: Role): boolean {

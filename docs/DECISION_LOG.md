@@ -295,6 +295,94 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
 - Dampak: H-11 terverifikasi (SALES halaman tanya 200); penolakan metrik uang di dalam
   action berstatus IMPLEMENTED (logika server) — pengujian aksi ber-status e2e menyusul.
 
+## ADR-019 — Konfigurasi tenant berversi + onboarding baku (F003, F051)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Konteks: benchmark F003 (konfigurasi per tenant) dan F051 (onboarding) belum ter-install;
+  konfigurasi lama berupa nilai tunggal tanpa riwayat.
+- Keputusan: ConfigItem berversi (key, version, effectiveFrom) — koreksi SELALU versi baru,
+  baris lama tidak pernah diubah (pola sama dengan PolicyItem ADR-017). Resolusi nilai
+  efektif = versi dengan effectiveFrom terbaru yang sudah lewat. OnboardingTask = 6 langkah
+  aktivasi baku per tenant dengan penuntasan teraudit.
+- Dampak: B-3a..c PASS (resolusi sekarang vs masa depan, baris lama utuh); katalog kunci
+  bawaan (kurs, cutoff, jendela anomali, pengingat izin) terdokumentasi di lib/config.ts.
+
+## ADR-020 — Keuangan Batch 5: revaluasi kurs, anomali, fee kanal (F011, F012, F014)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan:
+  (a) Revaluasi = eksposur PO valas terbuka (dipesan/dikonfirmasi) × selisih kurs lock
+      rata-rata tertimbang vs FxRate terbaru; posting jurnal berimbang: rugi →
+      DR 5-5300 / CR 2-2400; laba → DR 1-4500 / CR 4-4200 (akun baru di AKUN).
+  (b) Anomali deterministik dua aturan: A1 pembayaran ganda per booking dalam jendela
+      config (default 7 hari), A2 providerRef dipakai ≥2 receipt non-reversed; bendera
+      bukan vonis — tinjau/abaikan hanya manusia dan teraudit.
+  (c) FeeSchedule per kanal (feeBps + fixedFee); net = bruto − fee — dipakai sebelum
+      pencocokan setoran bersih.
+- Dampak: B-9..B-11 PASS; ledger tetap seimbang (B-1); tanpa false positive pada seed.
+
+## ADR-021 — Inventaris: kartu stok append-only + readiness kit (F015, F016)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan: StockMovement APPEND-ONLY (koreksi = movement penyesuaian); qtyOnHand
+  denormalisasi yang selalu == Σ movement (diverifikasi B-4); saldo negatif DITOLAK.
+  KitRequirement per keberangkatan (qtyPerPilgrim); kebutuhan = qtyPerPilgrim × jamaah
+  terkonfirmasi — tanpa perkiraan manual. Multi-gudang & costing jurnal = Fase 16.
+- Dampak: B-4, B-5a/b PASS; kekurangan kit ≤30 hari keberangkatan ditandai ring merah.
+
+## ADR-022 — Skor EXPLAINABLE: lead, dekomposisi varians, kesehatan (F018, F034, F035)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan: SEMUA skor menampilkan faktor & bobot terbuka — berkebalikan dengan praktik
+  skor tertutup. (a) Skor lead v1: sumber (30) + kontak (20) + pipeline (25) +
+  follow-up (15) + booking (10); (b) dekomposisi varians: ΔR = ΔV·P0 + V1·ΔP —
+  identitas eksak TANPA sisa interaksi; (c) kesehatan komposit 5 komponen
+  (keuangan 30, operasional 25, kepatuhan 20, pemasok 15, pertumbuhan 10) dengan
+  catatan per faktor; SLA pemasok tanpa sampel cukup = netral (8), bukan opini.
+- Dampak: B-13 PASS; skor tampil di halaman Leads & Analitik dengan faktor terlihat.
+
+## ADR-023 — Broadcast patuh-consent (F019, F045)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan: audiens dihitung deterministik SAAT KIRIM: consent pemasaran disetujui ∩
+  kontak ada ∩ tidak suppressed; yang tertahan DIHITUNG dan dicatat (suppressedCount),
+  tidak pernah dikirim diam-diam. Kanal in-app aktif; wa/email_stub hanya menyimpan
+  intent tanpa mengirim (adapter provider resmi = Fase 20). Seed menggunakan hitungan
+  konsen yang sama (bukan angka klaim).
+- Dampak: B-12 PASS (recipientCount seed == hasil perhitungan konsen).
+
+## ADR-024 — Manifest berversi + bagasi chain-of-custody (F025, F026, F028)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan: (a) ManifestVersion = SNAPSHOT baris + konflik + checksum sha256 kanonik;
+  versi lama status superseded, tidak pernah diedit; konflik C1 (paspor kosong),
+  C2 (dokumen belum lengkap), C3 (paspor kedaluwarsa sebelum pulang) — deteksi
+  deterministik saat generate. (b) BagTag QR (payload mhutu-bag-v1) + BagScan
+  append-only dengan rantai wajib dicetak→scan masuk→muat→serah; hilang dicatat
+  sebagai status, bukan penghapusan. (c) Ekspor regulator = format umum MHUTU dengan
+  peta kolom terdokumentasi; nomor paspor SELALU versi ter-mask di layar & ekspor;
+  adapter format resmi pemerintah tetap BLOCKED sampai diotorisasi.
+- Dampak: B-6a..c, B-7 PASS; H2-5a..c PASS; ekspor manifest dibatasi DIREKTUR/OPERASIONAL.
+
+## ADR-025 — Portal: agen + upload dokumen jamaah (F031, F042)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan: (a) Portal agen: login kode agen + 4 digit HP (demo; produksi OTP — ADR-013),
+  data hanya milik agen itu (agentId filter), komisi/target server-authoritative;
+  deposit/reward ledger belum dijanjikan (Fase 17/18). (b) Upload jamaah via portal masuk
+  brankas privat (magic bytes + EICAR + sha256 + audit PORTAL_UPLOAD) — bukti bayar &
+  dokumen tanpa kirim via WA pribadi; verifikasi staf naikkan checklist.
+- Dampak: H2-6a..d PASS; alur vault yang sudah terverifikasi Batch 2 dipakai ulang.
+
+## ADR-026 — SOP/QMS berversi di dalam sistem (F046)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan: SopDocument per tenant (kode+judul+versi): draft → efektif → dicabut;
+  efektif baru otomatis MENCABUT versi efektif lama (supersededBy tercatat); tepat satu
+  efektif per kode dijaga & diverifikasi (B-14). Berbeda dari 12 dokumen dasar proyek
+  (docs/project) yang bersifat repo-level.
+- Dampak: SOP proses kunci tenant hidup di sistem yang sama dengan audit trail-nya.
+
+## ADR-027 — Usulan tindakan human-in-the-loop (F048)
+- Tanggal: 18 Desember 2026 (Batch 5)
+- Keputusan: mesin aturan DETERMINISTIK (tanpa LLM) menghasilkan ActionDraft dengan
+  rationale terhitung; pipeline diusulkan → disetujui (khusus DIREKTUR) → dieksekusi
+  (khusus DIREKTUR, payload deterministik: buat notifikasi pengingat/tugas kepatuhan/
+  catatan pembelian); ditolak berhenti teraudit. Pembuat usulan ≠ penyetuju.
+- Dampak: B-15 PASS (bahan aturan nyata di seed); LLM gateway tetap Phase 23 (ADR-018e).
+
 ## UNVERIFIED — menunggu data pengguna
 
 - Preflight shared hosting (versi PHP, ekstensi, cron, document root) → checklist Section 8.2

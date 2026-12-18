@@ -22,6 +22,10 @@ const SEMUA_NAV: (NavItem & { page: string })[] = [
   { key: "kasus", page: "kasus", href: "/app/kasus", label: "Kasus & Bukti", icon: "bell" },
   { key: "proyeksi", page: "proyeksi", href: "/app/proyeksi", label: "Proyeksi Kas 13M", icon: "chart" },
   { key: "tanya", page: "tanya", href: "/app/tanya", label: "Tanya Data", icon: "analitik" },
+  { key: "inventaris", page: "inventaris", href: "/app/inventaris", label: "Inventaris (F015)", icon: "inventaris" },
+  { key: "survei", page: "survei", href: "/app/survei", label: "Survei Kepuasan", icon: "survei" },
+  { key: "sop", page: "sop", href: "/app/sop", label: "SOP Berversi", icon: "sop" },
+  { key: "pengaturan", page: "pengaturan", href: "/app/pengaturan", label: "Pengaturan", icon: "pengaturan" },
   { key: "notifikasi", page: "notifikasi", href: "/app/notifikasi", label: "Notifikasi", icon: "bell" },
   { key: "audit", page: "audit", href: "/app/audit", label: "Audit & Outbox", icon: "audit" },
 ];
