@@ -10,7 +10,7 @@ const jakarta = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#0a1528",
+  themeColor: "#040b1c",
 };
 
 export const metadata: Metadata = {

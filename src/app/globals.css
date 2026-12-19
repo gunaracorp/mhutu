@@ -1,28 +1,36 @@
 @import "tailwindcss";
 
+/* ============================================================
+   MHUTU — Design System "Midnight Ka'bah Luxe"
+   Kemewahan via CSS murni: tanpa dependensi, tanpa gambar,
+   animasi hanya transform/opacity (GPU) — tetap ringan.
+   ============================================================ */
+
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-navy-50: #f2f6fc;
-  --color-navy-100: #e3ebf7;
-  --color-navy-200: #c3d3ea;
-  --color-navy-300: #97b0d8;
-  --color-navy-400: #6489c0;
-  --color-navy-500: #3f66a4;
-  --color-navy-600: #2d4f86;
-  --color-navy-700: #243f6e;
-  --color-navy-800: #1a2f55;
-  --color-navy-900: #122240;
-  --color-navy-950: #0a1528;
+  /* Navy tengah malam — lebih dalam & kaya */
+  --color-navy-50: #f3f6fb;
+  --color-navy-100: #e4ebf6;
+  --color-navy-200: #c4d4ea;
+  --color-navy-300: #98b1d8;
+  --color-navy-400: #648ac0;
+  --color-navy-500: #4067a5;
+  --color-navy-600: #2e5087;
+  --color-navy-700: #254071;
+  --color-navy-800: #16305c;
+  --color-navy-900: #0c2148;
+  --color-navy-950: #040b1c;
 
-  --color-gold-50: #fbf6ea;
-  --color-gold-100: #f5ead0;
-  --color-gold-200: #ecd9a6;
-  --color-gold-300: #e2c688;
-  --color-gold-400: #d9b45c;
-  --color-gold-500: #c99a2e;
-  --color-gold-600: #a97f1f;
-  --color-gold-700: #876418;
+  /* Emas metalik — champagne → emas → perunggu */
+  --color-gold-50: #fdf9ee;
+  --color-gold-100: #f8eccf;
+  --color-gold-200: #f0dda8;
+  --color-gold-300: #e7cb82;
+  --color-gold-400: #ddbb5f;
+  --color-gold-500: #d4af37;
+  --color-gold-600: #b0901f;
+  --color-gold-700: #8a6f17;
 }
 
 html {
@@ -30,11 +38,15 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  background:
+    radial-gradient(1000px 460px at 88% -160px, rgba(212, 175, 55, 0.055), transparent 65%),
+    radial-gradient(800px 420px at -8% 108%, rgba(12, 33, 72, 0.05), transparent 60%),
+    linear-gradient(180deg, #f8f7f3 0%, #f2f4f8 100%);
+  @apply text-slate-800 antialiased;
 }
 
 ::selection {
-  @apply bg-gold-200 text-navy-900;
+  @apply bg-gold-200 text-navy-950;
 }
 
 /* Fokus terlihat jelas (aksesibilitas) */
@@ -42,23 +54,107 @@ body {
   @apply outline-2 outline-offset-2 outline-gold-500;
 }
 
+/* ---------- Permukaan & kartu ---------- */
+
 .card {
-  @apply rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(10,21,40,0.06),0_8px_24px_-16px_rgba(10,21,40,0.18)];
+  @apply relative rounded-2xl border border-slate-200/80 bg-white;
+  box-shadow:
+    0 1px 2px rgba(10, 21, 40, 0.05),
+    0 14px 34px -22px rgba(10, 21, 40, 0.24);
 }
+
+/* Tepi emas halus di sisi atas kartu — detail foil mewah */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: 2rem 2rem 0 0;
+  background: linear-gradient(90deg, transparent 8%, rgba(212, 175, 55, 0.28) 50%, transparent 92%);
+  pointer-events: none;
+}
+
+.card-luxe {
+  box-shadow:
+    0 1px 2px rgba(10, 21, 40, 0.05),
+    0 24px 48px -24px rgba(10, 21, 40, 0.3),
+    0 0 0 1px rgba(212, 175, 55, 0.12);
+}
+
+.glass-dark {
+  @apply border border-white/10 bg-white/[0.05] backdrop-blur-md;
+}
+
+.glass-light {
+  @apply border border-white/25 bg-white/10 backdrop-blur-sm;
+}
+
+/* ---------- Latar hero malam ---------- */
 
 .hero-pattern {
   background:
-    radial-gradient(1200px 500px at 80% -10%, rgba(201, 154, 46, 0.16), transparent 60%),
-    radial-gradient(900px 500px at 10% 110%, rgba(16, 185, 129, 0.12), transparent 55%),
-    linear-gradient(160deg, #0a1528 0%, #122240 55%, #1a2f55 100%);
+    radial-gradient(1100px 520px at 82% -10%, rgba(212, 175, 55, 0.17), transparent 62%),
+    radial-gradient(900px 520px at 8% 108%, rgba(16, 185, 129, 0.1), transparent 58%),
+    radial-gradient(760px 400px at 50% 55%, rgba(64, 103, 165, 0.2), transparent 72%),
+    linear-gradient(165deg, #040b1c 0%, #0c2148 52%, #16305c 100%);
 }
 
 .grid-lines {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   background-size: 44px 44px;
 }
+
+/* Ornamen geometri islami (bintang 8) — SVG inline, <400 byte */
+.pattern-arabesque {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%23d4af37' stroke-width='1'%3E%3Crect x='27' y='27' width='30' height='30'/%3E%3Crect x='27' y='27' width='30' height='30' transform='rotate(45 42 42)'/%3E%3Ccircle cx='42' cy='42' r='4.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 84px 84px;
+}
+
+/* Blob cahaya lembut (aurora) */
+.aurora {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  pointer-events: none;
+}
+
+/* Garis emas satu piksel */
+.gold-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.6), transparent);
+}
+
+/* Teks emas metalik */
+.text-gold-gradient {
+  background: linear-gradient(100deg, #f6e7b4 0%, #e7cb82 28%, #d4af37 55%, #f0d78a 78%, #b0901f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.kicker {
+  @apply text-[11px] font-bold uppercase text-gold-600;
+  letter-spacing: 0.18em;
+}
+
+.kicker-dark {
+  @apply text-[11px] font-bold uppercase text-gold-400;
+  letter-spacing: 0.18em;
+}
+
+/* Kilau lewat pada banner / CTA emas */
+.shimmer-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, 0.4) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: shimmer 3.6s linear infinite;
+  pointer-events: none;
+}
+
+/* ---------- Tombol ---------- */
 
 .btn,
 .btn-primary,
@@ -69,54 +165,166 @@ body {
   @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
     focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
 }
+
 .btn-primary {
-  @apply bg-navy-900 text-white hover:bg-navy-800 active:bg-navy-950;
+  @apply text-white;
+  background: linear-gradient(180deg, #12274f 0%, #0c2148 55%, #0a1a38 100%);
+  box-shadow:
+    0 1px 2px rgba(4, 11, 28, 0.4),
+    0 10px 24px -14px rgba(10, 21, 40, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
+.btn-primary:hover {
+  background: linear-gradient(180deg, #1a3060 0%, #0e2450 55%, #0c2148 100%);
+}
+
 .btn-emerald {
   @apply bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800;
 }
+
 .btn-gold {
-  @apply bg-gold-500 text-navy-950 hover:bg-gold-400 active:bg-gold-600;
+  @apply relative overflow-hidden text-navy-950;
+  background: linear-gradient(180deg, #e3c765 0%, #d4af37 55%, #c09e28 100%);
+  box-shadow:
+    0 1px 2px rgba(138, 111, 23, 0.35),
+    0 8px 24px -12px rgba(212, 175, 55, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
+.btn-gold:hover {
+  background: linear-gradient(180deg, #ecd47c 0%, #dcb944 55%, #c9a72e 100%);
+}
+/* Kilau menyapu saat hover */
+.btn-gold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -75%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+.btn-gold:hover::after {
+  left: 130%;
+}
+
 .btn-ghost {
-  @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+  @apply border border-slate-300 bg-white text-slate-700 hover:border-navy-300 hover:bg-white hover:shadow-sm;
 }
+
 .btn-danger {
   @apply border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100;
 }
+
 .btn-sm {
   @apply rounded-lg px-2.5 py-1.5 text-xs;
 }
 
+/* ---------- Form ---------- */
+
 .input {
-  @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400
-    focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/20;
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm placeholder:text-slate-400
+    focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-500/25;
 }
+
 .label {
   @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500;
 }
 
+/* ---------- Tabel ---------- */
+
 .table-base {
   @apply w-full text-left text-sm;
 }
+
 .table-base thead th {
-  @apply whitespace-nowrap border-b border-slate-200 bg-slate-50/80 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500;
+  @apply whitespace-nowrap border-b border-slate-200 bg-navy-50/70 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-navy-700;
 }
+
 .table-base tbody td {
   @apply border-b border-slate-100 px-4 py-3 align-middle;
 }
+
 .table-base tbody tr:hover {
-  @apply bg-navy-50/50;
+  @apply bg-gold-50/60;
 }
 
+/* ---------- Tipografi angka ---------- */
+
 .kpi-value {
-  @apply text-2xl font-bold tracking-tight text-navy-900;
+  @apply text-[26px] font-extrabold tracking-tight text-navy-950;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Animasi (hanya transform/opacity — ringan) ---------- */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rise-d1 { animation-delay: 0.06s; }
+.rise-d2 { animation-delay: 0.12s; }
+.rise-d3 { animation-delay: 0.18s; }
+.rise-d4 { animation-delay: 0.24s; }
+.rise-d5 { animation-delay: 0.3s; }
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.04);
+  }
+}
+
+.drift {
+  animation: drift 9s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .rise,
+  .drift,
+  .shimmer-sweep {
+    animation: none;
+  }
+  .btn-gold::after {
+    display: none;
+  }
+}
+
+/* ---------- Scrollbar ---------- */
 
 .scrollbar-thin::-webkit-scrollbar {
   height: 8px;
   width: 8px;
 }
+
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-slate-300;
+  @apply rounded-full bg-navy-200;
 }

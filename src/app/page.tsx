@@ -108,10 +108,10 @@ export default function Landing() {
   return (
     <div className="bg-white">
       {/* Navbar */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-950/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-navy-950/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-500 text-navy-950">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 text-navy-950 shadow-[0_0_24px_rgba(212,175,55,0.35)] ring-1 ring-gold-300/60">
               <Icon name="kaaba" className="h-5 w-5" />
             </span>
             <span className="text-lg font-extrabold tracking-tight text-white">
@@ -119,32 +119,37 @@ export default function Landing() {
             </span>
           </Link>
           <nav className="hidden items-center gap-7 text-sm font-medium text-navy-100 md:flex">
-            <a href="#modul" className="hover:text-white">Modul</a>
-            <a href="#alur" className="hover:text-white">Cara Kerja</a>
-            <a href="#keamanan" className="hover:text-white">Keamanan</a>
-            <a href="#tata-kelola" className="hover:text-white">Tata Kelola</a>
+            <a href="#modul" className="transition hover:text-gold-300">Modul</a>
+            <a href="#alur" className="transition hover:text-gold-300">Cara Kerja</a>
+            <a href="#keamanan" className="transition hover:text-gold-300">Keamanan</a>
+            <a href="#tata-kelola" className="transition hover:text-gold-300">Tata Kelola</a>
           </nav>
           <Link href="/masuk" className="btn-gold btn-sm">
             Buka Demo
           </Link>
         </div>
+        <div className="gold-hairline absolute inset-x-0 bottom-0" aria-hidden="true" />
       </header>
 
       {/* Hero */}
       <section className="hero-pattern relative overflow-hidden">
         <div className="grid-lines absolute inset-0" aria-hidden="true" />
+        <div
+          className="pattern-arabesque absolute inset-0 opacity-[0.07] [mask-image:radial-gradient(75%_65%_at_50%_38%,black,transparent)]"
+          aria-hidden="true"
+        />
+        <div className="aurora drift left-[-140px] top-[6%] h-80 w-80 bg-gold-500/20" aria-hidden="true" />
+        <div className="aurora drift right-[-120px] top-[34%] h-96 w-96 bg-emerald-500/10 [animation-delay:2.2s]" aria-hidden="true" />
         <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-500/10 px-3.5 py-1.5 text-xs font-semibold text-gold-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
+          <div className="rise mx-auto max-w-3xl text-center">
+            <p className="glass-light mx-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-gold-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" />
               Prototype Fase 2 — berjalan dengan data sintetis
             </p>
             <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
               Satu Platform. Satu Data.
               <br />
-              <span className="bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 bg-clip-text text-transparent">
-                Operasi yang Amanah.
-              </span>
+              <span className="text-gold-gradient">Operasi yang Amanah.</span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-navy-100 sm:text-lg">
               MHUTU adalah lapisan kerja harian penyelenggara haji &amp; umrah — dari prospek
@@ -155,7 +160,7 @@ export default function Landing() {
               <Link href="/masuk" className="btn-gold px-6 py-3 text-base">
                 Masuk ke Back Office Demo
               </Link>
-              <a href="#modul" className="btn border border-white/25 bg-white/5 px-6 py-3 text-base text-white hover:bg-white/10">
+              <a href="#modul" className="btn glass-light px-6 py-3 text-base text-white hover:bg-white/[0.14]">
                 Jelajahi 9 Modul
               </a>
             </div>
@@ -164,9 +169,28 @@ export default function Landing() {
             </p>
           </div>
 
+          {/* Strip statistik — angka nyata dari repo */}
+          <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { n: "338", t: "Uji verifikasi PASS" },
+              { n: "74", t: "Model data" },
+              { n: "41", t: "Halaman kerja" },
+              { n: "48", t: "Fitur selesai" },
+            ].map((s, i) => (
+              <div key={s.t} className={`glass-dark rise rise-d${i + 1} rounded-2xl px-4 py-3.5 text-center`}>
+                <p className="text-gold-gradient text-2xl font-extrabold tracking-tight">{s.n}</p>
+                <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-navy-200">{s.t}</p>
+              </div>
+            ))}
+          </div>
+
           {/* Mock dashboard */}
           <div className="relative mx-auto mt-14 max-w-4xl">
-            <div className="rounded-2xl border border-white/15 bg-navy-900/80 p-3 shadow-2xl backdrop-blur">
+            <div
+              className="absolute -inset-6 rounded-[2rem] bg-gradient-to-r from-gold-500/15 via-transparent to-emerald-500/10 blur-2xl"
+              aria-hidden="true"
+            />
+            <div className="relative rounded-2xl border border-gold-500/25 bg-navy-900/85 p-3 shadow-[0_40px_80px_-40px_rgba(4,11,28,0.9)] ring-1 ring-white/10 backdrop-blur">
               <div className="rounded-xl bg-white p-4 sm:p-6">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
@@ -287,9 +311,18 @@ export default function Landing() {
           </div>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {MODUL.map((m) => (
-              <div key={m.kode} className="card flex flex-col p-6 transition hover:-translate-y-0.5 hover:shadow-lg">
+              <div
+                key={m.kode}
+                className="card group flex flex-col p-6 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgba(10,21,40,0.4)] hover:ring-1 hover:ring-gold-400/40"
+              >
                 <div className="flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-gold-400">
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 ${
+                      m.status === "demo"
+                        ? "bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 text-navy-950 shadow-[0_6px_16px_-6px_rgba(212,175,55,0.6)]"
+                        : "bg-gradient-to-br from-navy-700 to-navy-950 text-gold-300 ring-1 ring-white/15"
+                    }`}
+                  >
                     <Icon name={m.icon} className="h-5 w-5" />
                   </span>
                   <Chip tipe={m.status} />
@@ -297,6 +330,7 @@ export default function Landing() {
                 <p className="mt-4 text-[11px] font-bold uppercase tracking-widest text-slate-400">{m.kode}</p>
                 <h3 className="mt-1 text-base font-bold text-navy-950">{m.nama}</h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{m.desc}</p>
+                <div className="gold-hairline mt-4 opacity-50" aria-hidden="true" />
               </div>
             ))}
           </div>
@@ -330,11 +364,16 @@ export default function Landing() {
       </section>
 
       {/* Keamanan */}
-      <section id="keamanan" className="bg-navy-950 py-20 text-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section id="keamanan" className="relative overflow-hidden bg-navy-950 py-20 text-white">
+        <div
+          className="pattern-arabesque absolute inset-0 opacity-[0.05] [mask-image:radial-gradient(80%_80%_at_50%_50%,black,transparent)]"
+          aria-hidden="true"
+        />
+        <div className="aurora left-[-120px] bottom-[-80px] h-80 w-80 bg-navy-500/20" aria-hidden="true" />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-gold-400">Keamanan &amp; privasi</p>
+              <p className="kicker-dark">Keamanan &amp; privasi</p>
               <h2 className="mt-3 text-3xl font-extrabold tracking-tight">
                 Data jamaah adalah amanah — dirancang terlindungi sejak hari pertama
               </h2>
@@ -344,7 +383,7 @@ export default function Landing() {
               </p>
               <div className="mt-6 flex flex-wrap gap-2 text-xs">
                 {["RBAC + least privilege", "Paspor terenkripsi & ter-mask", "Consent tercatat", "Audit append-only", "Signed URL berumur pendek", "UU PDP 27/2022 sebagai rujukan"].map((t) => (
-                  <span key={t} className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-navy-100">{t}</span>
+                  <span key={t} className="glass-light rounded-full px-3 py-1 text-navy-100">{t}</span>
                 ))}
               </div>
             </div>
@@ -355,8 +394,14 @@ export default function Landing() {
                 { t: "Uang = integer", d: "Nominal disimpan sebagai integer (tanpa floating point), setiap rupiah tertelusur ke sumber." },
                 { t: "Outbox & idempotency", d: "Event terkirim atomik bersama mutasi; replay dan duplikasi request tidak menciptakan transaksi ganda." },
               ].map((k) => (
-                <div key={k.t} className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                  <h3 className="text-sm font-bold text-gold-300">{k.t}</h3>
+                <div
+                  key={k.t}
+                  className="glass-dark rounded-2xl p-5 transition duration-300 hover:bg-white/[0.08] hover:ring-1 hover:ring-gold-400/30"
+                >
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-gold-300">
+                    <span className="h-1 w-1 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" aria-hidden="true" />
+                    {k.t}
+                  </h3>
                   <p className="mt-2 text-xs leading-relaxed text-navy-100">{k.d}</p>
                 </div>
               ))}
@@ -404,32 +449,39 @@ export default function Landing() {
       </section>
 
       {/* CTA */}
-      <section className="border-t border-slate-100 bg-gradient-to-b from-navy-50 to-white py-20">
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <h2 className="text-3xl font-extrabold tracking-tight text-navy-950">
-            Lihat sendiri alur kerjanya
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600">
-            Masuk sebagai direktur, finance, sales, operasional, atau kepatuhan — masing-masing peran
-            melihat menu dan data berbeda, persis seperti prinsip least privilege yang dirancang untuk produksi.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/masuk" className="btn-primary px-6 py-3 text-base">
-              Buka Back Office Demo
-            </Link>
-            <a href="#modul" className="btn-ghost px-6 py-3 text-base">
-              Pelajari Modul
-            </a>
+      <section className="border-t border-slate-200/70 bg-gradient-to-b from-navy-50 to-white py-20">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-950 via-[#0c2148] to-[#0a1a38] px-8 py-14 text-center shadow-[0_40px_80px_-40px_rgba(4,11,28,0.8)] ring-1 ring-white/10">
+            <div className="pattern-arabesque absolute inset-0 opacity-[0.08]" aria-hidden="true" />
+            <div className="aurora drift left-1/2 top-[-90px] h-56 w-96 -translate-x-1/2 bg-gold-500/25" aria-hidden="true" />
+            <div className="gold-hairline absolute inset-x-8 top-0" aria-hidden="true" />
+            <div className="relative">
+              <h2 className="text-3xl font-extrabold tracking-tight text-white">
+                Lihat sendiri alur kerjanya
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-navy-100">
+                Masuk sebagai direktur, finance, sales, operasional, atau kepatuhan — masing-masing peran
+                melihat menu dan data berbeda, persis seperti prinsip least privilege yang dirancang untuk produksi.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <Link href="/masuk" className="btn-gold px-6 py-3 text-base">
+                  Buka Back Office Demo
+                </Link>
+                <a href="#modul" className="btn glass-light px-6 py-3 text-base text-white hover:bg-white/[0.14]">
+                  Pelajari Modul
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-slate-200/70 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-900 text-gold-400">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-navy-800 to-navy-950 text-gold-400 ring-1 ring-gold-500/30">
                 <Icon name="kaaba" className="h-4 w-4" />
               </span>
               <span className="font-extrabold tracking-tight text-navy-950">MHUTU</span>
