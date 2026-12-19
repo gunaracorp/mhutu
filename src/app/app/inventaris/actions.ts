@@ -105,3 +105,125 @@ export async function simpanKit(formData: FormData) {
   revalidatePath("/app/inventaris");
   redirect("/app/inventaris");
 }
+
+// ===== Batch 9 (ADR-040) — Gudang =====
+export async function tambahGudang(formData: FormData) {
+  const user = await requireUser("inventaris");
+  const code = String(formData.get("code") ?? "").trim().toUpperCase();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!code || !name) redirect("/app/inventaris?err=isi");
+  const ada = await db.warehouse.findFirst({ where: { tenantId: user.tenantId, code } });
+  if (ada) redirect("/app/inventaris?err=kode_ada");
+
+  await db.$transaction(async (tx) => {
+    await tx.warehouse.create({ data: { tenantId: user.tenantId, code, name } });
+    await logAudit(tx, {
+      tenantId: user.tenantId, actorName: user.name, actorRole: user.role,
+      actionCode: "WAREHOUSE_ADDED", subjectType: "Warehouse", subjectId: code,
+      summary: `Gudang ${name} (${code}) terdaftar`,
+    });
+  });
+  revalidatePath("/app/inventaris");
+  redirect("/app/inventaris");
+}
+
+// Transfer antar gudang: dua movement penanda (TRANSFER_OUT di asal, TRANSFER_IN di tujuan).
+// Σ qty item GLOBAL tidak berubah — invariant qtyOnHand = Σ movement tetap terjaga.
+export async function transferStok(formData: FormData) {
+  const user = await requireUser("inventaris");
+  const itemId = Number(formData.get("itemId"));
+  const fromId = Number(formData.get("fromWarehouseId"));
+  const toId = Number(formData.get("toWarehouseId"));
+  const qty = Math.round(Number(formData.get("qty") ?? 0) || 0);
+  if (!Number.isInteger(itemId) || qty <= 0 || fromId === toId) redirect("/app/inventaris?err=transfer_isi");
+
+  const hasil = await db.$transaction(async (tx) => {
+    const out = await terapkanMovement(tx, {
+      tenantId: user.tenantId, itemId, kind: "TRANSFER_OUT", qty: -qty,
+      warehouseId: fromId, refType: "Transfer", note: "Transfer keluar", actorName: user.name,
+    });
+    if (!out.ok) return { ok: false as const, reason: out.reason ?? "transfer_gagal" };
+    const inp = await terapkanMovement(tx, {
+      tenantId: user.tenantId, itemId, kind: "TRANSFER_IN", qty: qty,
+      warehouseId: toId, refType: "Transfer", note: "Transfer masuk", actorName: user.name,
+    });
+    if (!inp.ok) return { ok: false as const, reason: inp.reason ?? "transfer_gagal" };
+    await logAudit(tx, {
+      tenantId: user.tenantId, actorName: user.name, actorRole: user.role,
+      actionCode: "STOCK_TRANSFER", subjectType: "InventoryItem", subjectId: String(itemId),
+      summary: `Transfer ${qty} unit antar gudang #${fromId} → #${toId}`,
+      meta: { itemId, qty, fromId, toId },
+    });
+    await emitOutbox(tx, {
+      tenantId: user.tenantId, aggregateType: "StockMovement", aggregateId: String(itemId),
+      eventType: "STOCK_TRANSFER", payload: { itemId, qty, fromId, toId },
+    });
+    return out;
+  });
+
+  if (!hasil.ok) redirect(`/app/inventaris?err=${hasil.reason}`);
+  revalidatePath("/app/inventaris");
+  redirect("/app/inventaris");
+}
+
+// Stock opname: hitung fisik per item → movement PENYESUAIAN append-only utk baris berbeda.
+export async function postingOpname(formData: FormData) {
+  const user = await requireUser("inventaris");
+  const warehouseIdRaw = Number(formData.get("warehouseId") ?? 0);
+  const note = String(formData.get("note") ?? "").trim() || null;
+  const tanggalOpname = String(formData.get("opnameAt") ?? "").trim();
+
+  const lines: { itemId: number; qtySystem: number; qtyCounted: number; diff: number }[] = [];
+  const items = await db.inventoryItem.findMany({ where: { tenantId: user.tenantId, status: "aktif" } });
+  for (const it of items) {
+    const countedRaw = formData.get(`count_${it.id}`);
+    if (countedRaw === null || String(countedRaw).trim() === "") continue; // item tidak dihitung → dilewati
+    const counted = Math.round(Number(countedRaw) || 0);
+    if (counted < 0) redirect("/app/inventaris?err=qty");
+    lines.push({ itemId: it.id, qtySystem: it.qtyOnHand, qtyCounted: counted, diff: counted - it.qtyOnHand });
+  }
+  if (lines.length === 0) redirect("/app/inventaris?err=tanpa_baris");
+
+  const warehouseId = Number.isInteger(warehouseIdRaw) && warehouseIdRaw > 0 ? warehouseIdRaw : null;
+  const tahun = new Date().getFullYear();
+  const opnCount = await db.stockOpname.count({ where: { tenantId: user.tenantId, number: { startsWith: `OPN-${tahun}-` } } });
+  const nomor = `OPN-${tahun}-${String(opnCount + 1).padStart(4, "0")}`;
+
+  const hasil = await db.$transaction(async (tx) => {
+    const opname = await tx.stockOpname.create({
+      data: {
+        tenantId: user.tenantId, warehouseId, number: nomor,
+        opnameAt: tanggalOpname ? new Date(tanggalOpname) : new Date(),
+        status: "posted", note, createdByName: user.name,
+        lines: { create: lines },
+      },
+    });
+    const gerak: string[] = [];
+    for (const l of lines) {
+      if (l.diff === 0) continue;
+      const r = await terapkanMovement(tx, {
+        tenantId: user.tenantId, itemId: l.itemId, kind: "PENYESUAIAN", qty: l.diff,
+        warehouseId, refType: "StockOpname", refId: nomor,
+        note: `Opname ${nomor}: sistem ${l.qtySystem} → fisik ${l.qtyCounted}`,
+        actorName: user.name,
+      });
+      if (!r.ok) return { ok: false as const, reason: r.reason ?? "opname_gagal" };
+      gerak.push(`item ${l.itemId}: ${l.qtySystem}→${l.qtyCounted}`);
+    }
+    await logAudit(tx, {
+      tenantId: user.tenantId, actorName: user.name, actorRole: user.role,
+      actionCode: "STOCK_OPNAME", subjectType: "StockOpname", subjectId: opname.publicId,
+      summary: `Opname ${nomor}: ${lines.length} item dihitung, ${gerak.length} disesuaikan${gerak.length ? " — " + gerak.join("; ") : ""}`,
+      meta: { nomor, lines: lines.length, adjustments: gerak.length },
+    });
+    await emitOutbox(tx, {
+      tenantId: user.tenantId, aggregateType: "StockOpname", aggregateId: nomor,
+      eventType: "STOCK_OPNAME_POSTED", payload: { nomor, lines: lines.length, adjustments: gerak.length },
+    });
+    return { ok: true as const, nomor };
+  });
+
+  if (!hasil.ok) redirect(`/app/inventaris?err=${hasil.reason}`);
+  revalidatePath("/app/inventaris");
+  redirect(`/app/inventaris?ok=${encodeURIComponent(hasil.nomor)}`);
+}

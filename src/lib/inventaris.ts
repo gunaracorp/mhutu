@@ -4,8 +4,8 @@ import type { Prisma } from "@prisma/client";
 
 type Db = Prisma.TransactionClient;
 
-export const KIND_MASUK = ["PEMBELIAN", "PENGEMBALIAN"];
-export const KIND_KELUAR = ["PENGELUARAN"];
+export const KIND_MASUK = ["PEMBELIAN", "PENGEMBALIAN", "TRANSFER_IN"];
+export const KIND_KELUAR = ["PENGELUARAN", "TRANSFER_OUT"];
 
 // Terapkan movement — WAJIB dipanggil DI DALAM $transaction pemanggil sehingga
 // baris movement + update qtyOnHand atomik. Saldo negatif ditolak.
@@ -16,6 +16,7 @@ export async function terapkanMovement(
     itemId: number;
     kind: string;
     qty: number;
+    warehouseId?: number | null; // Batch 9 (ADR-040)
     refType?: string | null;
     refId?: string | null;
     note?: string | null;
@@ -26,10 +27,14 @@ export async function terapkanMovement(
     where: { id: data.itemId, tenantId: data.tenantId },
   });
   if (!item) return { ok: false, reason: "item_tidak_ditemukan" };
-  if (!["PEMBELIAN", "PENGELUARAN", "PENGEMBALIAN", "PENYESUAIAN"].includes(data.kind)) {
+  if (!["PEMBELIAN", "PENGELUARAN", "PENGEMBALIAN", "PENYESUAIAN", "TRANSFER_OUT", "TRANSFER_IN"].includes(data.kind)) {
     return { ok: false, reason: "kind_tidak_dikenal" };
   }
   if (data.qty === 0) return { ok: false, reason: "qty_nol" };
+  if (data.warehouseId != null) {
+    const wh = await db.warehouse.findFirst({ where: { id: data.warehouseId, tenantId: data.tenantId } });
+    if (!wh || !wh.active) return { ok: false, reason: "gudang_tidak_aktif" };
+  }
   const balanceAfter = item.qtyOnHand + data.qty;
   if (balanceAfter < 0) return { ok: false, reason: "saldo_negatif" };
 
@@ -40,6 +45,7 @@ export async function terapkanMovement(
       kind: data.kind,
       qty: data.qty,
       balanceAfter,
+      warehouseId: data.warehouseId ?? null,
       refType: data.refType ?? null,
       refId: data.refId ?? null,
       note: data.note ?? null,

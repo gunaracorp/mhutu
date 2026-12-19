@@ -15,8 +15,30 @@ async function main() {
   await db.roomAssignment.deleteMany();
   await db.busAssignment.deleteMany();
   await db.commissionStructure.deleteMany();
+  // Batch 9 — CRM/ERP full power (hapus children dulu, FK-safe)
+  await db.supplierPayment.deleteMany();
+  await db.supplierInvoiceLine.deleteMany();
+  await db.supplierInvoice.deleteMany();
+  await db.goodsReceiptLine.deleteMany();
+  await db.goodsReceipt.deleteMany();
+  await db.supplierOrderLine.deleteMany();
+  await db.stockOpnameLine.deleteMany();
+  await db.stockOpname.deleteMany();
+  await db.payrollItem.deleteMany();
+  await db.payrollRun.deleteMany();
+  await db.jobCandidate.deleteMany();
+  await db.leaveRequest.deleteMany();
+  await db.attendanceRecord.deleteMany();
+  await db.employee.deleteMany();
+  await db.crmActivity.deleteMany();
+  await db.annualPlanTarget.deleteMany();
+  await db.annualPlanLens.deleteMany();
+  await db.annualPlan.deleteMany();
+  await db.fixedAsset.deleteMany();
+  await db.depreciationRun.deleteMany();
   await db.bagScan.deleteMany();
   await db.stockMovement.deleteMany();
+  await db.warehouse.deleteMany(); // setelah stockMovement dihapus (FK stock_movements.warehouse_id)
   await db.kitRequirement.deleteMany();
   await db.manifestVersion.deleteMany();
   await db.surveyResponse.deleteMany();
@@ -54,11 +76,11 @@ async function main() {
   await db.readinessCheck.deleteMany();
   await db.departure.deleteMany();
   await db.package.deleteMany();
+  await db.lead.deleteMany(); // leads kini FK-merujuk agents (Batch 9 referral) — hapus sebelum agents
   await db.agent.deleteMany();
   await db.consent.deleteMany();
   await db.documentItem.deleteMany();
   await db.pilgrim.deleteMany();
-  await db.lead.deleteMany();
   await db.complianceItem.deleteMany();
   await db.license.deleteMany();
   await db.user.deleteMany();
@@ -741,6 +763,156 @@ async function main() {
       assignedByName: ops.name, assignedRole: "OPERASIONAL",
     } });
   }
+  // ===== Batch 9 — CRM/ERP FULL POWER (ADR-037..043) — seluruh data SINTETIS =====
+  const A9 = {
+    kas: { kode: "1-1000", nama: "Kas & Bank" },
+    akumPenyusutan: { kode: "1-1400", nama: "Akumulasi Penyusutan" },
+    persediaan: { kode: "1-1500", nama: "Persediaan" },
+    utangPemasok: { kode: "2-2100", nama: "Utang Pemasok" },
+    utangPph21: { kode: "2-2500", nama: "Utang PPh 21" },
+    beban: { kode: "5-5100", nama: "Beban Operasional" },
+    bebanPenyusutan: { kode: "5-5400", nama: "Beban Penyusutan" },
+    bebanGaji: { kode: "5-5500", nama: "Beban Gaji & Tunjangan" },
+  };
+  const L9 = (akun, debit = 0, credit = 0) => ({ accountCode: akun.kode, accountName: akun.nama, debit, credit });
+  const jurnal9 = (entryDate, memo, source, refType, refId, lines) =>
+    db.journalEntry.create({ data: {
+      tenantId: tenant.id,
+      number: `JRN-2026-${String(++jrn).padStart(4, "0")}`,
+      entryDate, memo, source, refType: refType ?? null, refId: refId ?? null, status: "posted",
+      lines: { create: lines },
+    } });
+
+  // --- ADR-040: gudang + movement bertanda gudang (invariant qtyOnHand = Σ movement dijaga) ---
+  const gudangJkt = await db.warehouse.create({ data: { tenantId: tenant.id, code: "GDG-JKT", name: "Gudang Jakarta (demo)" } });
+  const gudangJed = await db.warehouse.create({ data: { tenantId: tenant.id, code: "GDG-JED", name: "Gudang Jeddah (demo)" } });
+  await db.stockMovement.create({ data: { tenantId: tenant.id, itemId: invSeragam.id, kind: "PEMBELIAN", qty: 12, balanceAfter: 54, warehouseId: gudangJkt.id, refType: "GoodsReceipt", refId: "GR-2026-0001", note: "Terima seragam 12/20 dari GR-2026-0001 ke gudang Jakarta (demo Batch 9)", actorName: ops.name, occurredAt: D("2026-12-14T10:00:00") } });
+  await db.inventoryItem.update({ where: { id: invSeragam.id }, data: { qtyOnHand: 54 } });
+  await db.stockMovement.create({ data: { tenantId: tenant.id, itemId: invSeragam.id, kind: "TRANSFER_OUT", qty: -6, balanceAfter: 48, warehouseId: gudangJkt.id, refType: "Transfer", note: "Transfer ke gudang Jeddah (demo)", actorName: ops.name, occurredAt: D("2026-12-15T09:00:00") } });
+  await db.stockMovement.create({ data: { tenantId: tenant.id, itemId: invSeragam.id, kind: "TRANSFER_IN", qty: 6, balanceAfter: 54, warehouseId: gudangJed.id, refType: "Transfer", note: "Terima transfer dari Jakarta (demo)", actorName: ops.name, occurredAt: D("2026-12-16T09:00:00") } });
+
+  // --- ADR-039: PO bergaris → GR parsial → faktur + 3-way match (PARTIAL — sah) ---
+  const poB9 = await db.supplierOrder.create({ data: {
+    tenantId: tenant.id, supplierId: suppliers[2].id, departureId: deps[0].id,
+    number: "PO-2026-0007", serviceDesc: "Perlengkapan gelombang 1: box meal + seragam tambahan (demo Batch 9)",
+    currency: "IDR", amount: 10650000, rateToIdr: 1, status: "dikonfirmasi", promisedAt: D("2026-12-20"),
+  } });
+  const poB9lineA = await db.supplierOrderLine.create({ data: { orderId: poB9.id, description: "Box meal 50 pax manasik akbar", qty: 50, unitPriceAmount: 85000 } });
+  const poB9lineB = await db.supplierOrderLine.create({ data: { orderId: poB9.id, description: "Seragam jamaah tambahan (item gudang)", qty: 20, unitPriceAmount: 320000, inventoryItemId: invSeragam.id } });
+  const grB9 = await db.goodsReceipt.create({ data: {
+    tenantId: tenant.id, supplierOrderId: poB9.id, number: "GR-2026-0001",
+    receivedAt: D("2026-12-14"), status: "posted", note: "Surat jalan #SJ-8811 (demo)", createdByName: ops.name,
+  } });
+  await db.goodsReceiptLine.createMany({ data: [
+    { goodsReceiptId: grB9.id, orderLineId: poB9lineA.id, qtyReceived: 50, note: "lengkap" },
+    { goodsReceiptId: grB9.id, orderLineId: poB9lineB.id, qtyReceived: 12, note: "parsial — sisa 8 menyusul" },
+  ] });
+  const invB9 = await db.supplierInvoice.create({ data: {
+    tenantId: tenant.id, supplierId: suppliers[2].id, supplierOrderId: poB9.id,
+    number: "INV-SUP-KZ-0091", invoiceDate: D("2026-12-15"), dueDate: D("2027-01-14"),
+    currency: "IDR", amount: 8090000, paidAmount: 0, status: "terbuka", matchStatus: "partial",
+    matchDetail: "Baris #A: harga faktur 85000 = harga PO → OK | Baris #B: GR 12/20 (parsial) → PARTIAL",
+    note: `Terdaftar sistem INV-SUP-2026-0001 (demo)`,
+  } });
+  await db.supplierInvoiceLine.createMany({ data: [
+    { invoiceId: invB9.id, orderLineId: poB9lineA.id, description: "Box meal 50 pax manasik akbar", qty: 50, unitPriceAmount: 85000, lineTotalAmount: 4250000 },
+    { invoiceId: invB9.id, orderLineId: poB9lineB.id, description: "Seragam jamaah tambahan (item gudang)", qty: 12, unitPriceAmount: 320000, lineTotalAmount: 3840000 },
+  ] });
+  await jurnal9(D("2026-12-15"), `Faktur pemasok ${invB9.number} (Katering Zahra) — partial`, "AUTO_SUPPLIER_INVOICE", "SupplierInvoice", "INV-SUP-2026-0001",
+    [L9(A9.beban, 4250000, 0), L9(A9.persediaan, 3840000, 0), L9(A9.utangPemasok, 0, 8090000)]);
+
+  // Faktur terbuka tanpa PO (biaya umum) — demo AP aging + uji HTTP bayar pemasok
+  const invB9b = await db.supplierInvoice.create({ data: {
+    tenantId: tenant.id, supplierId: suppliers[1].id,
+    number: "INV-SUP-SL-2026-114", invoiceDate: D("2026-11-10"), dueDate: D("2026-11-25"),
+    currency: "IDR", amount: 12000000, paidAmount: 0, status: "terbuka", matchStatus: null,
+    matchDetail: "Faktur tanpa rujukan PO — tidak melewati 3-way match (biaya umum)",
+    note: "Sewa bus standby November (demo)",
+  } });
+  await jurnal9(D("2026-11-10"), `Faktur pemasok ${invB9b.number} — sewa bus standby`, "AUTO_SUPPLIER_INVOICE", "SupplierInvoice", "INV-SUP-2026-0002",
+    [L9(A9.beban, 12000000, 0), L9(A9.utangPemasok, 0, 12000000)]);
+
+  // --- ADR-038: aset tetap + run penyusutan 2026-11 (jurnal berimbang) ---
+  const asetBus = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-001", name: "Bus 44 kursi — B 901 MUH (demo)", category: "kendaraan", acquiredAt: D("2026-07-01"), costAmount: M(800), salvageAmount: M(100), usefulLifeMonths: 60, monthlyAmount: 11666667, note: "BPKB atas nama tenant (demo)" } });
+  const asetRenov = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-002", name: "Renovasi kantor cabang Jakarta (demo)", category: "bangunan", acquiredAt: D("2026-09-15"), costAmount: M(200), salvageAmount: 0, usefulLifeMonths: 48, monthlyAmount: 4166667 } });
+  const asetPeralatan = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-003", name: "Set peralatan dokumen & scanner (demo)", category: "peralatan", acquiredAt: D("2026-10-05"), costAmount: M(75), salvageAmount: M(15), usefulLifeMonths: 36, monthlyAmount: 2000000 } });
+  const deprTotal = 11666667 + 4166667 + 2000000; // 17.833.334
+  const deprJurnal = await jurnal9(D("2026-11-30"), `Penyusutan aset tetap periode 2026-11 (3 aset)`, "DEPRECIATION", "DepreciationRun", "2026-11",
+    [L9(A9.bebanPenyusutan, deprTotal, 0), L9(A9.akumPenyusutan, 0, deprTotal)]);
+  await db.depreciationRun.create({ data: { tenantId: tenant.id, period: "2026-11", totalAmount: deprTotal, assetCount: 3, journalNumber: deprJurnal.number, createdByName: finance.name } });
+
+  // --- ADR-041: karyawan, presensi, cuti, kandidat, payroll draft ---
+  const emp1 = await db.employee.create({ data: { tenantId: tenant.id, employeeNo: "KRY-001", fullName: "Ahmad Fauzi (demo)", position: "Manager Operasional", department: "operasional", employmentType: "tetap", joinDate: D("2024-03-01"), baseSalaryAmount: M(18), pph21TerBps: 150, bankAccountMasked: "****8842", npwpMasked: "**.***.***.X-111.###" } });
+  const emp2 = await db.employee.create({ data: { tenantId: tenant.id, employeeNo: "KRY-002", fullName: "Siti Aminah (demo)", position: "Staf Keuangan", department: "keuangan", employmentType: "tetap", joinDate: D("2025-01-15"), baseSalaryAmount: M(9), pph21TerBps: 60, bankAccountMasked: "****3377" } });
+  const emp3 = await db.employee.create({ data: { tenantId: tenant.id, employeeNo: "KRY-003", fullName: "Rizky Maulana (demo)", position: "Sales Executive", department: "pemasaran", employmentType: "kontrak", joinDate: D("2026-06-01"), baseSalaryAmount: M(7), pph21TerBps: 45 } });
+  const emp4 = await db.employee.create({ data: { tenantId: tenant.id, employeeNo: "KRY-004", fullName: "Dewi Lestari (demo)", position: "Admin Umum", department: "umum", employmentType: "magang", joinDate: D("2026-11-01"), baseSalaryAmount: 1500000, pph21TerBps: 0 } });
+  await db.attendanceRecord.createMany({ data: [
+    { tenantId: tenant.id, employeeId: emp1.id, dateStr: "2026-12-19", checkInAt: D("2026-12-19T07:55:00"), checkOutAt: D("2026-12-19T17:04:00"), method: "QR", locationNote: "Kantor pusat", locationConsent: true },
+    { tenantId: tenant.id, employeeId: emp2.id, dateStr: "2026-12-19", checkInAt: D("2026-12-19T08:12:00"), method: "manual" },
+    { tenantId: tenant.id, employeeId: emp3.id, dateStr: "2026-12-18", checkInAt: D("2026-12-18T08:31:00"), checkOutAt: D("2026-12-18T16:58:00"), method: "manual" },
+  ] });
+  await db.leaveRequest.create({ data: { tenantId: tenant.id, employeeId: emp3.id, kind: "tahunan", startDate: D("2027-01-04"), endDate: D("2027-01-06"), days: 3, status: "menunggu", note: "Acara keluarga (demo)" } });
+  await db.jobCandidate.createMany({ data: [
+    { tenantId: tenant.id, name: "Farhan Hidayat (demo)", position: "Tour Leader Umrah", yearsExperience: 6, certifications: "MUTOWWIF-B, P3K-DASAR", languageSkill: "ar,en", screeningScore: 74, screeningDetail: "Pengalaman +24 (6 th) | Sertifikasi relevan +20 (2) | Bahasa operasional +30 (AR+EN 30)", status: "screening" },
+    { tenantId: tenant.id, name: "Nabila Rahma (demo)", position: "Staf Keuangan", yearsExperience: 2, certifications: "BREVET-A", languageSkill: "en", screeningScore: 32, screeningDetail: "Pengalaman +8 (2 th) | Sertifikasi relevan +10 (1) | Bahasa operasional +14 (EN 14)", status: "baru" },
+    { tenantId: tenant.id, name: "Yusuf Ardiansyah (demo)", position: "Tour Leader Umrah", yearsExperience: 10, certifications: "MUTOWWIF-A", languageSkill: "ar", screeningScore: 72, screeningDetail: "Pengalaman +40 (10 th, maks) | Sertifikasi relevan +10 (1) | Bahasa operasional +22 (AR 22)", status: "interview" },
+  ] });
+  const payrunB9 = await db.payrollRun.create({ data: {
+    tenantId: tenant.id, period: "2026-12", status: "draft", employeeCount: 4, createdByName: finance.name,
+    items: { create: [
+      { employeeId: emp1.id, baseAmount: M(18), allowanceAmount: M(1.5), deductionAmount: 0, pph21Amount: 270000, netAmount: 19230000 },
+      { employeeId: emp2.id, baseAmount: M(9), allowanceAmount: M(0.5), deductionAmount: 0, pph21Amount: 54000, netAmount: 9446000 },
+      { employeeId: emp3.id, baseAmount: M(7), allowanceAmount: M(0.5), deductionAmount: 500000, pph21Amount: 31500, netAmount: 6968500 },
+      { employeeId: emp4.id, baseAmount: 1500000, allowanceAmount: 0, deductionAmount: 0, pph21Amount: 0, netAmount: 1500000 },
+    ] },
+    grossTotal: M(18) + M(1.5) + M(9) + M(0.5) + M(7) + M(0.5) + 1500000,
+    deductionTotal: 500000,
+    pphTotal: 270000 + 54000 + 31500 + 0,
+    netTotal: 19230000 + 9446000 + 6968500 + 1500000,
+  } });
+
+  // --- ADR-042: CRM aktivitas + rujukan lead ---
+  await db.crmActivity.createMany({ data: [
+    { tenantId: tenant.id, kind: "wa", subject: "Follow-up paket UMR-0101 ke Bapak Gunawan", detail: "Kirim brosur kamar quad", refType: "Lead", refPublicId: leads[6].publicId, leadId: leads[6].id, dueAt: D("2026-12-22"), ownerName: sales.name, ownerRole: "SALES" },
+    { tenantId: tenant.id, kind: "penagihan", subject: "Ingatkan DP invoice " + i1.number, detail: "Sudah 10 hari lewat jatuh tempo", refType: "Invoice", refPublicId: i1.publicId, dueAt: D("2026-12-21"), ownerName: finance.name, ownerRole: "FINANCE" },
+    { tenantId: tenant.id, kind: "telepon", subject: "Konfirmasi paspor Bu Ratna", refType: "Lead", refPublicId: leads[7].publicId, leadId: leads[7].id, done: true, doneAt: D("2026-12-17T10:30:00"), outcome: "Paspor sudah keluar — siap kualifikasi penuh", ownerName: sales.name, ownerRole: "SALES" },
+  ] });
+  await db.lead.update({ where: { id: leads[6].id }, data: { referredByAgentId: agents[0].id } });
+  await db.lead.update({ where: { id: leads[7].id }, data: { referredByName: "Hj. Fatimah (jamaah alumni, demo)" } });
+
+  // --- ADR-043: rencana 2026 (aktif, dibanding aktual receipt) & 2027 (draft) ---
+  const plan2026 = await db.annualPlan.create({ data: { tenantId: tenant.id, year: 2026, title: "Konsolidasi Umrah & persiapan Haji Khusus", status: "aktif", createdByName: direktur.name } });
+  await db.annualPlanTarget.createMany({ data: [
+    { planId: plan2026.id, month: 10, productType: "umrah", revenueTargetAmount: M(120), pilgrimTargetQty: 8 },
+    { planId: plan2026.id, month: 11, productType: "umrah", revenueTargetAmount: M(160), pilgrimTargetQty: 10 },
+    { planId: plan2026.id, month: 12, productType: "umrah", revenueTargetAmount: M(200), pilgrimTargetQty: 14 },
+    { planId: plan2026.id, month: 12, productType: "wisata_muslim", revenueTargetAmount: M(60), pilgrimTargetQty: 4 },
+  ] });
+  const plan2027 = await db.annualPlan.create({ data: { tenantId: tenant.id, year: 2027, title: "Ekspansi Umrah Plus & Wisata Halal", status: "draft", createdByName: direktur.name } });
+  await db.annualPlanTarget.createMany({ data: [
+    { planId: plan2027.id, month: 1, productType: "umrah", revenueTargetAmount: M(220), pilgrimTargetQty: 16 },
+    { planId: plan2027.id, month: 2, productType: "umrah", revenueTargetAmount: M(260), pilgrimTargetQty: 18 },
+    { planId: plan2027.id, month: 3, productType: "umrah", revenueTargetAmount: M(300), pilgrimTargetQty: 20 },
+    { planId: plan2027.id, month: 5, productType: "haji", revenueTargetAmount: M(500), pilgrimTargetQty: 6 },
+    { planId: plan2027.id, month: 7, productType: "wisata_muslim", revenueTargetAmount: M(120), pilgrimTargetQty: 8 },
+  ] });
+  await db.annualPlanLens.createMany({ data: [
+    { planId: plan2027.id, category: "politik", weight: 25, score: 3, note: "Kuota & bilateral tetap konsisten (demo)" },
+    { planId: plan2027.id, category: "ekonomi", weight: 20, score: 4, note: "Kurs & daya beli mendukung (demo)" },
+    { planId: plan2027.id, category: "sosial", weight: 20, score: 3, note: "Permintaan stabil, kompetisi naik (demo)" },
+    { planId: plan2027.id, category: "teknologi", weight: 15, score: 4, note: "Adopsi portal & QR lancar (demo)" },
+    { planId: plan2027.id, category: "lingkungan", weight: 10, score: 4, note: "Heat management Makkah (demo)" },
+    { planId: plan2027.id, category: "legal", weight: 10, score: 3, note: "Regulasi PPIU stabil (demo)" },
+  ] });
+  await db.stockOpname.create({ data: {
+    tenantId: tenant.id, warehouseId: gudangJkt.id, number: "OPN-2026-0001",
+    opnameAt: D("2026-12-18"), status: "posted", note: "Opname gudang Jakarta oleh tim ops (demo)",
+    createdByName: ops.name,
+    lines: { create: [{ itemId: invSeragam.id, qtySystem: 54, qtyCounted: 52, diff: -2 }] },
+  } });
+  await db.stockMovement.create({ data: { tenantId: tenant.id, itemId: invSeragam.id, kind: "PENYESUAIAN", qty: -2, balanceAfter: 52, warehouseId: gudangJkt.id, refType: "StockOpname", refId: "OPN-2026-0001", note: "Opname: sistem 54 → fisik 52 (2 rusak, demo)", actorName: ops.name, occurredAt: D("2026-12-18T15:00:00") } });
+  await db.inventoryItem.update({ where: { id: invSeragam.id }, data: { qtyOnHand: 52 } });
+
   // Readiness rooming kini terisi penuh oleh seed — selaras keadaan data.
   await db.readinessCheck.updateMany({
     where: { departureId: deps[0].id, checkCode: "rooming" },
@@ -760,10 +932,12 @@ async function main() {
     users: users.length, leads: leads.length, pilgrims: pilgrims.length,
     bookings: 10, departures: 6, packages: packages.length,
     jurnal: jrn, vault: 3, notifikasi: 8, komisi: 2, refund: 2, tier: 3,
-    kebijakan: 5, pemasok: 4, po: 6, kasus: 3,
+    kebijakan: 5, pemasok: 4, po: 7, kasus: 3,
     config: 6, onboarding: 6, inventaris: 4, kit: 6, kurs: 3, fee: 4, sop: 4,
     survei: 5, bagasi: bp2611.length + 1, broadcast: 2, manifest: mRows.length + " baris v1",
     struktur: 3, rooming: paxRooming.length + " jamaah UMR-0101", usulanStruktur: 1,
+    "batch9": { gudang: 2, opname: 1, poBaris: 2, gr: 1, fakturPemasok: 2, aset: 3, deprRun: 1,
+      karyawan: 4, presensi: 3, cuti: 1, kandidat: 3, payrollDraft: 1, aktivitas: 3, rencana: 2, lensa: 6 },
   });
 }
 

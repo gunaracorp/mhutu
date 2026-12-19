@@ -15,20 +15,35 @@ export async function GET(req: NextRequest) {
   if (!user) return new NextResponse("Tidak berotorisasi", { status: 401 });
 
   const jenisParam = req.nextUrl.searchParams.get("jenis") ?? "neraca";
-  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator", "rooming", "spt23", "struktur_compliance"].includes(jenisParam) ? jenisParam : "neraca";
+  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator", "rooming", "spt23", "struktur_compliance", "ar_ap", "aset", "pengadaan", "payroll", "perencanaan"].includes(jenisParam) ? jenisParam : "neraca";
 
   // Batch 5 — manifest berisi data personal: ekspor hanya DIREKTUR/OPERASIONAL;
   // jenis lain tetap memakai modul laporan.
   const isManifest = jenis === "manifest" || jenis === "manifest_regulator";
   const isRooming = jenis === "rooming"; // Batch 7 — data personal jamaah: DIREKTUR/OPERASIONAL
   const isSpt23 = jenis === "spt23";     // Batch 7 — rekap pajak: modul pajak (FIN/DIREKTUR)
+  const isPayroll = jenis === "payroll"; // Batch 9 — data gaji sensitif: hanya DIREKTUR/FINANCE
+  if (isPayroll && !(canAccess(user.role, "hris") && canAccess(user.role, "laporan"))) {
+    return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  }
+  if (jenis === "ar_ap" && !canAccess(user.role, "ar-ap")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  if (jenis === "aset" && !canAccess(user.role, "aset")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  if (jenis === "pengadaan" && !canAccess(user.role, "pengadaan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  if (jenis === "perencanaan" && !canAccess(user.role, "perencanaan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   if (isManifest && !["DIREKTUR", "OPERASIONAL"].includes(user.role)) {
     return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   }
   if (isRooming && !["DIREKTUR", "OPERASIONAL"].includes(user.role)) {
     return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   }
-  const modulWajib = isManifest ? "keberangkatan" : isRooming ? "rooming" : isSpt23 ? "pajak" : "laporan";
+  const modulWajib = isManifest ? "keberangkatan"
+    : isRooming ? "rooming"
+    : isSpt23 ? "pajak"
+    : jenis === "ar_ap" ? "ar-ap"
+    : jenis === "aset" ? "aset"
+    : jenis === "pengadaan" ? "pengadaan"
+    : jenis === "perencanaan" ? "perencanaan"
+    : "laporan"; // komisi/pajak/jurnal/neraca/payroll tetap di bawah modul laporan (payroll juga dijaga ganda di atas)
   if (!canAccess(user.role, modulWajib)) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
 
   const rows: string[][] = [];
@@ -84,6 +99,28 @@ export async function GET(req: NextRequest) {
     bundle.busAssignments = await db.busAssignment.findMany({ where: { tenantId: user.tenantId } });
     bundle.commissionStructures = await db.commissionStructure.findMany({ where: { tenantId: user.tenantId } });
     bundle.commissionChangeRequests = await db.commissionChangeRequest.findMany({ where: { tenantId: user.tenantId } });
+    // Batch 9 — CRM/ERP full power (ADR-037..043): seluruh tabel tenant ikut paket portabilitas.
+    bundle.supplierOrderLines = await db.supplierOrderLine.findMany({ where: { order: { tenantId: user.tenantId } } });
+    bundle.goodsReceipts = await db.goodsReceipt.findMany({ where: { tenantId: user.tenantId } });
+    bundle.goodsReceiptLines = await db.goodsReceiptLine.findMany({ where: { goodsReceipt: { tenantId: user.tenantId } } });
+    bundle.supplierInvoices = await db.supplierInvoice.findMany({ where: { tenantId: user.tenantId } });
+    bundle.supplierInvoiceLines = await db.supplierInvoiceLine.findMany({ where: { invoice: { tenantId: user.tenantId } } });
+    bundle.supplierPayments = await db.supplierPayment.findMany({ where: { tenantId: user.tenantId } });
+    bundle.warehouses = await db.warehouse.findMany({ where: { tenantId: user.tenantId } });
+    bundle.stockOpnames = await db.stockOpname.findMany({ where: { tenantId: user.tenantId } });
+    bundle.stockOpnameLines = await db.stockOpnameLine.findMany({ where: { opname: { tenantId: user.tenantId } } });
+    bundle.fixedAssets = await db.fixedAsset.findMany({ where: { tenantId: user.tenantId } });
+    bundle.depreciationRuns = await db.depreciationRun.findMany({ where: { tenantId: user.tenantId } });
+    bundle.employees = await db.employee.findMany({ where: { tenantId: user.tenantId } });
+    bundle.attendanceRecords = await db.attendanceRecord.findMany({ where: { tenantId: user.tenantId } });
+    bundle.leaveRequests = await db.leaveRequest.findMany({ where: { tenantId: user.tenantId } });
+    bundle.jobCandidates = await db.jobCandidate.findMany({ where: { tenantId: user.tenantId } });
+    bundle.payrollRuns = await db.payrollRun.findMany({ where: { tenantId: user.tenantId } });
+    bundle.payrollItems = await db.payrollItem.findMany({ where: { run: { tenantId: user.tenantId } } });
+    bundle.crmActivities = await db.crmActivity.findMany({ where: { tenantId: user.tenantId } });
+    bundle.annualPlans = await db.annualPlan.findMany({ where: { tenantId: user.tenantId } });
+    bundle.annualPlanTargets = await db.annualPlanTarget.findMany({ where: { plan: { tenantId: user.tenantId } } });
+    bundle.annualPlanLenses = await db.annualPlanLens.findMany({ where: { plan: { tenantId: user.tenantId } } });
 
     const payload = JSON.stringify(
       { dataDictionary: "docs/project/09-data-dictionary.md", exportedAt: new Date().toISOString(), tenantPublicId: user.tenantId, data: bundle },
@@ -190,6 +227,81 @@ export async function GET(req: NextRequest) {
         "Cache-Control": "private, no-store",
       },
     });
+  }
+
+  if (jenis === "ar_ap") {
+    // Batch 9 (ADR-037) — ekspor AR/AP & aging (bucket deterministik). RBAC di atas.
+    const { bucketAging } = await import("@/lib/erp9");
+    const hariIni = new Date();
+    rows.push(["# FORMAT UMUM MHUTU — AR/AP & Aging; outstanding AR = total − alokasi non-reversed."]);
+    rows.push(["# Tenant", user.tenantName, "Tanggal", hariIni.toISOString().slice(0, 10)]);
+    const invs = await db.invoice.findMany({
+      where: { tenantId: user.tenantId, status: { in: ["issued", "partially_paid", "overdue"] } },
+      include: { allocations: { include: { receipt: { select: { verificationStatus: true } } } } },
+    });
+    rows.push(["JENIS", "Dokumen", "Pihak", "Jatuh tempo", "Outstanding", "Bucket"]);
+    for (const inv of invs) {
+      const allocated = inv.allocations.filter((a) => a.receipt.verificationStatus !== "reversed").reduce((s, a) => s + a.amount, 0);
+      const outstanding = Math.max(0, inv.totalAmount - allocated);
+      if (outstanding === 0) continue;
+      const jt = inv.dueAt ?? inv.issuedAt ?? inv.createdAt;
+      rows.push(["AR", inv.number, "—", jt.toISOString().slice(0, 10), String(outstanding), bucketAging(jt, hariIni)]);
+    }
+    const fakturAp = await db.supplierInvoice.findMany({ where: { tenantId: user.tenantId, status: { in: ["terbuka", "sebagian"] } } });
+    for (const f of fakturAp) {
+      const outstanding = Math.max(0, f.amount - f.paidAmount);
+      if (outstanding === 0) continue;
+      const jt = f.dueDate ?? f.invoiceDate;
+      rows.push(["AP", f.number, "—", jt.toISOString().slice(0, 10), String(outstanding), bucketAging(jt, hariIni)]);
+    }
+  }
+
+  if (jenis === "aset") {
+    // Batch 9 (ADR-038) — aset tetap + run penyusutan.
+    const aset = await db.fixedAsset.findMany({ where: { tenantId: user.tenantId }, orderBy: { code: "asc" } });
+    const runs = await db.depreciationRun.findMany({ where: { tenantId: user.tenantId }, orderBy: { period: "asc" } });
+    rows.push(["Kode", "Aset", "Kategori", "Perolehan", "Nilai", "Sisa", "Bulan", "Beban/bln", "Status"]);
+    for (const a of aset) rows.push([a.code, a.name, a.category, a.acquiredAt.toISOString().slice(0, 10), String(a.costAmount), String(a.salvageAmount), String(a.usefulLifeMonths), String(a.monthlyAmount), a.status]);
+    rows.push([]);
+    rows.push(["Run", "Periode", "Aset", "Total", "Jurnal"]);
+    for (const r of runs) rows.push(["DEPRECIATION", r.period, String(r.assetCount), String(r.totalAmount), r.journalNumber ?? ""]);
+  }
+
+  if (jenis === "pengadaan") {
+    // Batch 9 (ADR-039) — PO bergaris + GR + faktur + match.
+    const pos = await db.supplierOrder.findMany({ where: { tenantId: user.tenantId }, include: { lines: true, supplier: true } });
+    rows.push(["PO", "Pemasok", "Baris", "Qty", "Harga", "Item gudang"]);
+    for (const po of pos) for (const l of po.lines) rows.push([po.number, po.supplier.displayName, l.description, String(l.qty), String(l.unitPriceAmount), l.inventoryItemId ? "ya" : "tidak"]);
+    const grs = await db.goodsReceipt.findMany({ where: { tenantId: user.tenantId }, include: { lines: true } });
+    rows.push([]);
+    rows.push(["GR", "Tanggal", "Baris count", "Status"]);
+    for (const g of grs) rows.push([g.number, g.receivedAt.toISOString().slice(0, 10), String(g.lines.length), g.status]);
+    const fakturPo = await db.supplierInvoice.findMany({ where: { tenantId: user.tenantId }, include: { supplier: true } });
+    rows.push([]);
+    rows.push(["Faktur", "Pemasok", "Total (IDR)", "Match", "Detail"]);
+    for (const f of fakturPo) rows.push([f.number, f.supplier.displayName, String(f.amount), f.matchStatus ?? "tanpa_po", f.matchDetail ?? ""]);
+  }
+
+  if (jenis === "payroll") {
+    // Batch 9 (ADR-041) — payroll dengan tarif TER diisi pengguna; FORMAT UMUM, bukan nasihat pajak.
+    const runs = await db.payrollRun.findMany({ where: { tenantId: user.tenantId }, include: { items: { include: { employee: true } } }, orderBy: { period: "desc" } });
+    rows.push(["# FORMAT UMUM MHUTU — BUKAN nasihat pajak; tarif TER diisi pengguna dari tabel resmi yang berlaku."]);
+    rows.push(["Periode", "Karyawan", "Pokok", "Tunjangan", "Potongan", "PPh 21 (TER)", "Neto", "Status run"]);
+    for (const r of runs) for (const it of r.items) rows.push([r.period, `${it.employee.employeeNo} ${it.employee.fullName}`, String(it.baseAmount), String(it.allowanceAmount), String(it.deductionAmount), String(it.pph21Amount), String(it.netAmount), r.status]);
+    rows.push(["TOTAL", "", "", "", "", String(runs.reduce((s, r) => s + r.pphTotal, 0)), String(runs.reduce((s, r) => s + r.netTotal, 0)), ""]);
+  }
+
+  if (jenis === "perencanaan") {
+    // Batch 9 (ADR-043) — target vs lensa PESTEL (bobot terbuka).
+    const plans = await db.annualPlan.findMany({ where: { tenantId: user.tenantId }, include: { targets: true, lenses: true }, orderBy: { year: "desc" } });
+    rows.push(["Tahun", "Judul", "Status"]);
+    for (const p of plans) rows.push([String(p.year), p.title, p.status]);
+    rows.push([]);
+    rows.push(["Tahun", "Bulan", "Produk", "Target revenue", "Target jamaah"]);
+    for (const p of plans) for (const t of p.targets) rows.push([String(p.year), String(t.month), t.productType, String(t.revenueTargetAmount), String(t.pilgrimTargetQty)]);
+    rows.push([]);
+    rows.push(["Tahun", "Lensa", "Bobot", "Skor", "Catatan"]);
+    for (const p of plans) for (const l of p.lenses) rows.push([String(p.year), l.category, String(l.weight), String(l.score), l.note ?? ""]);
   }
 
   if (jenis === "spt23") {

@@ -193,7 +193,48 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 - B8-007 Verifikasi Batch 8: verify-batch8.mjs 38/38 (DB) + verify-batch8-http.mjs 31/31
   (HTTP) — total proyek 240 PASS (DB 123 + HTTP 117), re-runnable 2× identik. — DONE
 
-## Sisa Batch 8+ (bukan demo, butuh infrastruktur/pemilik)
+## Ditutup di Batch 9 (CRM/ERP FULL POWER — ADR-037..043, god mode tier max, tanpa hosting)
+
+- B9-001 AR/AP & aging (ADR-037): bucket deterministik 0/1–30/31–60/61–90/>90 hari dari
+  jatuh tempo; AR = invoice − alokasi non-reversed; AP = faktur pemasok; pembayaran dengan
+  jurnal DR 2-2100 / CR 1-1000 + guard melebihi outstanding; aktivitas penagihan terhubung CRM.
+  Halaman /app/ar-ap (DIR+FIN) + ekspor `ar_ap`. — DONE & VERIFIED
+- B9-002 Aset tetap & penyusutan (ADR-038): garis lurus round((perolehan−sisa)/masa), snapshot
+  monthlyAmount; run unik per (tenant, periode); jurnal DR 5-5400 / CR 1-1400. Halaman /app/aset
+  + ekspor `aset`. — DONE & VERIFIED
+- B9-003 Pengadaan closed-loop (ADR-039): PO bergaris → GR parsial (kumulatif ≤ qty PO — hard
+  limit) → faktur bergaris → THREE-WAY MATCH toleransi 0 (mismatch harga/qty>GR/GR>PO; partial
+  sah); faktur ter-match menimbulkan utang (DR 1-1500 Persediaan / 5-5100 / CR 2-2100).
+  Halaman /app/pengadaan (DIR+FIN+OPS) + ekspor `pengadaan`. — DONE & VERIFIED
+- B9-004 Inventaris full power (ADR-040): multi-gudang (saldo per gudang = Σ movement bertanda;
+  TANPA denormalisasi ganda), TRANSFER_OUT/IN dua kaki, stock opname → PENYESUAIAN append-only,
+  saran reorder. Ekstensi /app/inventaris. — DONE & VERIFIED
+- B9-005 HRIS privacy-first (ADR-041, F020/F021/F022): karyawan ter-mask; presensi QR/manual
+  unik per hari TANPA GPS wajib (lokasi bebas-teks + consent eksplisit); cuti hari inklusif
+  divalidasi server; payroll draft→posting immutable (jurnal DR 5-5500 / CR 2-2500 + 2-2600
+  potongan + CR 1-1000; identitas gross = pph + net + potongan); TER diisi pengguna dari tabel
+  resmi (sistem tidak menebak; disclaimer); skrining kandidat deterministik dengan FAIRNESS
+  GUARD (atribut usia/gender/agama/suku ditolak; bobot terbuka 40/30/30; keputusan manusia).
+  Halaman /app/hris (DIR+FIN+OPS; gaji hanya DIR+FIN) + ekspor `payroll` (ganda RBAC). — DONE & VERIFIED
+- B9-006 CRM full power (ADR-042): aktivitas terpadu (telepon/WA/kunjungan/email/penagihan)
+  dengan penutupan ber-outcome WAJIB; Contact 360 lintas modul (booking+receipt+kasus+aktivitas);
+  win/loss per sumber (rate null bila tanpa keputusan); pipeline stagnan >14 hari; referral
+  agen/kontak. Halaman /app/crm (DIR+FIN+SALES). — DONE & VERIFIED
+- B9-007 Rencana kerja tahunan explainable (ADR-043, F036): target bulanan × produk vs aktual
+  receipt non-reversed satu sumber; lensa PESTEL BOBOT TERBUKA Σ=100 (validasi server);
+  skor lingkungan = Σ(w×s)/100. Halaman /app/perencanaan (DIR+FIN) + ekspor `perencanaan`. — DONE & VERIFIED
+- B9-008 FIX BUG Batch 9: (1) FK seed delete-order (leads kini merujuk agents — referral);
+  (2) identitas payroll gross = pph + net + POTONGAN (kolom deduction_total + akun 2-2600 Utang
+  Potongan Gaji agar jurnal 4 arah tetap berimbang); (3) sinkron S1/S4 verify-batch7 & S1/S2
+  verify-batch8 dengan evolusi skema (≥53 model / ≥54 tabel); (4) modul RBAC ekspor untuk jenis
+  baru (ar_ap/aset/pengadaan/perencanaan memakai modulnya sendiri — OPS kini sah ekspor pengadaan);
+  (5) snapshot/restore penuh pada suite HTTP (payroll posted → draft + jurnal dihapus; GR uji
+  + movemen dibersihkan + qtyOnHand direkonsiliasi) — re-runnable 3× identik. — DONE
+- B9-009 Verifikasi Batch 9: verify-batch9.mjs 49/49 (DB) + verify-batch9-http.mjs 49/49
+  (HTTP) — total proyek 338 PASS (DB 172 + HTTP 166), 74 model + 75 tabel MySQL. — DONE
+
+## Sisa Batch 9+ (bukan demo, butuh infrastruktur/pemilik)
 - Adapter email/WA dengan kredensial nyata; porting Laravel 13 + MySQL 8.4 (BLOCKED —
   PHP tidak tersedia di sandbox); integrasi partner resmi (BLOCKED eksternal);
-  SPT format RESMI DJP + slip PDF dompdf (saat porting); HRIS F020–F022 (review hukum).
+  SPT format RESMI DJP + slip PDF dompdf (saat porting); approval multi-level untuk
+  disposisi aset & payroll revisi; integrasi payroll → terima kasih UI i18n penuh.

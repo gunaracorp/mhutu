@@ -4,17 +4,17 @@ import { Card, CardHeader, PageHeader, Badge, Alert, KpiCard, EmptyState, Icon }
 import { tanggal, rupiah } from "@/lib/format";
 import { label } from "@/lib/state";
 import { hitungReadiness } from "@/lib/inventaris";
-import { catatMovement, simpanKit, tambahItem } from "./actions";
+import { catatMovement, simpanKit, tambahItem, tambahGudang, transferStok, postingOpname } from "./actions";
 
 export const metadata = { title: "Inventaris" };
 
 export default async function InventarisPage({
   searchParams,
 }: {
-  searchParams: Promise<{ err?: string }>;
+  searchParams: Promise<{ err?: string; ok?: string }>;
 }) {
   const user = await requireUser("inventaris");
-  const { err } = await searchParams;
+  const { err, ok } = await searchParams;
   const now = new Date();
 
   const [items, , departures] = await Promise.all([
@@ -60,13 +60,41 @@ export default async function InventarisPage({
   const bawahReorder = items.filter((it) => it.qtyOnHand <= it.reorderPoint).length;
   const pesanErr: Record<string, string> = {
     isi: "Lengkapi field yang wajib.",
-    qty: "Qty tidak boleh nol.",
+    qty: "Qty tidak boleh nol/negatif.",
     sku_ada: "SKU sudah terdaftar pada tenant ini.",
+    kode_ada: "Kode gudang sudah terdaftar.",
     saldo_negatif: "Ditolak: pengeluaran melebihi stok tersedia (kartu stok tidak boleh negatif).",
     kind_tidak_dikenal: "Jenis movement tidak dikenal.",
     item_tidak_ditemukan: "Item tidak ditemukan pada tenant aktif.",
     tidak_ditemukan: "Data tidak ditemukan pada tenant aktif.",
+    gudang_tidak_aktif: "Gudang tidak ditemukan/tidak aktif.",
+    transfer_isi: "Transfer: pilih item, qty > 0, dan dua gudang berbeda.",
+    transfer_gagal: "Transfer ditolak (saldo asal kurang / gudang tidak sah).",
+    tanpa_baris: "Opname tanpa satu pun item dihitung.",
+    opname_gagal: "Posting opname ditolak — cek input fisik.",
   };
+
+  // Batch 9 (ADR-040) — gudang & saldo per gudang (dari movement, tanpa denormalisasi ganda)
+  const warehouses = await db.warehouse.findMany({ where: { tenantId: user.tenantId }, orderBy: { code: "asc" } });
+  const semuaMovement = await db.stockMovement.findMany({
+    where: { tenantId: user.tenantId },
+    select: { itemId: true, qty: true, warehouseId: true, kind: true },
+  });
+  const saldoPerGudang = warehouses.map((w) => {
+    const perItem = new Map<number, number>();
+    for (const m of semuaMovement) {
+      if (m.warehouseId === w.id) perItem.set(m.itemId, (perItem.get(m.itemId) ?? 0) + m.qty);
+    }
+    return { gudang: w, perItem, total: [...perItem.values()].reduce((s, q) => s + q, 0) };
+  });
+  const tanpaGudang = [...semuaMovement].filter((m) => m.warehouseId === null).reduce((s, m) => s + m.qty, 0);
+
+  const opnames = await db.stockOpname.findMany({
+    where: { tenantId: user.tenantId },
+    include: { warehouse: { select: { name: true } }, lines: { where: { diff: { not: 0 } } } },
+    orderBy: { opnameAt: "desc" },
+    take: 8,
+  });
 
   return (
     <>
@@ -76,6 +104,7 @@ export default async function InventarisPage({
       />
 
       {err ? <div className="mb-5"><Alert kind="error">{pesanErr[err] ?? "Permintaan tidak sah."}</Alert></div> : null}
+      {ok ? <div className="mb-5"><Alert kind="success">{`${ok} diposting — tercatat di audit trail dengan movemen append-only.`}</Alert></div> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="SKU aktif" value={items.length} sub={`${items.reduce((s, i) => s + i.qtyOnHand, 0)} unit total`} icon={<Icon name="inventaris" className="h-5 w-5" />} accent="navy" />
@@ -144,6 +173,116 @@ export default async function InventarisPage({
             <button type="submit" className="btn-primary btn-sm sm:col-span-2">Daftarkan item</button>
           </form>
         </details>
+      </Card>
+
+      {/* ===== Batch 9 (ADR-040): Multi-gudang, transfer & opname ===== */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Gudang & saldo per lokasi (ADR-040)"
+          desc={`Saldo per gudang = Σ movement bertanda gudang itu (tanpa denormalisasi ganda). Movement tanpa gudang (legacy): ${tanpaGudang} unit — tetap dihitung di saldo global.`}
+        />
+        <div className="grid gap-4 px-5 pb-4 sm:grid-cols-2 lg:grid-cols-3">
+          {saldoPerGudang.map(({ gudang, total }) => (
+            <div key={gudang.id} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <p className="text-sm font-bold text-navy-950">{gudang.code} — {gudang.name}</p>
+              <p className="mt-1 text-xs text-slate-500">Total unit (Σ semua item): <b className="text-navy-950">{total}</b></p>
+              <p className="text-[11px] text-slate-500">
+                {items.filter((it) => (saldoPerGudang.find((s) => s.gudang.id === gudang.id)?.perItem.get(it.id) ?? 0) > 0).slice(0, 4).map((it) => {
+                  const sal = saldoPerGudang.find((s) => s.gudang.id === gudang.id)!.perItem.get(it.id) ?? 0;
+                  return `${it.sku}: ${sal}`;
+                }).join(" · ") || "belum ada movement"}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 border-t border-slate-100 px-5 py-4 lg:grid-cols-3">
+          <form action={tambahGudang} className="grid gap-2 rounded-xl border border-slate-200 p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">+ Gudang baru</p>
+            <input name="code" className="input text-xs" placeholder="Kode cth. GDG-JKT" required />
+            <input name="name" className="input text-xs" placeholder="Nama gudang" required />
+            <button type="submit" className="btn-ghost btn-sm">Daftarkan gudang</button>
+          </form>
+          {warehouses.length >= 2 ? (
+            <form action={transferStok} className="grid gap-2 rounded-xl border border-slate-200 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Transfer antar gudang</p>
+              <select name="itemId" className="input text-xs" aria-label="Item transfer">
+                {items.map((it) => <option key={it.id} value={it.id}>{it.sku} — {it.name} (global {it.qtyOnHand})</option>)}
+              </select>
+              <div className="flex gap-2">
+                <select name="fromWarehouseId" className="input text-xs" aria-label="Gudang asal">
+                  {warehouses.map((w) => <option key={w.id} value={w.id}>{w.code} (asal)</option>)}
+                </select>
+                <select name="toWarehouseId" className="input text-xs" aria-label="Gudang tujuan">
+                  {warehouses.map((w, i) => <option key={w.id} value={w.id} defaultChecked={i === 1}>{w.code} (tujuan)</option>)}
+                </select>
+              </div>
+              <input name="qty" type="number" min={1} className="input text-xs" placeholder="Qty" required />
+              <button type="submit" className="btn-emerald btn-sm">Transfer</button>
+            </form>
+          ) : null}
+          <div className="rounded-xl border border-slate-200 p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Saran pembelian (reorder)</p>
+            {items.filter((it) => it.qtyOnHand <= it.reorderPoint).length === 0 ? (
+              <p className="mt-2 text-xs text-slate-500">Semua item di atas titik pesan.</p>
+            ) : (
+              <ul className="mt-2 space-y-1">
+                {items.filter((it) => it.qtyOnHand <= it.reorderPoint).slice(0, 6).map((it) => (
+                  <li key={it.id} className="text-xs text-slate-600"><b className="text-rose-700">{it.sku}</b> {it.name} — saldo {it.qtyOnHand} ≤ reorder {it.reorderPoint}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* Stock opname */}
+        <details className="border-t border-slate-100 px-5 py-4">
+          <summary className="cursor-pointer text-sm font-bold text-navy-900">+ Stock opname (hitung fisik → penyesuaian append-only)</summary>
+          <form action={postingOpname} className="mt-4 grid gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="label" htmlFor="opn-wh">Gudang (opsional)</label>
+                <select id="opn-wh" name="warehouseId" className="input !w-48 text-xs">
+                  <option value="0">— tanpa gudang (global) —</option>
+                  {warehouses.map((w) => <option key={w.id} value={w.id}>{w.code} — {w.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="opn-date">Tanggal opname</label>
+                <input id="opn-date" name="opnameAt" type="date" className="input !w-40 text-xs" defaultValue={new Date().toISOString().slice(0, 10)} />
+              </div>
+              <div>
+                <label className="label" htmlFor="opn-note">Catatan</label>
+                <input id="opn-note" name="note" className="input !w-56 text-xs" placeholder="Tim hitung, kondisi" />
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {items.map((it) => {
+                const saldoGudang = saldoPerGudang.map((s) => s.perItem.get(it.id) ?? 0);
+                return (
+                  <div key={it.id} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2">
+                    <span className="min-w-0 flex-1 truncate text-xs"><b className="font-mono">{it.sku}</b> {it.name}</span>
+                    <span className="text-[10px] text-slate-400">sistem {it.qtyOnHand}</span>
+                    <input name={`count_${it.id}`} type="number" min={0} className="input !w-20 !px-2 !py-1 text-xs" placeholder="fisik" aria-label={`Hitung fisik ${it.name}`} />
+                    <input type="hidden" value={saldoGudang.reduce((s, q) => s + q, 0)} />
+                  </div>
+                );
+              })}
+            </div>
+            <button type="submit" className="btn-primary btn-sm w-fit">Posting opname</button>
+            <p className="text-[11px] text-slate-500">Baris dibiarkan kosong = item tidak dihitung (dilewati). Selisih hanya menimbulkan movement PENYESUAIAN — saldo lama tidak pernah diedit.</p>
+          </form>
+        </details>
+
+        {opnames.length > 0 ? (
+          <div className="border-t border-slate-100 px-5 py-4">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Opname terakhir</p>
+            {opnames.map((o) => (
+              <p key={o.id} className="text-xs text-slate-600">
+                <b className="font-mono">{o.number}</b> {tanggal(o.opnameAt)} · {o.warehouse?.name ?? "global"} · {o.lines.length} penyesuaian{o.lines.length > 0 ? ` (${o.lines.slice(0, 3).map((l) => `${l.itemId}: ${l.qtySystem}→${l.qtyCounted}`).join(", ")}${o.lines.length > 3 ? ", ..." : ""})` : ""}
+              </p>
+            ))}
+          </div>
+        ) : null}
       </Card>
 
       {/* Readiness F016 */}

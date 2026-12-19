@@ -30,14 +30,14 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | F012 | Finance | Anomaly/audit flags | DONE & VERIFIED | Keuangan (ADR-020) | Deteksi DUP_PEMBAYARAN & REF_DUPLIKAT deterministik; tanpa false positive pada seed (B-11a..d); keputusan manusia teraudit |
 | F013 | Finance | Cash forecast 13 minggu | DONE & VERIFIED | /app/proyeksi (ADR-4.5) | Inflow/outflow deterministik + asumsi eksplisit; H-4 |
 | F014 | Finance | Bank/EDC fees & settlement rekonsiliasi | DONE & VERIFIED | Keuangan | FeeSchedule per kanal + simulasi net settlement (B-10); integrasi mutasi bank nyata = Fase 13 |
-| F015 | Inventory | Purchase, stock card, multi-gudang | DONE & VERIFIED (satu gudang) | /app/inventaris (ADR-021) | StockMovement append-only; qtyOnHand == Σ movement teruji (B-4); saldo negatif ditolak; multi-gudang = Fase 16 |
+| F015 | Inventory | Purchase, stock card, multi-gudang | DONE & VERIFIED | /app/inventaris (ADR-021 + ADR-040 Batch 9) | Append-only + qtyOnHand == Σ movement; Batch 9: multi-gudang (saldo per gudang = Σ movement bertanda), TRANSFER_OUT/IN, stock opname → PENYESUAIAN, saran reorder (W1–W6, H9-26..30) |
 | F016 | Inventory | Readiness forecast & alokasi biaya | DONE & VERIFIED | /app/inventaris | KitRequirement × jamaah terkonfirmasi; kekurangan ≤30 hari ditandai (B-5a/b); alokasi biaya HPP tampil |
 | F017 | CRM | Lead source, owner, pipeline | DONE & VERIFIED | /app/leads | State machine lead + konversi (audit trail) |
 | F018 | CRM | Lead scoring, bulk reassignment | DONE & VERIFIED | /app/leads (ADR-022) | Skor 0–100 dengan 5 faktor terlihat (formula v1); bulk reassignment ada; verifikasi via mirror fungsi murni |
 | F019 | CRM | Reminder, broadcast, alumni segment | DONE & VERIFIED (in-app) | /app/notifikasi (ADR-023) | Broadcast consent-aware: audiens = consent ∩ kontak; suppressed terhitung (B-12); WA/email = stub adapter Fase 20 |
-| F020 | HRIS | Presensi QR & validasi lokasi | NOT STARTED | — | Fase 21 (privasi dulu) |
-| F021 | HRIS | Work plan, payroll & jurnal | NOT STARTED | — | Fase 21 (setelah review hukum payroll) |
-| F022 | HRIS | AI rekrutmen | NOT STARTED | — | Fase 21/23 (fairness review) |
+| F020 | HRIS | Presensi QR & validasi lokasi | DONE & VERIFIED | /app/hris (ADR-041) | QR/manual unik per hari; PRIVACY-FIRST: tanpa GPS wajib — lokasi bebas-teks hanya dengan consent eksplisit; guard teruji (H-*) |
+| F021 | HRIS | Payroll & jurnal | DONE & VERIFIED (format umum) | /app/hris (ADR-041) | Draft→posting immutable; jurnal berimbang DR 5-5500 / CR 2-2500 + 2-2600 + 1-1000; TER diisi pengguna dari tabel resmi (sistem tidak menebak); disclaimer BUKAN nasihat pajak; review hukum tetap disarankan sebelum produksi |
+| F022 | HRIS | Skrining kandidat deterministik | DONE & VERIFIED | /app/hris (ADR-041) | Fairness guard: ATRIBUT_TERLARANG (usia/gender/agama/suku) ditolak; bobot terbuka 40/30/30; keputusan tetap manusia; teruji mirror (H5/H6) |
 | F023 | Operations | Departure command center + H-minus | DONE & VERIFIED | /app/keberangkatan | ReadinessCheck per cek; keputusan gate UJI-4 |
 | F024 | Operations | Peringatan paspor/dokumen | DONE & VERIFIED | Jamaah/Kepatuhan | Expiry date + peringatan; sumber aturan = Policy Engine |
 | F025 | Operations | Manifest, rooming, bus, ekspor | DONE & VERIFIED | /app/keberangkatan/[id]/manifest + /app/rooming (ADR-024, ADR-031, ADR-035) | ManifestVersion snapshot + checksum + konflik C1–C3 (B-6a..c); Batch 7: rooming kamar + bus kapasitas keras (H7-14..19); Batch 8: auto-assign per gender (tanpa-gender dilewati, tak ditebak) + duplikasi antar keberangkatan (usulan awal, bukan override) + fix konsistensi booking draft (R5–R10, H8-18..H8-22) |
@@ -51,7 +51,7 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | F033 | BI | Profil & repeat behavior jamaah | DONE & VERIFIED | /app/analitik | Repeat purchase dari BookingPilgrim (≥2 booking); agregat tanpa kontak |
 | F034 | BI | Variance volume/mix/price | DONE & VERIFIED | /app/analitik (ADR-022) | Dekomposisi ΔV·P0 + V1·ΔP identitas eksak tanpa sisa (B-13); mix = Fase 22 lanjut |
 | F035 | BI | Executive health score | DONE & VERIFIED | /app/analitik | Komposit 5 komponen bobot TERBUKA (30/25/20/15/10) + catatan per faktor — berkebalikan dengan skor industri yang bobotnya rahasia |
-| F036 | BI | Rencana kerja tahunan (PESTEL dll.) | NOT STARTED | — | Fase 22/26 (UMEA/G sebagai lensa — bobot UMI rahasia) |
+| F036 | BI | Rencana kerja tahunan (PESTEL) | DONE & VERIFIED | /app/perencanaan (ADR-043) | Target bulanan × produk vs aktual receipt nyata; lensa PESTEL BOBOT TERBUKA Σ=100 (validasi server); skor = Σ(w×s)/100 explainable; tanpa bobot rahasia industri |
 | F037 | Payments | VA per jamaah & intent | IMPLEMENTED, NOT VERIFIED | Receipt (channel/providerRef) | Adapter VA resmi butuh perjanjian bank = BLOCKED eksternal |
 | F038 | Payments | Multi-metode pembayaran | IMPLEMENTED, NOT VERIFIED | Receipt | channel: transfer/VA/tunai/gateway (demo) |
 | F039 | Payments | Notifikasi & status server-authoritative | DONE & VERIFIED | Keuangan/Portal | Portal menampilkan hanya status terverifikasi server |
@@ -113,4 +113,19 @@ Lihat `docs/project/` — 12 dokumen wajib tersedia (kondisi awal, berversi).
 | Cetak SPT Masa PPh 23 print-view (CSS print A4, tanpa dependensi PDF) | DONE & VERIFIED | /app/pajak/spt23/cetak (ADR-036) | H8-23..H8-25 PASS (FIN 200/OPS 403; parameter masa) |
 | Bundel portabilitas lengkap seluruh tabel tenant Batch 4.5–8 | DONE & VERIFIED | /api/export?jenis=bundel (F054 diperlengkapi) | H8-28..H8-30 PASS (45 kumpulan entitas + sha256) |
 
-*Terakhir diperbarui: 20 Desember 2026 — Batch 8 (approval struktur, kepatuhan MLM, rooming cerdas, cetak SPT — 240 PASS total proyek: DB 123 + HTTP 117).*
+## Ditambahkan Batch 9 — CRM/ERP FULL POWER (ADR-037..043, tanpa dependensi hosting)
+
+| Kapabilitas | Status | Modul | Bukti |
+|---|---|---|---|
+| AR/AP & aging (umur piutang/utang 0/1–30/31–60/61–90/>90) + pembayaran pemasok jurnal berimbang + aktivitas penagihan | DONE & VERIFIED | /app/ar-ap (ADR-037) | A1–A4 PASS; H9-14..20 PASS (bayar → jurnal SUPPLIER_PAYMENT; melebihi outstanding ditolak; SALES 403; restore posisi seed) |
+| Aset tetap & penyusutan garis lurus (monthlyAmount snapshot; run unik per periode) | DONE & VERIFIED | /app/aset (ADR-038) | D1–D4 PASS (bus = 11.666.667/bln; run = Σ monthly; jurnal DR 5-5400 = CR 1-1400); HTTP render + e2e |
+| Pengadaan closed-loop: PO bergaris → GR parsial (hard limit kumulatif) → faktur → THREE-WAY MATCH toleransi 0 | DONE & VERIFIED | /app/pengadaan (ADR-039) | P1–P9 PASS (mismatch harga/qty>GR/GR>PO; partial sah); H9-26..30 (GR parsial sah, lebih dari PO ditolak, movemen otomatis, restore invariant) |
+| Multi-gudang + transfer + stock opname + reorder | DONE & VERIFIED | /app/inventaris (ADR-040) | W1–W6 PASS (saldo per gudang + legacy = global; opname → PENYESUAIAN append-only) |
+| HRIS privacy-first: karyawan ter-mask, presensi (tanpa GPS wajib + consent), cuti inklusif, payroll TER, skrining fairness | DONE & VERIFIED | /app/hris (ADR-041) | H1–H10 PASS; H9-21..25 (posting payroll jurnal 4 arah berimbang; immutable; OPERASIONAL tidak melihat gaji; err=rbac) |
+| CRM aktivitas terpadu (follow-up/penagihan) + Contact 360 + win/loss + referral | DONE & VERIFIED | /app/crm (ADR-042) | C1–C2 PASS; H9-31..33 (selesai tanpa outcome ditolak; ber-outcome teraudit) |
+| Rencana kerja tahunan explainable (PESTEL bobot terbuka) | DONE & VERIFIED | /app/perencanaan (ADR-043) | R1–R4 PASS (Σ bobot = 100; skor 3.45 = Σ(w×s)/100); H9-34..36 (bobot ≠ 100 ditolak server) |
+| Ekspor CSV baru ar_ap/aset/pengadaan/payroll/perencanaan + bundel 66 entitas | DONE & VERIFIED | /api/export (F054 diperlengkapi) | H9-37..47 PASS (payroll SALES/OPS 403; bundel = 66 kumpulan entitas + sha256) |
+
+**Bukti agregat Batch 9:** `scripts/verify-batch9.mjs` (DB) **49/49 PASS**, `scripts/verify-batch9-http.mjs` (HTTP/RBAC/e2e + snapshot-restore) **49/49 PASS** — total proyek **338 PASS (DB 172 + HTTP 166)**, 74 model + 75 tabel MySQL.
+
+*Terakhir diperbarui: 20 Desember 2026 — Batch 9 (CRM/ERP full power: AR/AP aging, aset & penyusutan, pengadaan 3-way match, multi-gudang & opname, HRIS privacy-first, CRM aktivitas & 360, rencana PESTEL — 338 PASS total proyek: DB 172 + HTTP 166).*

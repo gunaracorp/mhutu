@@ -47,7 +47,7 @@
 | [**01.** Ringkasan Proyek](#01--ringkasan-proyek) | [**02.** Filosofi Evidence-First](#02--filosofi-evidence-first) | [**03.** 10 Mesin Diferensiasi](#03--10-mesin-diferensiasi) |
 | [**04.** Peta Fitur (55 Benchmark)](#04--peta-fitur--55-fitur-benchmark-) | [**05.** Peta Halaman (37 Halaman)](#05--peta-halaman--34-halaman-) | [**06.** Arsitektur Aplikasi](#06--arsitektur-aplikasi) |
 | [**07.** Tumpukan Teknologi](#07--tumpukan-teknologi) | [**08.** Skema Data (52 Model)](#08--skema-data--52-model--53-tabel-mysql) | [**09.** Mesin Keuangan](#09--mesin-keuangan--aturan-posting-jurnal) |
-| [**10.** Keamanan & Tata Kelola](#10--keamanan--tata-kelola) | [**11.** Verifikasi & Kualitas (240 PASS)](#11--verifikasi--kualitas--121-pass-) | [**12.** Dokumentasi Wajib](#12--dokumentasi-wajib-12-dokumen) |
+| [**10.** Keamanan & Tata Kelola](#10--keamanan--tata-kelola) | [**11.** Verifikasi & Kualitas (338 PASS)](#11--verifikasi--kualitas--bukti-bukan-klaim) | [**12.** Dokumentasi Wajib](#12--dokumentasi-wajib-12-dokumen) |
 | [**13.** Instalasi & Menjalankan](#13--instalasi--menjalankan) | [**14.** Akun Demo & Portal](#14--akun-demo--portal-jamaah) | [**15.** Peta Jalan](#15--peta-jalan) |
 | [**16.** Status 55 Fitur](#16--status-55-fitur--transparansi-berlabel) | [**17.** FAQ](#17--faq) | [**18.** Kontribusi & Lisensi](#18--kontribusi--lisensi) |
 
@@ -304,7 +304,7 @@ flowchart TB
 
     subgraph DATA["🗄️ Data"]
         PRISMA[("💾 Prisma<br/>SQLite (dev)<br/>49 model")]
-        MYSQL[("🟦 MySQL 8.4<br/>baseline produksi<br/>53 tabel InnoDB")]
+        MYSQL[("🟦 MySQL 8.4<br/>baseline produksi<br/>75 tabel InnoDB")]
         VAULT[("🔒 Vault Files<br/>privat di luar webroot<br/>magic bytes + sha256")]
     end
 
@@ -347,7 +347,7 @@ flowchart TB
 | 📱 PWA | Manifest + scaffold offline | — | Instalasi ke HP jamaah |
 | 🌐 i18n | ID · EN · AR (RTL-ready) | — | Scaffold 3 bahasa |
 | 🧾 QR | ![qrcode](https://img.shields.io/badge/qrcode-1.5.4-111111?style=flat-square) | 1.5.4 | BagTag chain-of-custody |
-| 🧪 Verifikasi | Node test scripts (tanpa dependensi) | — | **240 PASS** (lihat §11) |
+| 🧪 Verifikasi | Node test scripts (tanpa dependensi) | — | **338 PASS** (lihat §11) |
 | 🚀 Jalur Produksi | Laravel 13 + PHP 8.3–8.5 | — | Shared hosting (ADR-001) |
 
 ---
@@ -415,15 +415,15 @@ Setiap peristiwa bisnis dipetakan ke jurnal **double-entry** yang berimbang — 
 
 ---
 
-## 🧪 11 · Verifikasi & Kualitas — 240 PASS <sup>(bukti, bukan klaim)</sup>
+## 🧪 11 · Verifikasi & Kualitas — 338 PASS <sup>(bukti, bukan klaim)</sup>
 
 ```bash
 # Verifikasi DB-level (tanpa server)
-npm run verify            # 16/16 + 27/27 + 17/17 PASS
+npm run verify            # 16 + 27 + 17 + 25 + 38 + 49 = 172 PASS (DB)
 node scripts/verify-batch4.mjs           # invariant ledger Batch 4 (neraca D=K, komisi, refund)
 
 # Verifikasi HTTP/RBAC (butuh server berjalan: npm run start)
-npm run verify:http       # 18/18 + 30/30 PASS
+npm run verify:http       # 18 + 30 + 13 + 25 + 31 + 49 = 166 PASS (HTTP) — total 338 PASS
 ```
 
 | Skrip | Cakupan | Hasil |
@@ -439,10 +439,12 @@ npm run verify:http       # 18/18 + 30/30 PASS
 | `scripts/verify-batch7-http.mjs` | **Batch 7 HTTP**: RBAC 3 modul baru, ekspor rooming/SPT + 403, e2e server action (kamar penuh/kursi dipakai/siklus/scanner) | **25/25 PASS** ✅ |
 | `scripts/verify-batch8.mjs` | **Batch 8**: skema 53 model/54 tabel, workflow approval struktur (guard peran/self/duplikat), mirror kepatuhan MLM, rooming gender & duplikasi, cetak SPT, bundel 45 entitas, RBAC, cleanup | **38/38 PASS** ✅ |
 | `scripts/verify-batch8-http.mjs` | **Batch 8 HTTP**: e2e usulan→keputusan (peran/sendiri/siklus ditolak server), auto-assign no-op aman, duplikasi err=sama, cetak SPT FIN/OPS, ekspor compliance + bundel | **31/31 PASS** ✅ |
+| `scripts/verify-batch9.mjs` | **Batch 9**: skema 74 model/75 tabel, aging AR/AP, penyusutan & jurnal DEPRECIATION, 3-way match (mismatch/partial/match), gudang & opname invariant, HRIS privacy (consent/TER/fairness), CRM aktivitas & PESTEL Σ=100, neraca tetap D=K | **49/49 PASS** ✅ |
+| `scripts/verify-batch9-http.mjs` | **Batch 9 HTTP**: RBAC 6 modul baru + gaji tersembunyi untuk OPS, e2e bayar pemasok & posting payroll (jurnal 4 arah) & GR hard limit & aktivitas ber-outcome & lensa Σ≠100 ditolak, ekspor CSV baru + bundel 66 entitas, snapshot/restore 3× identik | **49/49 PASS** ✅ |
 
 <div align="center">
 
-**Total: 172 assertion PASS** (17+27+17+25 DB · 18+30+13+25 HTTP) — mencakup *isolasi tenant*, *neraca berimbang per tenant*, *rantai hash utuh*, *anti-oversell*, *hard gate*, *OTP lifecycle*, *kapasitas rooming/bus*, *anti-siklus komisi strukturen*, dan *RBAC deny-by-default*. CI GitHub Actions menjalankan seluruh suite pada setiap push (ADR-033).
+**Total: 338 assertion PASS** (16+27+17+25+38+49 DB · 18+30+13+25+31+49 HTTP) — mencakup *isolasi tenant*, *neraca berimbang per tenant*, *rantai hash utuh*, *anti-oversell*, *hard gate*, *OTP lifecycle*, *kapasitas rooming/bus*, *anti-siklus komisi strukturen*, *three-way match pengadaan*, *invariant multi-gudang & opname*, *fairness guard HRIS*, dan *RBAC deny-by-default*. CI GitHub Actions menjalankan seluruh suite pada setiap push (ADR-033).
 
 </div>
 
@@ -539,6 +541,7 @@ npm run verify:http   # HTTP/RBAC: 18/18 + 30/30 PASS
 | **6** | **OTP produksi portal dua langkah (ADR-028)** — hash timing-safe + AES, rate limit; **PWA offline penuh (ADR-029)** — service worker + offline.html; **adapter notifikasi + cron outbox (ADR-030)** — dry-run/ulang/dead_letter, `/api/cron/outbox` | ✅ Rilis |
 | **7** | **Rooming & penugasan bus kapasitas keras (ADR-031)** + **scanner bagasi kamera senior-mode** + **komisi strukturen multi-level anti-siklus (ADR-032)** + **rekap SPT PPh 23 format umum** + **CI GitHub Actions (ADR-033)** | ✅ Rilis |
 | **8** | **Approval workflow perubahan struktur (ADR-034)** + **laporan kepatuhan MLM deterministik + CSV** + **auto-assign kamar per gender & duplikasi rooming (ADR-035)** + **cetak SPT Masa (ADR-036)** + **fix bug rooming draft & bundel portabilitas F054** — 240 PASS | ✅ Rilis |
+| **9** | **CRM/ERP FULL POWER (ADR-037..043)**: AR/AP & aging + pembayaran pemasok · aset tetap & penyusutan otomatis · pengadaan closed-loop 3-way match · multi-gudang + transfer + stock opname + reorder · HRIS privacy-first (presensi consent, payroll TER + jurnal, skrining fairness) · CRM aktivitas & Contact 360 & win/loss & referral · rencana tahunan PESTEL bobot terbuka · ekspor CSV baru + bundel portabilitas 66 entitas — 338 PASS | ✅ Rilis |
 | **8+** | Porting Laravel+MySQL shared hosting, adapter email/WA ber-kredensial nyata, integrasi partner resmi, SaaS multi-tenant, approval workflow struktur | 🔜 Planned |
 
 <div align="center">
@@ -553,6 +556,7 @@ timeline
     Batch 6   : Kanal Produksi   : OTP & PWA Luring : Cron Outbox : 121 PASS
     Batch 7   : Rooming & Bus + Scanner : Komisi Strukturen : SPT PPh 23 : CI : 171 PASS
     Batch 8   : Approval Struktur : Kepatuhan MLM : Rooming Cerdas : Cetak SPT : 240 PASS
+    Batch 9   : AR/AP Aging : Aset-Penyusutan : 3-Way Match : Multi-Gudang : HRIS : CRM-360 : PESTEL : 338 PASS
     Batch 9+  : Produksi Nyata : Shared Hosting : SaaS Multi-Tenant
 ```
 

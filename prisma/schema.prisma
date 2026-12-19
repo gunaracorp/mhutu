@@ -12,118 +12,138 @@ datasource db {
 }
 
 model Tenant {
-  id              Int      @id @default(autoincrement())
-  publicId        String   @unique @default(cuid())
-  name            String
-  slug            String   @unique
-  status          String   @default("active") // trial | active | suspended | closed
-  timezone        String   @default("Asia/Jakarta")
-  defaultCurrency String   @default("IDR")
-  users           User[]
-  leads           Lead[]
-  pilgrims        Pilgrim[]
-  packages        Package[]
-  agents          Agent[]
-  licenses        License[]
-  complianceItems ComplianceItem[]
-  auditEvents     AuditEvent[]
-  outboxEvents    OutboxEvent[]
-  bookings        Booking[]
-  invoices        Invoice[]
-  receipts        Receipt[]
-  departures      Departure[]
-  journalEntries  JournalEntry[]
-  vaultFiles      VaultFile[]
-  notifications   Notification[]
-  commissions     Commission[]
-  refunds         Refund[]
-  commissionTiers CommissionTier[]
+  id                       Int                       @id @default(autoincrement())
+  publicId                 String                    @unique @default(cuid())
+  name                     String
+  slug                     String                    @unique
+  status                   String                    @default("active") // trial | active | suspended | closed
+  timezone                 String                    @default("Asia/Jakarta")
+  defaultCurrency          String                    @default("IDR")
+  users                    User[]
+  leads                    Lead[]
+  pilgrims                 Pilgrim[]
+  packages                 Package[]
+  agents                   Agent[]
+  licenses                 License[]
+  complianceItems          ComplianceItem[]
+  auditEvents              AuditEvent[]
+  outboxEvents             OutboxEvent[]
+  bookings                 Booking[]
+  invoices                 Invoice[]
+  receipts                 Receipt[]
+  departures               Departure[]
+  journalEntries           JournalEntry[]
+  vaultFiles               VaultFile[]
+  notifications            Notification[]
+  commissions              Commission[]
+  refunds                  Refund[]
+  commissionTiers          CommissionTier[]
   // Batch 4.5 — Mesin Diferensiasi (blueprint §5.1, §5.4, §5.5)
-  policyItems     PolicyItem[]
-  suppliers       Supplier[]
-  supplierOrders  SupplierOrder[]
-  cases           CaseFile[]
+  policyItems              PolicyItem[]
+  suppliers                Supplier[]
+  supplierOrders           SupplierOrder[]
+  cases                    CaseFile[]
   // Batch 5 — Penyempurnaan benchmark (F003, F015, F019, F026, F027, F046, F048, F051)
-  configItems     ConfigItem[]
-  inventoryItems  InventoryItem[]
-  inventoryMoves  StockMovement[]
-  bagTags         BagTag[]
-  surveyResponses SurveyResponse[]
-  fxRates         FxRate[]
-  revaluations    RevaluationRun[]
-  feeSchedules    FeeSchedule[]
-  anomalyFlags    AnomalyFlag[]
-  broadcasts      BroadcastMessage[]
-  onboardingTasks OnboardingTask[]
-  sopDocuments    SopDocument[]
-  actionDrafts    ActionDraft[]
+  configItems              ConfigItem[]
+  inventoryItems           InventoryItem[]
+  inventoryMoves           StockMovement[]
+  bagTags                  BagTag[]
+  surveyResponses          SurveyResponse[]
+  fxRates                  FxRate[]
+  revaluations             RevaluationRun[]
+  feeSchedules             FeeSchedule[]
+  anomalyFlags             AnomalyFlag[]
+  broadcasts               BroadcastMessage[]
+  onboardingTasks          OnboardingTask[]
+  sopDocuments             SopDocument[]
+  actionDrafts             ActionDraft[]
   // Batch 6 — OTP portal produksi (ADR-028)
-  portalOtps      PortalOtp[]
+  portalOtps               PortalOtp[]
   // Batch 7 — rooming/bus (ADR-031) + komisi strukturen (ADR-032)
-  roomAssignments        RoomAssignment[]
-  busAssignments         BusAssignment[]
-  commissionStructures   CommissionStructure[]
+  roomAssignments          RoomAssignment[]
+  busAssignments           BusAssignment[]
+  commissionStructures     CommissionStructure[]
   // Batch 8 — approval perubahan struktur (ADR-034)
   commissionChangeRequests CommissionChangeRequest[]
+  // Batch 9 — CRM/ERP full power (ADR-037..043)
+  supplierInvoices         SupplierInvoice[]
+  supplierPayments         SupplierPayment[]
+  goodsReceipts            GoodsReceipt[]
+  warehouses               Warehouse[]
+  stockOpnames             StockOpname[]
+  fixedAssets              FixedAsset[]
+  depreciationRuns         DepreciationRun[]
+  employees                Employee[]
+  attendanceRecords        AttendanceRecord[]
+  leaveRequests            LeaveRequest[]
+  jobCandidates            JobCandidate[]
+  payrollRuns              PayrollRun[]
+  crmActivities            CrmActivity[]
+  annualPlans              AnnualPlan[]
 }
 
 model User {
-  id       Int      @id @default(autoincrement())
-  publicId String   @unique @default(cuid())
+  id       Int       @id @default(autoincrement())
+  publicId String    @unique @default(cuid())
   name     String
-  email    String   @unique
+  email    String    @unique
   role     String // DIREKTUR | FINANCE | SALES | OPERASIONAL | KEPATUHAN
   tenantId Int
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
-  leads    Lead[]   @relation("LeadAssignee")
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  leads    Lead[]    @relation("LeadAssignee")
   bookings Booking[] @relation("BookingCreator")
 }
 
 model Lead {
-  id             Int      @id @default(autoincrement())
-  publicId       String   @unique @default(cuid())
-  tenantId       Int
-  tenant         Tenant   @relation(fields: [tenantId], references: [id])
-  name           String
-  phone          String?
-  email          String?
-  source         String // WhatsApp | Instagram | Referral | Pameran | Google | Walk-in
-  status         String   @default("baru") // baru | dihubungi | kualifikasi | konversi | hilang
-  assignedUserId Int?
-  assignedUser   User?    @relation("LeadAssignee", fields: [assignedUserId], references: [id])
+  id                 Int           @id @default(autoincrement())
+  publicId           String        @unique @default(cuid())
+  tenantId           Int
+  tenant             Tenant        @relation(fields: [tenantId], references: [id])
+  name               String
+  phone              String?
+  email              String?
+  source             String // WhatsApp | Instagram | Referral | Pameran | Google | Walk-in
+  status             String        @default("baru") // baru | dihubungi | kualifikasi | konversi | hilang
+  assignedUserId     Int?
+  assignedUser       User?         @relation("LeadAssignee", fields: [assignedUserId], references: [id])
   convertedPilgrimId Int?
-  convertedPilgrim   Pilgrim? @relation("LeadConversion", fields: [convertedPilgrimId], references: [id])
-  nextFollowUpAt DateTime?
-  notes          String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  bookings       Booking[]
+  convertedPilgrim   Pilgrim?      @relation("LeadConversion", fields: [convertedPilgrimId], references: [id])
+  // Batch 9 (ADR-042) — pelacakan rujukan (referral): agen atau nama kontak perantara
+  referredByAgentId  Int?
+  referredByAgent    Agent?        @relation("LeadReferral", fields: [referredByAgentId], references: [id])
+  referredByName     String?
+  nextFollowUpAt     DateTime?
+  notes              String?
+  crmActivities      CrmActivity[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  bookings           Booking[]
 }
 
 model Pilgrim {
-  id                  Int       @id @default(autoincrement())
-  publicId            String    @unique @default(cuid())
-  tenantId            Int
-  tenant              Tenant    @relation(fields: [tenantId], references: [id])
-  fullName            String
-  preferredName       String?
-  gender              String? // L | P
-  birthDate           DateTime?
-  phone               String?
-  email               String?
+  id               Int              @id @default(autoincrement())
+  publicId         String           @unique @default(cuid())
+  tenantId         Int
+  tenant           Tenant           @relation(fields: [tenantId], references: [id])
+  fullName         String
+  preferredName    String?
+  gender           String? // L | P
+  birthDate        DateTime?
+  phone            String?
+  email            String?
   // Demo: hanya menyimpan versi ter-mask. Produksi: ciphertext + fingerprint HMAC (lihat docs).
-  passportMasked      String?
-  passportExpiry      DateTime?
-  emergencyContact    String?
-  recordStatus        String    @default("aktif") // aktif | arsip
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-  documents           DocumentItem[]
-  consents            Consent[]
-  bookingPilgrims     BookingPilgrim[]
-  convertedLeads      Lead[]           @relation("LeadConversion")
-  vaultFiles          VaultFile[]
-  bagTags             BagTag[]
+  passportMasked   String?
+  passportExpiry   DateTime?
+  emergencyContact String?
+  recordStatus     String           @default("aktif") // aktif | arsip
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  documents        DocumentItem[]
+  consents         Consent[]
+  bookingPilgrims  BookingPilgrim[]
+  convertedLeads   Lead[]           @relation("LeadConversion")
+  vaultFiles       VaultFile[]
+  bagTags          BagTag[]
 }
 
 model DocumentItem {
@@ -139,90 +159,92 @@ model DocumentItem {
 }
 
 model Consent {
-  id            Int       @id @default(autoincrement())
+  id            Int      @id @default(autoincrement())
   pilgrimId     Int
-  pilgrim       Pilgrim   @relation(fields: [pilgrimId], references: [id])
+  pilgrim       Pilgrim  @relation(fields: [pilgrimId], references: [id])
   purposeCode   String // pemasaran | pemrosesan_data | berbagi_keluarga
-  policyVersion String    @default("v1.0")
-  status        String    @default("disetujui") // disetujui | ditarik
-  capturedAt    DateTime  @default(now())
-  channel       String    @default("form")
+  policyVersion String   @default("v1.0")
+  status        String   @default("disetujui") // disetujui | ditarik
+  capturedAt    DateTime @default(now())
+  channel       String   @default("form")
 }
 
 model Agent {
-  id                 Int       @id @default(autoincrement())
-  publicId           String    @unique @default(cuid())
-  tenantId           Int
-  tenant             Tenant    @relation(fields: [tenantId], references: [id])
-  code               String
-  displayName        String
-  phone              String?
-  commissionMode     String    @default("rate_bps") // rate_bps | fixed | tiered (Batch 4)
-  commissionRateBps  Int       @default(0) // 250 = 2,5%
-  commissionFixedAmount Int     @default(0)
-  annualTargetAmount Int       @default(0) // Batch 4: target penjualan terekonsiliasi tahunan (Rp)
-  taxBps             Int       @default(200) // Batch 4: PPh 23 dipotong dari komisi (bps; 200 = 2%)
-  status             String    @default("aktif")
-  npwp               String?   // Batch 7: NPWP/NIK agen untuk rekap SPT Masa PPh 23 (format umum)
-  bookings           Booking[]
-  commissions        Commission[]
-  tiers              CommissionTier[]
+  id                    Int                       @id @default(autoincrement())
+  publicId              String                    @unique @default(cuid())
+  tenantId              Int
+  tenant                Tenant                    @relation(fields: [tenantId], references: [id])
+  code                  String
+  displayName           String
+  phone                 String?
+  commissionMode        String                    @default("rate_bps") // rate_bps | fixed | tiered (Batch 4)
+  commissionRateBps     Int                       @default(0) // 250 = 2,5%
+  commissionFixedAmount Int                       @default(0)
+  annualTargetAmount    Int                       @default(0) // Batch 4: target penjualan terekonsiliasi tahunan (Rp)
+  taxBps                Int                       @default(200) // Batch 4: PPh 23 dipotong dari komisi (bps; 200 = 2%)
+  status                String                    @default("aktif")
+  npwp                  String? // Batch 7: NPWP/NIK agen untuk rekap SPT Masa PPh 23 (format umum)
+  bookings              Booking[]
+  commissions           Commission[]
+  tiers                 CommissionTier[]
   // Batch 7 — komisi strukturen (ADR-032): downline = milik agen ini; uplines = baris di mana agen ini jadi atasan
-  structures         CommissionStructure[] @relation("StrukturDownline")
-  uplinesOf          CommissionStructure[] @relation("StrukturUpline")
+  structures            CommissionStructure[]     @relation("StrukturDownline")
+  uplinesOf             CommissionStructure[]     @relation("StrukturUpline")
   // Batch 8 — usulan perubahan struktur (ADR-034)
-  usulanDownline     CommissionChangeRequest[] @relation("UsulanDownline")
-  usulanUpline       CommissionChangeRequest[] @relation("UsulanUpline")
+  usulanDownline        CommissionChangeRequest[] @relation("UsulanDownline")
+  usulanUpline          CommissionChangeRequest[] @relation("UsulanUpline")
+  // Batch 9 (ADR-042) — lead yang dirujuk oleh agen ini
+  referralLeads         Lead[]                    @relation("LeadReferral")
 }
 
 // Batch 4 (ADR-012) — Tingkatan komisi bertingkat.
 // agentId null = tingkat tingkat bawaan tenant; agentId terisi = override khusus agen.
 // Agen memakai tingkat TERTINGGI yang tercapai oleh kumulatif penjualan terekonsiliasi tahun berjalan.
 model CommissionTier {
-  id              Int      @id @default(autoincrement())
-  tenantId        Int
-  tenant          Tenant   @relation(fields: [tenantId], references: [id])
-  agentId         Int?
-  agent           Agent?   @relation(fields: [agentId], references: [id])
-  name            String   // Silver | Gold | Platinum
-  minBasisAmount  Int      // ambang kumulatif penjualan (Rp)
-  rateBps         Int      // rate komisi pada tingkat ini
-  active          Boolean  @default(true)
+  id             Int     @id @default(autoincrement())
+  tenantId       Int
+  tenant         Tenant  @relation(fields: [tenantId], references: [id])
+  agentId        Int?
+  agent          Agent?  @relation(fields: [agentId], references: [id])
+  name           String // Silver | Gold | Platinum
+  minBasisAmount Int // ambang kumulatif penjualan (Rp)
+  rateBps        Int // rate komisi pada tingkat ini
+  active         Boolean @default(true)
 }
 
 model Package {
-  id                  Int         @id @default(autoincrement())
-  publicId            String      @unique @default(cuid())
-  tenantId            Int
-  tenant              Tenant      @relation(fields: [tenantId], references: [id])
-  code                String
-  name                String
-  type                String // umrah | umrah_plus | umrah_vip | haji_khusus
-  description         String?
-  durationDays        Int
-  baseCurrency        String      @default("IDR")
+  id                   Int         @id @default(autoincrement())
+  publicId             String      @unique @default(cuid())
+  tenantId             Int
+  tenant               Tenant      @relation(fields: [tenantId], references: [id])
+  code                 String
+  name                 String
+  type                 String // umrah | umrah_plus | umrah_vip | haji_khusus
+  description          String?
+  durationDays         Int
+  baseCurrency         String      @default("IDR")
   publishedPriceAmount Int // integer rupiah untuk demo (produksi: minor-unit ISO 4217 — lihat docs/DECISION_LOG.md)
-  status              String      @default("published") // draft | published | archived
-  departures          Departure[]
+  status               String      @default("published") // draft | published | archived
+  departures           Departure[]
 }
 
 model Departure {
-  id           Int      @id @default(autoincrement())
-  publicId     String   @unique @default(cuid())
-  tenantId     Int
-  tenant       Tenant   @relation(fields: [tenantId], references: [id])
-  packageId    Int
-  package      Package  @relation(fields: [packageId], references: [id])
-  code         String
-  departureDate DateTime
-  returnDate   DateTime?
-  capacity     Int
-  reserved     Int      @default(0)
-  status       String   @default("open") // draft | open | closed | departed | completed
-  salesCutoffAt DateTime?
-  bookings     Booking[]
-  readiness    ReadinessCheck[]
-  supplierOrders SupplierOrder[]
+  id               Int               @id @default(autoincrement())
+  publicId         String            @unique @default(cuid())
+  tenantId         Int
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  packageId        Int
+  package          Package           @relation(fields: [packageId], references: [id])
+  code             String
+  departureDate    DateTime
+  returnDate       DateTime?
+  capacity         Int
+  reserved         Int               @default(0)
+  status           String            @default("open") // draft | open | closed | departed | completed
+  salesCutoffAt    DateTime?
+  bookings         Booking[]
+  readiness        ReadinessCheck[]
+  supplierOrders   SupplierOrder[]
   // Batch 5 — manifest berversi, bagasi, kit, survei
   manifestVersions ManifestVersion[]
   bagTags          BagTag[]
@@ -247,147 +269,147 @@ model ReadinessCheck {
 }
 
 model Booking {
-  id              Int      @default(autoincrement()) @id
-
-  @@unique([tenantId, code])
-  publicId        String   @unique @default(cuid())
+  id              Int              @id @default(autoincrement())
+  publicId        String           @unique @default(cuid())
   tenantId        Int
-  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
   code            String
   departureId     Int
-  departure       Departure @relation(fields: [departureId], references: [id])
+  departure       Departure        @relation(fields: [departureId], references: [id])
   agentId         Int?
-  agent           Agent?   @relation(fields: [agentId], references: [id])
+  agent           Agent?           @relation(fields: [agentId], references: [id])
   leadId          Int?
-  lead            Lead?    @relation(fields: [leadId], references: [id])
-  status          String   @default("draft") // draft | pending_payment | confirmed | cancelled | completed
-  currency        String   @default("IDR")
-  grossAmount      Int      @default(0)
-  discountAmount   Int      @default(0)
-  netAmount        Int      @default(0)
+  lead            Lead?            @relation(fields: [leadId], references: [id])
+  status          String           @default("draft") // draft | pending_payment | confirmed | cancelled | completed
+  currency        String           @default("IDR")
+  grossAmount     Int              @default(0)
+  discountAmount  Int              @default(0)
+  netAmount       Int              @default(0)
   createdByUserId Int?
-  createdBy       User?    @relation("BookingCreator", fields: [createdByUserId], references: [id])
+  createdBy       User?            @relation("BookingCreator", fields: [createdByUserId], references: [id])
   confirmedAt     DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
   pilgrims        BookingPilgrim[]
   invoices        Invoice[]
   receipts        Receipt[]
   commissions     Commission[]
   refunds         Refund[]
   surveyResponses SurveyResponse[]
+
+  @@unique([tenantId, code])
 }
 
 // (relasi tier tingkat komisi)
 model BookingPilgrim {
-  id            Int      @id @default(autoincrement())
-  bookingId     Int
-  booking       Booking  @relation(fields: [bookingId], references: [id])
-  pilgrimId     Int
-  pilgrim       Pilgrim  @relation(fields: [pilgrimId], references: [id])
-  passengerType String   @default("dewasa") // dewasa | anak | bayi
-  priceAmount    Int      @default(0)
-  status        String   @default("ikut") // ikut | batal
+  id              Int              @id @default(autoincrement())
+  bookingId       Int
+  booking         Booking          @relation(fields: [bookingId], references: [id])
+  pilgrimId       Int
+  pilgrim         Pilgrim          @relation(fields: [pilgrimId], references: [id])
+  passengerType   String           @default("dewasa") // dewasa | anak | bayi
+  priceAmount     Int              @default(0)
+  status          String           @default("ikut") // ikut | batal
   // Batch 7 — rooming & bus (ADR-031)
   roomAssignments RoomAssignment[]
   busAssignments  BusAssignment[]
 }
 
 model Invoice {
-  id            Int      @default(autoincrement()) @id
+  id             Int           @id @default(autoincrement())
+  publicId       String        @unique @default(cuid())
+  tenantId       Int
+  tenant         Tenant        @relation(fields: [tenantId], references: [id])
+  bookingId      Int
+  booking        Booking       @relation(fields: [bookingId], references: [id])
+  number         String
+  status         String        @default("draft") // draft | issued | partially_paid | paid | overdue | void
+  currency       String        @default("IDR")
+  subtotalAmount Int           @default(0)
+  taxAmount      Int           @default(0)
+  discountAmount Int           @default(0)
+  totalAmount    Int           @default(0)
+  dueAt          DateTime?
+  issuedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  lines          InvoiceLine[]
+  receipts       Receipt[]
+  allocations    Allocation[]
 
   @@unique([tenantId, number])
-  publicId      String   @unique @default(cuid())
-  tenantId      Int
-  tenant        Tenant   @relation(fields: [tenantId], references: [id])
-  bookingId     Int
-  booking       Booking  @relation(fields: [bookingId], references: [id])
-  number        String
-  status        String   @default("draft") // draft | issued | partially_paid | paid | overdue | void
-  currency      String   @default("IDR")
-  subtotalAmount Int      @default(0)
-  taxAmount      Int      @default(0)
-  discountAmount Int      @default(0)
-  totalAmount    Int      @default(0)
-  dueAt         DateTime?
-  issuedAt      DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  lines         InvoiceLine[]
-  receipts      Receipt[]
-  allocations   Allocation[]
 }
 
 model InvoiceLine {
-  id             Int     @id @default(autoincrement())
-  invoiceId      Int
-  invoice        Invoice @relation(fields: [invoiceId], references: [id])
-  lineNo         Int
-  description    String
-  quantity       Int     @default(1)
+  id              Int     @id @default(autoincrement())
+  invoiceId       Int
+  invoice         Invoice @relation(fields: [invoiceId], references: [id])
+  lineNo          Int
+  description     String
+  quantity        Int     @default(1)
   unitPriceAmount Int     @default(0)
   lineTotalAmount Int     @default(0)
 }
 
 model Receipt {
-  id                 Int       @default(autoincrement()) @id
-
-  @@unique([tenantId, number])
-  publicId           String    @unique @default(cuid())
+  id                 Int          @id @default(autoincrement())
+  publicId           String       @unique @default(cuid())
   tenantId           Int
-  tenant             Tenant    @relation(fields: [tenantId], references: [id])
+  tenant             Tenant       @relation(fields: [tenantId], references: [id])
   bookingId          Int
-  booking            Booking   @relation(fields: [bookingId], references: [id])
+  booking            Booking      @relation(fields: [bookingId], references: [id])
   invoiceId          Int?
-  invoice            Invoice?  @relation(fields: [invoiceId], references: [id])
+  invoice            Invoice?     @relation(fields: [invoiceId], references: [id])
   number             String
   channel            String // transfer_bca | va_mandiri | tunai | gateway
   providerRef        String?
-  amount        Int
-  currency           String    @default("IDR")
-  receivedAt         DateTime  @default(now())
-  verificationStatus String    @default("pending_reconciliation") // pending_reconciliation | reconciled | exception | reversed
+  amount             Int
+  currency           String       @default("IDR")
+  receivedAt         DateTime     @default(now())
+  verificationStatus String       @default("pending_reconciliation") // pending_reconciliation | reconciled | exception | reversed
   verifiedAt         DateTime?
   note               String?
   allocations        Allocation[]
   commissions        Commission[]
   refunds            Refund[]
+
+  @@unique([tenantId, number])
 }
 
 model Allocation {
-  id           Int      @id @default(autoincrement())
-  receiptId    Int
-  receipt      Receipt  @relation(fields: [receiptId], references: [id])
-  invoiceId    Int
-  invoice      Invoice  @relation(fields: [invoiceId], references: [id])
-  amount  Int
-  allocatedAt  DateTime @default(now())
+  id          Int      @id @default(autoincrement())
+  receiptId   Int
+  receipt     Receipt  @relation(fields: [receiptId], references: [id])
+  invoiceId   Int
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  amount      Int
+  allocatedAt DateTime @default(now())
 }
 
 model License {
-  id             Int       @id @default(autoincrement())
-  tenantId       Int
-  tenant         Tenant    @relation(fields: [tenantId], references: [id])
-  orgName        String
-  licenseType    String
-  licenseNumber  String
-  issuedBy       String
-  issuedAt       DateTime?
-  expiresAt      DateTime
-  status         String    @default("aktif") // aktif | masa_tenggang | kedaluwarsa
-  evidenceNote   String?
+  id            Int       @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  orgName       String
+  licenseType   String
+  licenseNumber String
+  issuedBy      String
+  issuedAt      DateTime?
+  expiresAt     DateTime
+  status        String    @default("aktif") // aktif | masa_tenggang | kedaluwarsa
+  evidenceNote  String?
 }
 
 model ComplianceItem {
-  id         Int       @id @default(autoincrement())
-  tenantId   Int
-  tenant     Tenant    @relation(fields: [tenantId], references: [id])
-  title      String
-  category   String // legal | laporan | privasi | operasional
-  dueDate    DateTime?
-  status     String    @default("terbuka") // terbuka | selesai
-  ownerRole  String?
-  updatedAt  DateTime  @updatedAt
+  id        Int       @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  title     String
+  category  String // legal | laporan | privasi | operasional
+  dueDate   DateTime?
+  status    String    @default("terbuka") // terbuka | selesai
+  ownerRole String?
+  updatedAt DateTime  @updatedAt
 }
 
 // Batch 4.5 — Audit trail TAMPER-EVIDENT (blueprint §5.5, §10):
@@ -406,9 +428,9 @@ model AuditEvent {
   correlationId String   @default(cuid())
   occurredAt    DateTime @default(now())
   meta          String?
-  prevHash      String?  // hash baris sebelumnya (null = legacy / genesis ditandai GENESIS)
-  hash          String?  // sha256 kanonik — rantai hash tenant
-  entryNo       Int?     // nomor urut rantai per tenant
+  prevHash      String? // hash baris sebelumnya (null = legacy / genesis ditandai GENESIS)
+  hash          String? // sha256 kanonik — rantai hash tenant
+  entryNo       Int? // nomor urut rantai per tenant
 }
 
 // ===== Batch 4.5 — ENGINE 5.1: Policy & Compliance Engine =====
@@ -416,105 +438,112 @@ model AuditEvent {
 // tanggal efektif, pemilik, tanggal review). Modul lain merujuk versi kebijakan —
 // tidak ada aturan yang dikeraskan di kode. Entri demo = CONTOH SINTETIS.
 model PolicyItem {
-  id            Int       @id @default(autoincrement())
-  publicId      String    @unique @default(cuid())
-  tenantId      Int
-  tenant        Tenant    @relation(fields: [tenantId], references: [id])
-  code          String    // POL-2026-001
-  title         String
-  jurisdiction  String    // id | sa | global
-  issuer        String    // penerbit (contoh: Pihak berwenang yurisdiksi)
-  sourceUrl     String?   // tautan sumber resmi yang direview
+  id               Int       @id @default(autoincrement())
+  publicId         String    @unique @default(cuid())
+  tenantId         Int
+  tenant           Tenant    @relation(fields: [tenantId], references: [id])
+  code             String // POL-2026-001
+  title            String
+  jurisdiction     String // id | sa | global
+  issuer           String // penerbit (contoh: Pihak berwenang yurisdiksi)
+  sourceUrl        String? // tautan sumber resmi yang direview
   sourceVerifiedAt DateTime? // tanggal verifikasi terakhir terhadap sumber
-  category      String    // dokumen_jamaah | operasional | keuangan | privasi | pemasaran
-  version       String    @default("v1.0")
-  effectiveFrom DateTime
-  effectiveUntil DateTime?
-  nextReviewAt  DateTime?
-  ownerRole     String?
-  status        String    @default("aktif") // aktif | review | dicabut
-  impactSummary String?   // dampak bila aturan berubah (dokumen/checklist mana yang tersentuh)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  category         String // dokumen_jamaah | operasional | keuangan | privasi | pemasaran
+  version          String    @default("v1.0")
+  effectiveFrom    DateTime
+  effectiveUntil   DateTime?
+  nextReviewAt     DateTime?
+  ownerRole        String?
+  status           String    @default("aktif") // aktif | review | dicabut
+  impactSummary    String? // dampak bila aturan berubah (dokumen/checklist mana yang tersentuh)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 }
 
 // ===== Batch 4.5 — ENGINE 5.4: Supplier Reliability Engine =====
 // Pemasok + pesanan layanan dengan bukti pemenuhan; skor SLA hanya dari catatan
 // pemenuhan/dispute terdokumentasi (bukan opini). Cost terhubung ke keberangkatan.
 model Supplier {
-  id            Int       @id @default(autoincrement())
-  publicId      String    @unique @default(cuid())
-  tenantId      Int
-  tenant        Tenant    @relation(fields: [tenantId], references: [id])
-  code          String    // SUP-001
-  displayName   String
-  category      String    // hotel | transport | airline | catering | handling | perlengkapan
-  contactName   String?
-  phone         String?
-  country       String    @default("SA")
-  contractNote  String?
-  status        String    @default("aktif") // aktif | evaluasi | hitam_list
-  orders        SupplierOrder[]
-  createdAt     DateTime  @default(now())
+  id           Int               @id @default(autoincrement())
+  publicId     String            @unique @default(cuid())
+  tenantId     Int
+  tenant       Tenant            @relation(fields: [tenantId], references: [id])
+  code         String // SUP-001
+  displayName  String
+  category     String // hotel | transport | airline | catering | handling | perlengkapan
+  contactName  String?
+  phone        String?
+  country      String            @default("SA")
+  contractNote String?
+  status       String            @default("aktif") // aktif | evaluasi | hitam_list
+  orders       SupplierOrder[]
+  invoices     SupplierInvoice[]
+  createdAt    DateTime          @default(now())
 }
 
 model SupplierOrder {
-  id            Int       @id @default(autoincrement())
+  id               Int                 @id @default(autoincrement())
+  publicId         String              @unique @default(cuid())
+  tenantId         Int
+  tenant           Tenant              @relation(fields: [tenantId], references: [id])
+  supplierId       Int
+  supplier         Supplier            @relation(fields: [supplierId], references: [id])
+  departureId      Int?
+  departure        Departure?          @relation(fields: [departureId], references: [id])
+  number           String // PO-2026-0001
+  serviceDesc      String
+  currency         String              @default("SAR")
+  amount           Int
+  rateToIdr        Int                 @default(4200) // kurs lock saat pesanan (IDR per unit valas)
+  status           String              @default("dipesan") // dipesan | dikonfirmasi | terpenuhi | bermasalah | dibatalkan
+  promisedAt       DateTime? // tanggal janji pemenuhan
+  fulfilledAt      DateTime?
+  evidenceNote     String? // bukti pemenuhan (voucher, berita acara)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  // Batch 9 (ADR-039) — PO bergaris: rincian item/jasa per pesanan (dasar GR & 3-way match)
+  lines            SupplierOrderLine[]
+  goodsReceipts    GoodsReceipt[]
+  supplierInvoices SupplierInvoice[]
+
   @@unique([tenantId, number])
-  publicId      String    @unique @default(cuid())
-  tenantId      Int
-  tenant        Tenant    @relation(fields: [tenantId], references: [id])
-  supplierId    Int
-  supplier      Supplier  @relation(fields: [supplierId], references: [id])
-  departureId   Int?
-  departure     Departure? @relation(fields: [departureId], references: [id])
-  number        String    // PO-2026-0001
-  serviceDesc   String
-  currency      String    @default("SAR")
-  amount        Int
-  rateToIdr     Int       @default(4200) // kurs lock saat pesanan (IDR per unit valas)
-  status        String    @default("dipesan") // dipesan | dikonfirmasi | terpenuhi | bermasalah | dibatalkan
-  promisedAt    DateTime? // tanggal janji pemenuhan
-  fulfilledAt   DateTime?
-  evidenceNote  String?   // bukti pemenuhan (voucher, berita acara)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
 }
 
 // ===== Batch 4.5 — ENGINE 5.5: Evidence & Case Management =====
 // Insiden/komplain/dokumen darurat = kasus dengan bukti, pelaku, waktu, status.
 // Setiap pembaruan tercatat sebagai CaseUpdate (append-only, tersambung audit trail).
 model CaseFile {
-  id            Int       @id @default(autoincrement())
+  id          Int          @id @default(autoincrement())
+  publicId    String       @unique @default(cuid())
+  tenantId    Int
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  number      String // CASE-2026-0001
+  caseType    String // insiden | komplain | dokumen_darurat | kehilangan | dispute_vendor
+  title       String
+  priority    String       @default("sedang") // rendah | sedang | tinggi | kritis
+  refType     String? // Booking | Departure | Pilgrim | SupplierOrder
+  refPublicId String?
+  status      String       @default("terbuka") // terbuka | ditangani | eskalasi | selesai | ditutup
+  ownerRole   String?
+  openedAt    DateTime     @default(now())
+  closedAt    DateTime?
+  resolution  String?
+  updates     CaseUpdate[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
   @@unique([tenantId, number])
-  publicId      String    @unique @default(cuid())
-  tenantId      Int
-  tenant        Tenant    @relation(fields: [tenantId], references: [id])
-  number        String    // CASE-2026-0001
-  caseType      String    // insiden | komplain | dokumen_darurat | kehilangan | dispute_vendor
-  title         String
-  priority      String    @default("sedang") // rendah | sedang | tinggi | kritis
-  refType       String?   // Booking | Departure | Pilgrim | SupplierOrder
-  refPublicId   String?
-  status        String    @default("terbuka") // terbuka | ditangani | eskalasi | selesai | ditutup
-  ownerRole     String?
-  openedAt      DateTime  @default(now())
-  closedAt      DateTime?
-  resolution    String?
-  updates       CaseUpdate[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
 }
 
 model CaseUpdate {
-  id         Int       @id @default(autoincrement())
-  caseId     Int
-  caseFile   CaseFile  @relation(fields: [caseId], references: [id])
-  actorName  String
-  actorRole  String
-  note       String
+  id           Int      @id @default(autoincrement())
+  caseId       Int
+  caseFile     CaseFile @relation(fields: [caseId], references: [id])
+  actorName    String
+  actorRole    String
+  note         String
   evidenceNote String? // rujukan bukti (VaultFile/jurnal/dokumen)
-  createdAt  DateTime  @default(now())
+  createdAt    DateTime @default(now())
 }
 
 model OutboxEvent {
@@ -537,21 +566,21 @@ model OutboxEvent {
 // Posting immutable: transisi status tidak mengubah baris jurnal; koreksi hanya lewat
 // entry pembalik (REVERSAL). Selaras kebutuhan audit trail Developer Pack (M3).
 model JournalEntry {
-  id        Int      @id @default(autoincrement())
-
-  @@unique([tenantId, number])
-  publicId  String   @unique @default(cuid())
+  id        Int           @id @default(autoincrement())
+  publicId  String        @unique @default(cuid())
   tenantId  Int
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  number    String   // JRN-2026-0001
+  tenant    Tenant        @relation(fields: [tenantId], references: [id])
+  number    String // JRN-2026-0001
   entryDate DateTime
   memo      String
-  source    String   @default("MANUAL") // OPENING | AUTO_INVOICE | AUTO_RECEIPT | REVERSAL | MANUAL
-  refType   String?  // Invoice | Receipt | ...
+  source    String        @default("MANUAL") // OPENING | AUTO_INVOICE | AUTO_RECEIPT | REVERSAL | MANUAL
+  refType   String? // Invoice | Receipt | ...
   refId     String?
-  status    String   @default("posted") // posted
-  createdAt DateTime @default(now())
+  status    String        @default("posted") // posted
+  createdAt DateTime      @default(now())
   lines     JournalLine[]
+
+  @@unique([tenantId, number])
 }
 
 model JournalLine {
@@ -568,24 +597,24 @@ model JournalLine {
 // Berkas disimpan DI LUAR folder publik (vault-demo/), akses hanya lewat tautan
 // bertanda tangan HMAC yang kedaluwarsa. Produksi: object storage + KMS.
 model VaultFile {
-  id          Int      @id @default(autoincrement())
-  publicId    String   @unique @default(cuid())
-  tenantId    Int
-  tenant      Tenant   @relation(fields: [tenantId], references: [id])
-  pilgrimId   Int?
-  pilgrim     Pilgrim? @relation(fields: [pilgrimId], references: [id])
-  docType     String   // paspor | visa | ktp | kartu_vaksin | buku_manasik | foto_4x6 | kontrak | izin
-  title       String
-  fileName    String
-  mimeType    String
-  sizeBytes   Int
-  sha256      String
-  storageKey  String   // path relatif di dalam VAULT_ROOT (kosong bila diblokir sebelum disimpan)
-  status      String   @default("tersimpan") // tersimpan | diblokir
-  scanNote    String?
-  uploadedBy  String
+  id           Int      @id @default(autoincrement())
+  publicId     String   @unique @default(cuid())
+  tenantId     Int
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  pilgrimId    Int?
+  pilgrim      Pilgrim? @relation(fields: [pilgrimId], references: [id])
+  docType      String // paspor | visa | ktp | kartu_vaksin | buku_manasik | foto_4x6 | kontrak | izin
+  title        String
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+  storageKey   String // path relatif di dalam VAULT_ROOT (kosong bila diblokir sebelum disimpan)
+  status       String   @default("tersimpan") // tersimpan | diblokir
+  scanNote     String?
+  uploadedBy   String
   uploadedById Int?
-  createdAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
 }
 
 // ===== Batch 2 (Fase 2) — Pusat notifikasi in-app (scaffold P19) =====
@@ -593,7 +622,7 @@ model Notification {
   id        Int       @id @default(autoincrement())
   tenantId  Int
   tenant    Tenant    @relation(fields: [tenantId], references: [id])
-  role      String?   // target peran; null = semua peran pada tenant
+  role      String? // target peran; null = semua peran pada tenant
   userId    Int?
   title     String
   body      String
@@ -612,8 +641,6 @@ model Notification {
 // Reversal receipt => komisi dibatalkan + entry pembalik; jurnal asli tidak pernah diubah.
 model Commission {
   id          Int       @id @default(autoincrement())
-
-  @@unique([tenantId, number])
   publicId    String    @unique @default(cuid())
   tenantId    Int
   tenant      Tenant    @relation(fields: [tenantId], references: [id])
@@ -623,18 +650,20 @@ model Commission {
   booking     Booking   @relation(fields: [bookingId], references: [id])
   receiptId   Int?
   receipt     Receipt?  @relation(fields: [receiptId], references: [id])
-  number      String    // KMS-2026-0001
-  basisAmount Int       // dasar perhitungan (alokasi terekonsiliasi)
-  rateBps     Int       // snapshot rate (bps) saat perhitungan; 0 untuk mode fixed
-  amount      Int       // jumlah komisi (integer rupiah)
+  number      String // KMS-2026-0001
+  basisAmount Int // dasar perhitungan (alokasi terekonsiliasi)
+  rateBps     Int // snapshot rate (bps) saat perhitungan; 0 untuk mode fixed
+  amount      Int // jumlah komisi (integer rupiah)
   status      String    @default("accrued") // accrued | paid | cancelled
-  tierName    String?   // Batch 4: nama tingkat saat akrual (mode tiered)
+  tierName    String? // Batch 4: nama tingkat saat akrual (mode tiered)
   accrualAt   DateTime  @default(now())
   paidAt      DateTime?
   payoutRef   String?
   journalRef  String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@unique([tenantId, number])
 }
 
 // ===== Batch 3 (Fase 3) — Refund dana penuh (ADR-010) =====
@@ -642,34 +671,34 @@ model Commission {
 // menarik alokasi receipt, membalik jurnal kas (DR Piutang|Pendapatan / CR Kas),
 // menghitung ulang invoice, dan membatalkan komisi terkait — semua atomik.
 model Refund {
-  id             Int       @id @default(autoincrement())
-
-  @@unique([tenantId, number])
-  publicId       String    @unique @default(cuid())
-  tenantId       Int
-  tenant         Tenant    @relation(fields: [tenantId], references: [id])
-  bookingId      Int
-  booking        Booking   @relation(fields: [bookingId], references: [id])
-  receiptId      Int
-  receipt        Receipt   @relation(fields: [receiptId], references: [id])
-  number         String    // RFD-2026-0001
-  kind           String    @default("full") // full | partial (Batch 4, ADR-011)
-  amount         Int
+  id               Int       @id @default(autoincrement())
+  publicId         String    @unique @default(cuid())
+  tenantId         Int
+  tenant           Tenant    @relation(fields: [tenantId], references: [id])
+  bookingId        Int
+  booking          Booking   @relation(fields: [bookingId], references: [id])
+  receiptId        Int
+  receipt          Receipt   @relation(fields: [receiptId], references: [id])
+  number           String // RFD-2026-0001
+  kind             String    @default("full") // full | partial (Batch 4, ADR-011)
+  amount           Int
   installmentNo    Int       @default(1) // Batch 4: cicilan ke- berapa
   installmentTotal Int       @default(1) // Batch 4: total rencana cicilan
-  reason         String
-  channel        String    @default("transfer_bca") // transfer_bca | va_mandiri | tunai | gateway
-  providerRef    String?
-  status         String    @default("pending") // pending | approved_l1 | approved_l2 | processed | cancelled
-  requestedBy    String
-  approvedBy1    String?   // Batch 4: persetujuan level 1 (DIREKTUR)
-  approvedAt1    DateTime?
-  approvedBy2    String?   // Batch 4: persetujuan level 2 (FINANCE)
-  approvedAt2    DateTime?
-  processedAt    DateTime?
-  journalRef     String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  reason           String
+  channel          String    @default("transfer_bca") // transfer_bca | va_mandiri | tunai | gateway
+  providerRef      String?
+  status           String    @default("pending") // pending | approved_l1 | approved_l2 | processed | cancelled
+  requestedBy      String
+  approvedBy1      String? // Batch 4: persetujuan level 1 (DIREKTUR)
+  approvedAt1      DateTime?
+  approvedBy2      String? // Batch 4: persetujuan level 2 (FINANCE)
+  approvedAt2      DateTime?
+  processedAt      DateTime?
+  journalRef       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([tenantId, number])
 }
 
 // ============================================================================
@@ -679,18 +708,18 @@ model Refund {
 // F003 — Konfigurasi sistem per tenant, BERVERSI: koreksi tidak mengubah nilai lama,
 // melainkan menambah versi baru dengan tanggal efektif (pola sama dengan PolicyItem).
 model ConfigItem {
-  id            Int       @id @default(autoincrement())
+  id            Int      @id @default(autoincrement())
   tenantId      Int
-  tenant        Tenant    @relation(fields: [tenantId], references: [id])
-  key           String    // kurs_usd_idr | kurs_sar_idr | cutoff_penjualan | pengingat_izin_hari
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  key           String // kurs_usd_idr | kurs_sar_idr | cutoff_penjualan | pengingat_izin_hari
   value         String
-  valueType     String    @default("text") // text | int | decimal | bool
-  version       Int       @default(1)
-  effectiveFrom DateTime  @default(now())
+  valueType     String   @default("text") // text | int | decimal | bool
+  version       Int      @default(1)
+  effectiveFrom DateTime @default(now())
   note          String?
   updatedByName String
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@unique([tenantId, key, version])
 }
@@ -701,7 +730,7 @@ model OnboardingTask {
   tenantId  Int
   tenant    Tenant    @relation(fields: [tenantId], references: [id])
   step      Int
-  code      String    // ONB-01 dst
+  code      String // ONB-01 dst
   title     String
   desc      String
   roleHint  String?
@@ -715,20 +744,22 @@ model OnboardingTask {
 
 // F015 — Inventaris: kartu stok APPEND-ONLY. qtyOnHand selalu = Σ qty movement.
 model InventoryItem {
-  id              Int       @id @default(autoincrement())
+  id              Int                 @id @default(autoincrement())
   tenantId        Int
-  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
   sku             String
   name            String
-  category        String    @default("perlengkapan") // perlengkapan | kit | merch
-  unit            String    @default("pcs")
-  qtyOnHand       Int       @default(0) // denormalisasi dari Σ movement — diverifikasi script
-  reorderPoint    Int       @default(0)
-  unitCostAmount  Int       @default(0)
-  status          String    @default("aktif") // aktif | arsip
-  createdAt       DateTime  @default(now())
+  category        String              @default("perlengkapan") // perlengkapan | kit | merch
+  unit            String              @default("pcs")
+  qtyOnHand       Int                 @default(0) // denormalisasi dari Σ movement — diverifikasi script
+  reorderPoint    Int                 @default(0)
+  unitCostAmount  Int                 @default(0)
+  status          String              @default("aktif") // aktif | arsip
+  createdAt       DateTime            @default(now())
   movements       StockMovement[]
   kitRequirements KitRequirement[]
+  orderLines      SupplierOrderLine[] // Batch 9 — PO yang merujuk item ini
+  opnameLines     StockOpnameLine[] // Batch 9 — hasil hitung fisik opname
 
   @@unique([tenantId, sku])
 }
@@ -739,10 +770,12 @@ model StockMovement {
   tenant       Tenant        @relation(fields: [tenantId], references: [id])
   itemId       Int
   item         InventoryItem @relation(fields: [itemId], references: [id])
-  kind         String        // PEMBELIAN | PENGELUARAN | PENGEMBALIAN | PENYESUAIAN
-  qty          Int           // bertanda: + masuk, − keluar
+  kind         String // PEMBELIAN | PENGELUARAN | PENGEMBALIAN | PENYESUAIAN | TRANSFER_OUT | TRANSFER_IN
+  qty          Int // bertanda: + masuk, − keluar
   balanceAfter Int
-  refType      String?       // SupplierOrder | Departure | null
+  warehouseId  Int? // Batch 9 (ADR-040) — gudang asal/tujuan (null = gudang tunggal legacy)
+  warehouse    Warehouse?    @relation(fields: [warehouseId], references: [id])
+  refType      String? // SupplierOrder | Departure | GoodsReceipt | StockOpname | null
   refId        String?
   note         String?
   actorName    String
@@ -769,7 +802,7 @@ model ManifestVersion {
   pilgrimCount  Int
   payloadJson   String
   conflictsJson String
-  checksum      String    // sha256 payload kanonik
+  checksum      String // sha256 payload kanonik
   generatedBy   String
   generatedRole String
   generatedAt   DateTime  @default(now())
@@ -787,7 +820,7 @@ model BagTag {
   pilgrimId   Int
   pilgrim     Pilgrim   @relation(fields: [pilgrimId], references: [id])
   code        String
-  qrPayload   String    // mhutu-bag-v1|<code>|<publicId>
+  qrPayload   String // mhutu-bag-v1|<code>|<publicId>
   status      String    @default("dicetak") // dicetak | di_scan_masuk | dimuat | diserahterima | hilang
   scans       BagScan[]
   createdAt   DateTime  @default(now())
@@ -799,7 +832,7 @@ model BagScan {
   id        Int      @id @default(autoincrement())
   tagId     Int
   tag       BagTag   @relation(fields: [tagId], references: [id])
-  kind      String   // SCAN_MASUK | MUAT | SERAH
+  kind      String // SCAN_MASUK | MUAT | SERAH
   actorName String
   note      String?
   scannedAt DateTime @default(now())
@@ -829,7 +862,7 @@ model FxRate {
   id        Int      @id @default(autoincrement())
   tenantId  Int
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  currency  String   // SAR | USD
+  currency  String // SAR | USD
   rateToIdr Int
   asOf      DateTime
   source    String   @default("manual_terdokumentasi")
@@ -854,14 +887,14 @@ model RevaluationRun {
 
 // F014 — Jadwal fee kanal pembayaran (bank/EDC/gateway) per tenant.
 model FeeSchedule {
-  id             Int      @id @default(autoincrement())
+  id             Int     @id @default(autoincrement())
   tenantId       Int
-  tenant         Tenant   @relation(fields: [tenantId], references: [id])
-  channel        String   // transfer_bca | va_mandiri | tunai | gateway
-  feeBps         Int      @default(0)
-  fixedFeeAmount Int      @default(0)
-  settlementDays Int      @default(1)
-  active         Boolean  @default(true)
+  tenant         Tenant  @relation(fields: [tenantId], references: [id])
+  channel        String // transfer_bca | va_mandiri | tunai | gateway
+  feeBps         Int     @default(0)
+  fixedFeeAmount Int     @default(0)
+  settlementDays Int     @default(1)
+  active         Boolean @default(true)
 }
 
 // F012 — Bendera anomali deterministik; keputusan akhir tetap manusia.
@@ -869,8 +902,8 @@ model AnomalyFlag {
   id         Int       @id @default(autoincrement())
   tenantId   Int
   tenant     Tenant    @relation(fields: [tenantId], references: [id])
-  kind       String    // DUP_PEMBAYARAN | REF_DUPLIKAT | KURS_LOMPAT
-  refType    String    // Receipt | SupplierOrder
+  kind       String // DUP_PEMBAYARAN | REF_DUPLIKAT | KURS_LOMPAT
+  refType    String // Receipt | SupplierOrder
   refId      String
   detail     String
   severity   String    @default("sedang") // info | sedang | tinggi
@@ -890,7 +923,7 @@ model BroadcastMessage {
   title           String
   body            String
   channel         String    @default("inapp") // inapp | wa_stub | email_stub
-  audience        String    // lead_aktif | jamaah_keberangkatan | alumni
+  audience        String // lead_aktif | jamaah_keberangkatan | alumni
   audienceRefId   Int?
   status          String    @default("draf") // draf | terjadwal | terkirim | dibatalkan
   scheduledFor    DateTime?
@@ -926,7 +959,7 @@ model ActionDraft {
   id            Int       @id @default(autoincrement())
   tenantId      Int
   tenant        Tenant    @relation(fields: [tenantId], references: [id])
-  ruleCode      String    // R-OVERDUE-INV | R-POLICY-REVIEW | R-STOCK-LOW
+  ruleCode      String // R-OVERDUE-INV | R-POLICY-REVIEW | R-STOCK-LOW
   title         String
   rationale     String
   payloadJson   String
@@ -947,13 +980,13 @@ model PortalOtp {
   id           Int       @id @default(autoincrement())
   tenantId     Int
   tenant       Tenant    @relation(fields: [tenantId], references: [id])
-  purpose      String    // PORTAL | AGEN
-  subjectRef   String    // kode booking (PORTAL) atau kode agen (AGEN)
-  maskedPhone  String    // nomor tujuan ter-mask, untuk tampilan & pesan
-  channel      String    // demo_screen | wa | sms | email
-  salt         String    // 16 hex acak per baris
-  otpHash      String    // sha256(salt|kode) — untuk verifikasi
-  otpEncrypted String    // AES-256-GCM(kode) — untuk pengiriman via adapter
+  purpose      String // PORTAL | AGEN
+  subjectRef   String // kode booking (PORTAL) atau kode agen (AGEN)
+  maskedPhone  String // nomor tujuan ter-mask, untuk tampilan & pesan
+  channel      String // demo_screen | wa | sms | email
+  salt         String // 16 hex acak per baris
+  otpHash      String // sha256(salt|kode) — untuk verifikasi
+  otpEncrypted String // AES-256-GCM(kode) — untuk pengiriman via adapter
   expiresAt    DateTime
   attempts     Int       @default(0)
   consumedAt   DateTime?
@@ -977,8 +1010,8 @@ model RoomAssignment {
   departure        Departure      @relation(fields: [departureId], references: [id])
   bookingPilgrimId Int
   bookingPilgrim   BookingPilgrim @relation(fields: [bookingPilgrimId], references: [id])
-  roomNo           String         // nomor kamar hotel
-  roomType         String         // double | triple | quad
+  roomNo           String // nomor kamar hotel
+  roomType         String // double | triple | quad
   hotelName        String?
   assignedByName   String
   assignedRole     String
@@ -998,8 +1031,8 @@ model BusAssignment {
   departure        Departure      @relation(fields: [departureId], references: [id])
   bookingPilgrimId Int
   bookingPilgrim   BookingPilgrim @relation(fields: [bookingPilgrimId], references: [id])
-  busNo            String         // label bus (BUS-1, BUS-2, ...)
-  seatNo           Int            // nomor kursi 1..capacity
+  busNo            String // label bus (BUS-1, BUS-2, ...)
+  seatNo           Int // nomor kursi 1..capacity
   plateNo          String?
   driverName       String?
   capacity         Int            @default(44) // snapshot kapasitas bus saat penugasan
@@ -1026,8 +1059,8 @@ model CommissionStructure {
   agent         Agent    @relation("StrukturDownline", fields: [agentId], references: [id])
   uplineAgentId Int
   upline        Agent    @relation("StrukturUpline", fields: [uplineAgentId], references: [id])
-  level         Int      // 1..3
-  bps           Int      // upline memperoleh bps dari BASIS komisi downline
+  level         Int // 1..3
+  bps           Int // upline memperoleh bps dari BASIS komisi downline
   active        Boolean  @default(true)
   note          String?
   createdAt     DateTime @default(now())
@@ -1047,12 +1080,12 @@ model CommissionChangeRequest {
   publicId          String    @unique @default(cuid())
   tenantId          Int
   tenant            Tenant    @relation(fields: [tenantId], references: [id])
-  agentId           Int       // downline
+  agentId           Int // downline
   agent             Agent     @relation("UsulanDownline", fields: [agentId], references: [id])
-  uplineAgentId     Int       // upline yang diusulkan
+  uplineAgentId     Int // upline yang diusulkan
   upline            Agent     @relation("UsulanUpline", fields: [uplineAgentId], references: [id])
-  level             Int       // 1..3
-  bps               Int       // 0..10000
+  level             Int // 1..3
+  bps               Int // 0..10000
   note              String?
   status            String    @default("menunggu") // menunggu | disetujui | ditolak
   requestedByUserId Int
@@ -1067,4 +1100,388 @@ model CommissionChangeRequest {
 
   @@index([tenantId, status])
   @@index([tenantId, agentId])
+}
+
+// ===== Batch 9 — CRM/ERP FULL POWER (ADR-037..043) =====
+// Prinsip yang tetap dijaga: append-only di mana relevan, jurnal double-entry berimbang,
+// deterministik & explainable, tenant-scoped (deny-by-default), tanpa dependensi hosting.
+
+// ----- ADR-039 — Pemenuhan PO (Goods Receipt) + faktur pemasok bergaris =====
+// PO bergaris -> GR bergaris (penerimaan sebagian diperbolehkan) -> faktur pemasok
+// bergaris -> THREE-WAY MATCH PO × GR × faktur (qty & harga satuan, toleransi 0).
+// Faktur ter-match menimbulkan utang pemasok (jurnal DR Persediaan/Beban / CR Utang Pemasok).
+model SupplierOrderLine {
+  id              Int                   @id @default(autoincrement())
+  orderId         Int
+  order           SupplierOrder         @relation(fields: [orderId], references: [id])
+  description     String
+  qty             Int
+  unitPriceAmount Int // dalam mata uang PO (sebelum kurs lock — grand total tetap di header)
+  inventoryItemId Int? // opsional: baris perlengkapan yang masuk gudang
+  inventoryItem   InventoryItem?        @relation(fields: [inventoryItemId], references: [id])
+  grLines         GoodsReceiptLine[]
+  invoiceLines    SupplierInvoiceLine[]
+}
+
+model GoodsReceipt {
+  id              Int                @id @default(autoincrement())
+  publicId        String             @unique @default(cuid())
+  tenantId        Int
+  tenant          Tenant             @relation(fields: [tenantId], references: [id])
+  supplierOrderId Int
+  supplierOrder   SupplierOrder      @relation(fields: [supplierOrderId], references: [id])
+  number          String // GR-2026-0001
+  receivedAt      DateTime
+  status          String             @default("posted") // draft | posted (posted = append-only)
+  note            String?
+  createdByName   String
+  createdAt       DateTime           @default(now())
+  lines           GoodsReceiptLine[]
+
+  @@unique([tenantId, number])
+}
+
+model GoodsReceiptLine {
+  id             Int               @id @default(autoincrement())
+  goodsReceiptId Int
+  goodsReceipt   GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id])
+  orderLineId    Int
+  orderLine      SupplierOrderLine @relation(fields: [orderLineId], references: [id])
+  qtyReceived    Int
+  note           String?
+}
+
+model SupplierInvoice {
+  id              Int                   @id @default(autoincrement())
+  publicId        String                @unique @default(cuid())
+  tenantId        Int
+  tenant          Tenant                @relation(fields: [tenantId], references: [id])
+  supplierId      Int
+  supplier        Supplier              @relation(fields: [supplierId], references: [id])
+  supplierOrderId Int?
+  supplierOrder   SupplierOrder?        @relation(fields: [supplierOrderId], references: [id])
+  number          String // INV-SUP-2026-0001
+  invoiceDate     DateTime
+  dueDate         DateTime?
+  currency        String                @default("IDR")
+  amount          Int // total faktur (IDR, setelah kurs)
+  paidAmount      Int                   @default(0)
+  status          String                @default("terbuka") // terbuka | sebagian | lunas | dibatalkan
+  matchStatus     String? // match | partial | mismatch | null (tanpa PO)
+  matchDetail     String? // penjelasan per baris — explainable
+  note            String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  lines           SupplierInvoiceLine[]
+  payments        SupplierPayment[]
+
+  @@unique([tenantId, number])
+}
+
+model SupplierInvoiceLine {
+  id              Int                @id @default(autoincrement())
+  invoiceId       Int
+  invoice         SupplierInvoice    @relation(fields: [invoiceId], references: [id])
+  orderLineId     Int? // rujukan baris PO (3-way match); null = biaya umum
+  orderLine       SupplierOrderLine? @relation(fields: [orderLineId], references: [id])
+  description     String
+  qty             Int
+  unitPriceAmount Int
+  lineTotalAmount Int
+}
+
+model SupplierPayment {
+  id                Int             @id @default(autoincrement())
+  publicId          String          @unique @default(cuid())
+  tenantId          Int
+  tenant            Tenant          @relation(fields: [tenantId], references: [id])
+  supplierInvoiceId Int
+  supplierInvoice   SupplierInvoice @relation(fields: [supplierInvoiceId], references: [id])
+  number            String // PAY-SUP-2026-0001
+  amount            Int // IDR
+  paidAt            DateTime
+  method            String          @default("transfer") // transfer | tunai
+  note              String?
+  createdByName     String
+  journalNumber     String?
+  createdAt         DateTime        @default(now())
+
+  @@unique([tenantId, number])
+}
+
+// ----- ADR-040 — Gudang + stock opname (multi-warehouse full power) =====
+// Saldo per gudang = Σ StockMovement(warehouseId) — TANPA denormalisasi ganda.
+// InventoryItem.qtyOnHand tetap = Σ seluruh movement (invariant Batch 5 tetap berlaku).
+model Warehouse {
+  id        Int             @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant          @relation(fields: [tenantId], references: [id])
+  code      String // GDG-JKT
+  name      String
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  movements StockMovement[]
+  opnames   StockOpname[]
+
+  @@unique([tenantId, code])
+}
+
+model StockOpname {
+  id            Int               @id @default(autoincrement())
+  publicId      String            @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant            @relation(fields: [tenantId], references: [id])
+  warehouseId   Int?
+  warehouse     Warehouse?        @relation(fields: [warehouseId], references: [id])
+  number        String // OPN-2026-0001
+  opnameAt      DateTime
+  status        String            @default("posted") // draft | posted (posting = movement PENYESUAIAN append-only)
+  note          String?
+  createdByName String
+  createdAt     DateTime          @default(now())
+  lines         StockOpnameLine[]
+
+  @@unique([tenantId, number])
+}
+
+model StockOpnameLine {
+  id         Int           @id @default(autoincrement())
+  opnameId   Int
+  opname     StockOpname   @relation(fields: [opnameId], references: [id])
+  itemId     Int
+  item       InventoryItem @relation(fields: [itemId], references: [id])
+  qtySystem  Int // saldo sistem saat opname
+  qtyCounted Int // hasil hitung fisik
+  diff       Int // counted - system (0 = cocok)
+}
+
+// ----- ADR-038 — Aset tetap & penyusutan garis lurus =====
+// monthlyAmount = round((cost − salvage) / usefulLifeMonths), disimpan agar deterministik.
+// DepreciationRun per periode unik per tenant; jurnal DR 5-5400 / CR 1-1400 (berimbang).
+model FixedAsset {
+  id               Int      @id @default(autoincrement())
+  publicId         String   @unique @default(cuid())
+  tenantId         Int
+  tenant           Tenant   @relation(fields: [tenantId], references: [id])
+  code             String // AS-2026-001
+  name             String
+  category         String // kendaraan | bangunan | peralatan | inventaris_kantor
+  acquiredAt       DateTime
+  costAmount       Int
+  salvageAmount    Int      @default(0)
+  usefulLifeMonths Int
+  monthlyAmount    Int // snapshot perhitungan saat registrasi (round((cost-salvage)/life))
+  status           String   @default("aktif") // aktif | dihapuskan
+  note             String?
+  createdAt        DateTime @default(now())
+
+  @@unique([tenantId, code])
+}
+
+model DepreciationRun {
+  id            Int      @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  period        String // YYYY-MM
+  totalAmount   Int
+  assetCount    Int
+  journalNumber String?
+  createdByName String
+  createdAt     DateTime @default(now())
+
+  @@unique([tenantId, period])
+}
+
+// ----- ADR-041 — HRIS lite PRIVACY-FIRST (F020/F021/F022) =====
+// Privasi: tanpa GPS wajib (lokasi opsional + consent eksplisit), tanpa atribut sensitif
+// pada screening kandidat (hanya atribut pekerjaan, fairness guard di lib/erp9.ts),
+// gaji hanya untuk peran DIREKTUR/FINANCE (canSeeMoney). Semua identitas sensitif ter-mask.
+model Employee {
+  id                Int                @id @default(autoincrement())
+  publicId          String             @unique @default(cuid())
+  tenantId          Int
+  tenant            Tenant             @relation(fields: [tenantId], references: [id])
+  employeeNo        String // KRY-001
+  fullName          String
+  position          String
+  department        String // operasional | keuangan | pemasaran | umum
+  employmentType    String             @default("tetap") // tetap | kontrak | magang
+  joinDate          DateTime
+  baseSalaryAmount  Int                @default(0)
+  pph21TerBps       Int                @default(0) // tarif efektif rata-rata (bps) — DIISI dari tabel resmi; demo = sintetis
+  bankAccountMasked String? // ****1234
+  npwpMasked        String? // **.***.***.X-###.###
+  status            String             @default("aktif") // aktif | resign
+  note              String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  attendance        AttendanceRecord[]
+  leaves            LeaveRequest[]
+  payrollItems      PayrollItem[]
+
+  @@unique([tenantId, employeeNo])
+}
+
+model AttendanceRecord {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  employeeId      Int
+  employee        Employee  @relation(fields: [employeeId], references: [id])
+  dateStr         String // YYYY-MM-DD (satuan hari, hindari ambiguitas zona waktu)
+  checkInAt       DateTime?
+  checkOutAt      DateTime?
+  method          String    @default("manual") // QR | manual
+  locationNote    String? // bebas: "kantor pusat", "bandara" — TANPA koordinat mentah
+  locationConsent Boolean   @default(false) // consent eksplisit sebelum lokasi dicatat
+  note            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([tenantId, employeeId, dateStr])
+}
+
+model LeaveRequest {
+  id             Int      @id @default(autoincrement())
+  publicId       String   @unique @default(cuid())
+  tenantId       Int
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  employeeId     Int
+  employee       Employee @relation(fields: [employeeId], references: [id])
+  kind           String // tahunan | sakit | unpaid | lainnya
+  startDate      DateTime
+  endDate        DateTime
+  days           Int // inklusif, divalidasi server
+  status         String   @default("menunggu") // menunggu | disetujui | ditolak
+  approvedByName String?
+  approvedRole   String?
+  note           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model JobCandidate {
+  id              Int       @id @default(autoincrement())
+  publicId        String    @unique @default(cuid())
+  tenantId        Int
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  name            String
+  position        String // posisi yang dilamar
+  yearsExperience Int       @default(0)
+  certifications  String? // daftar dipisah koma — hanya sertifikasi pekerjaan relevan
+  languageSkill   String? // id|en|ar (dipisah koma)
+  screeningScore  Int? // 0-100 dari lib/erp9.ts — deterministik & explainable
+  screeningDetail String? // faktor skor terbuka
+  status          String    @default("baru") // baru | screening | interview | diterima | ditolak
+  decidedByName   String?
+  decidedAt       DateTime?
+  note            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model PayrollRun {
+  id            Int           @id @default(autoincrement())
+  publicId      String        @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  period        String // YYYY-MM
+  status        String        @default("draft") // draft | posted (posted = jurnal berimbang, immutable)
+  employeeCount Int           @default(0)
+  grossTotal      Int           @default(0)
+  deductionTotal  Int           @default(0) // Batch 9: potongan gaji (kasbon/cicilan) — masuk identitas gross = pph + net + potongan
+  pphTotal      Int           @default(0)
+  netTotal      Int           @default(0)
+  journalNumber String?
+  createdByName String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  items         PayrollItem[]
+
+  @@unique([tenantId, period])
+}
+
+model PayrollItem {
+  id              Int        @id @default(autoincrement())
+  runId           Int
+  run             PayrollRun @relation(fields: [runId], references: [id])
+  employeeId      Int
+  employee        Employee   @relation(fields: [employeeId], references: [id])
+  baseAmount      Int
+  allowanceAmount Int        @default(0)
+  deductionAmount Int        @default(0)
+  pph21Amount     Int        @default(0) // round(base × TER bps / 10000) — tarif diisi dari tabel resmi
+  netAmount       Int
+}
+
+// ----- ADR-042 — CRM aktivitas terpadu (full power) =====
+// Satu model aktivitas untuk follow-up lead, penagihan AR, kunjungan agen, dll.
+// refType/refPublicId menyambungkan aktivitas ke objek domain mana pun tanpa FK kaku.
+model CrmActivity {
+  id          Int       @id @default(autoincrement())
+  publicId    String    @unique @default(cuid())
+  tenantId    Int
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  kind        String // telepon | wa | kunjungan | email | penagihan | lainnya
+  subject     String
+  detail      String?
+  refType     String? // Lead | Pilgrim | Booking | Invoice | SupplierInvoice | Agent
+  refPublicId String?
+  leadId      Int?
+  lead        Lead?     @relation(fields: [leadId], references: [id])
+  dueAt       DateTime?
+  done        Boolean   @default(false)
+  doneAt      DateTime?
+  outcome     String? // hasil saat selesai — wajib diisi saat done
+  ownerName   String
+  ownerRole   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([tenantId, done, dueAt])
+}
+
+// ----- ADR-043 — Rencana kerja tahunan EXPLAINABLE (F036) =====
+// Lensa PESTEL dengan BOBOT TERBUKA (Σ weight = 100) — berkebalikan dengan skor industri
+// yang bobotnya rahasia. Target bulanan per produk; aktual dihitung dari receipt nyata.
+model AnnualPlan {
+  id            Int                @id @default(autoincrement())
+  publicId      String             @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant             @relation(fields: [tenantId], references: [id])
+  year          Int
+  title         String
+  status        String             @default("draft") // draft | aktif | arsip
+  createdByName String
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  targets       AnnualPlanTarget[]
+  lenses        AnnualPlanLens[]
+
+  @@unique([tenantId, year])
+}
+
+model AnnualPlanTarget {
+  id                  Int        @id @default(autoincrement())
+  planId              Int
+  plan                AnnualPlan @relation(fields: [planId], references: [id])
+  month               Int // 1..12
+  productType         String // umrah | haji | wisata_muslim | layanan_lain
+  revenueTargetAmount Int
+  pilgrimTargetQty    Int        @default(0)
+  note                String?
+
+  @@unique([planId, month, productType])
+}
+
+model AnnualPlanLens {
+  id       Int        @id @default(autoincrement())
+  planId   Int
+  plan     AnnualPlan @relation(fields: [planId], references: [id])
+  category String // politik | ekonomi | sosial | teknologi | lingkungan | legal
+  weight   Int // 0..100; Σ per plan WAJIB 100 — divalidasi server
+  score    Int // 1..5 (penilaian internal terdokumentasi)
+  note     String?
+
+  @@unique([planId, category])
 }

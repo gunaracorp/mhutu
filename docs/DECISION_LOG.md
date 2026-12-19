@@ -516,3 +516,70 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
   (FIN 200 / OPS 403; CSV compliance BOM+disclaimer+TOTAL; bundel 45 entitas + sha256).
   Total proyek kini 240 PASS (DB 123 + HTTP 117) — koreksi atas angka 172 di ADR-033
   yang salah aritmetika (batch45 DB = 16, bukan 17).
+
+---
+
+## ADR-037 — AR/AP & Aging sebagai ekstensi Financial Truth (Batch 9)
+
+- **Konteks**: piutang jamaah dan utang pemasok tersebar di modul; belum ada umur jatuh tempo.
+- **Keputusan**: bucket aging deterministik (0 / 1–30 / 31–60 / 61–90 / >90 hari) dari tanggal
+  jatuh tempo; AR outstanding = invoice − alokasi penerimaan non-reversed; AP outstanding =
+  faktur pemasok − pembayaran; pembayaran pemasok = jurnal DR 2-2100 / CR 1-1000 dengan guard
+  tidak boleh melebihi outstanding; follow-up penagihan = CrmActivity (kind penagihan).
+- **Konsekuensi**: keputusan penagihan/pembayaran berbasis angka yang sama di UI, CSV, dan
+  script verifikasi (mirror murni).
+
+## ADR-038 — Aset tetap & penyusutan garis lurus dengan snapshot
+
+- **Keputusan**: monthlyAmount = round((cost − salvage) / life) DISIMPAN saat registrasi
+  (snapshot) agar UI/CSV/verifikasi identik; DepreciationRun unik per (tenant, periode);
+  jurnal DR 5-5400 / CR 1-1400 berimbang; aset dihapuskan berhenti ikut run berikutnya.
+- **Konsekuensi**: satu run per periode (idempoten); disposisi aset dengan jurnal pembalik
+  menyusul (di luar run).
+
+## ADR-039 — Pengadaan closed-loop dengan three-way match toleransi 0
+
+- **Keputusan**: PO bergaris (opsional terhubung item gudang) → GR parsial divalidasi kumulatif
+  ≤ qty PO (hard limit server) → faktur pemasok bergaris → three-way match PO × GR × faktur:
+  harga faktur ≠ harga PO → MISMATCH; qty faktur > qty terima → MISMATCH; qty terima > qty PO →
+  MISMATCH; GR belum menutup → PARTIAL (sah). Utang pemasok baru lahir dari faktur terdaftar
+  (DR 1-1500 Persediaan utk baris item gudang, 5-5100 utk jasa / CR 2-2100).
+- **Konsekuensi**: faktur yang mendahului bukti terima tidak pernah otomatis boleh dibayar —
+  keputusan tetap manusia dengan status transparan per baris.
+
+## ADR-040 — Multi-gudang tanpa denormalisasi ganda
+
+- **Keputusan**: saldo per gudang = Σ StockMovement bertanda warehouseId; InventoryItem.qtyOnHand
+  tetap = Σ seluruh movement (invariant Batch 5 utuh); transfer = dua movement TRANSFER_OUT/IN;
+  stock opname → movement PENYESUAIAN append-only dengan baris diff terdokumentasi.
+- **Konsekuensi**: tidak ada saldo ganda yang bisa saling bertentangan; rekonkonsiliasi selalu
+  mungkin dari kartu stok.
+
+## ADR-041 — HRIS privacy-first dengan fairness guard (F020/F021/F022)
+
+- **Keputusan**: (a) presensi unik per (karyawan, hari), metode QR/manual, LOKASI bebas-teks
+  hanya dicatat dengan consent eksplisit — tanpa koordinat mentah; (b) payroll dua fase
+  draft → posting immutable dengan jurnal berimbang DR 5-5500 / CR 2-2500 PPh 21 + CR 2-2600
+  potongan + CR 1-1000 neto (identitas gross = pph + net + potongan); tarif TER diisi pengguna
+  dari tabel resmi — sistem TIDAK PERNAH menebak pajak (disclaimer di UI & CSV); (c) skrining
+  kandidat deterministik dari atribut pekerjaan SAJA (pengalaman 40 / sertifikasi 30 / bahasa
+  30 — bobot terbuka) dengan FAIRNESS GUARD yang menolak atribut usia/gender/agama/suku;
+  keputusan akhir tetap manusia.
+- **Konsekuensi**: gaji hanya untuk DIREKTUR/FINANCE (canSeeMoney + RBAC modul); review hukum
+  upah tetap disarankan sebelum produksi.
+
+## ADR-042 — Satu tabel aktivitas CRM untuk semua kontak
+
+- **Keputusan**: CrmActivity tunggal (telepon/WA/kunjungan/email/penagihan/lainnya) dengan
+  refType/refPublicId opsional + leadId; penutupan aktivitas WAJIB mengisi outcome (server
+  menolak tanpa hasil); Contact 360 = agregasi lintas modul tanpa input ganda; win/loss per
+  sumber dengan rate null bila belum ada keputusan; pipeline stagnan >14 hari tanpa aktivitas
+  terbuka; referral = agen atau nama kontak.
+- **Konsekuensi**: jejak kerja sales tidak bisa menghilang tanpa hasil terdokumentasi.
+
+## ADR-043 — Rencana kerja tahunan EXPLAINABLE (F036)
+
+- **Keputusan**: target bulanan × produk; aktual = receipt non-reversed satu sumber data (F001);
+  lensa lingkungan usaha PESTEL dengan BOBOT MILIK TENANT (Σ = 100 wajib, divalidasi server);
+  skor = Σ(bobot × skor)/100 — sengaja TIDAK memakai bobot rahasia industri mana pun.
+- **Konsekuensi**: angka strategis dapat diaudit sampai ke transaksi kas nyata.

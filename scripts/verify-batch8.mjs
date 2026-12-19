@@ -35,10 +35,10 @@ async function main() {
   // ============ S. Skema & baseline ============
   const schema = fs.readFileSync("prisma/schema.prisma", "utf8");
   const modelCount = (schema.match(/^model /gm) ?? []).length;
-  uji("S1 schema.prisma 53 model (52 + CommissionChangeRequest)", modelCount === 53 && schema.includes("model CommissionChangeRequest"), `model=${modelCount}`);
+  uji("S1 schema.prisma ≥ 53 model (Batch 9 memperluas ke 74)", modelCount >= 53 && schema.includes("model CommissionChangeRequest"), `model=${modelCount}`);
   const sql = fs.readFileSync("sql/mhutu_core_schema_mysql.sql", "utf8");
   const tableCount = (sql.match(/CREATE TABLE/g) ?? []).length;
-  uji("S2 MySQL baseline 54 tabel (+commission_change_requests)", tableCount === 54 && sql.includes("commission_change_requests"), `tabel=${tableCount}`);
+  uji("S2 MySQL baseline ≥ 54 tabel (Batch 9 memperluas ke 75)", tableCount >= 54 && sql.includes("commission_change_requests"), `tabel=${tableCount}`);
   uji("S3 CHECK level/bps di baseline", sql.includes("chk_ccr_level") && sql.includes("chk_ccr_bps"));
 
   // ============ K. Laporan kepatuhan MLM — dijalankan SEBELUM mutasi ============

@@ -429,7 +429,7 @@ Tanggal checkpoint: 20 Desember 2026 (perintah: "sempurnakan batch berikutnya la
 github fix semua bug yang ada")
 Status: IMPLEMENTED & TESTED (demo) — bukan produksi
 Bukti agregat: DB **123 PASS** (16+27+17+25+38) + HTTP **117 PASS** (18+30+13+25+31) =
-**240 PASS**; 53 model Prisma + 54 tabel MySQL baseline; `npx eslint src` 0 error 0 warning;
+**338 PASS** (DB 172 + HTTP 166); 74 model Prisma + 75 tabel MySQL baseline; `npx eslint src` 0 error 0 warning;
 `npm run build` hijau. Suite dijalankan 2× berturut-turut — hasil identik (re-runnable).
 
 ## Perbaikan bug (perintah "fix semua bug yang ada")
@@ -488,3 +488,36 @@ Bukti agregat: DB **123 PASS** (16+27+17+25+38) + HTTP **117 PASS** (18+30+13+25
 3. Slip komisi & SPT cetak → PDF server-side saat porting Laravel (dompdf).
 4. Demo Pages: screenshot tambahan + halaman publik kepatuhan strukturen.
 5. Uji beban anti-oversell & rooming concurrency (butuh runtime MySQL nyata).
+
+
+---
+
+## Batch 9 — CRM/ERP FULL POWER (20 Desember 2026, ADR-037..043)
+
+Fokus sesuai arahan pemilik: **fitur CRM/ERP full power, yang butuh akses hosting DISKIP dulu**
+(porting Laravel, adapter email/WA kredensial nyata, integrasi VA bank tetap BLOCKED). Semua
+item di bawah berjalan penuh di runtime Next.js biasa + SQLite demo → siap porting MySQL 8.4
+(baseline 75 tabel 1:1).
+
+| Item | Status | Catatan |
+|---|---|---|
+| ADR-037 AR/AP & aging + pembayaran pemasok | DONE | /app/ar-ap; bucket deterministik; jurnal berimbang; guard outstanding; aktivitas penagihan → CRM |
+| ADR-038 Aset tetap & penyusutan | DONE | /app/aset; garis lurus snapshot; run unik per periode; jurnal DEPRECIATION |
+| ADR-039 Pengadaan 3-way match | DONE | /app/pengadaan; PO bergaris → GR parsial (hard limit) → faktur → match toleransi 0; jurnal utang hanya untuk faktur ter-match/partial |
+| ADR-040 Multi-gudang & opname | DONE | /app/inventaris diperluas; saldo per gudang = Σ movement; TRANSFER_OUT/IN; opname → PENYESUAIAN; reorder |
+| ADR-041 HRIS privacy-first (F020/F021/F022) | DONE | /app/hris; presensi consent; cuti; payroll TER + jurnal 4 arah; skrining fairness guard |
+| ADR-042 CRM aktivitas & Contact 360 (F019 lanjutan) | DONE | /app/crm; outcome wajib; win/loss; stagnan; referral |
+| ADR-043 Rencana tahunan PESTEL (F036) | DONE | /app/perencanaan; target vs aktual receipt; bobot terbuka Σ=100 |
+| Ekspor CSV ar_ap/aset/pengadaan/payroll/perencanaan + bundel 66 entitas | DONE | RBAC per modul; payroll ganda (laporan + hris→DIR/FIN) |
+
+**Verifikasi Batch 9:** `verify-batch9.mjs` 49/49 (DB) + `verify-batch9-http.mjs` 49/49 (HTTP,
+dengan snapshot/restore penuh — re-runnable 3× identik). Total proyek **338 PASS (DB 172 + HTTP 166)**.
+
+**Fix bug Batch 9:** (1) FK seed order (leads→agents referral); (2) identitas payroll gross =
+pph + net + potongan (kolom `deduction_total` + akun `2-2600 Utang Potongan Gaji`); (3) S1/S4
+verify-batch7 & S1/S2 verify-batch8 disinkronkan (≥); (4) RBAC ekspor jenis baru per modul;
+(5) restore suite HTTP (payroll posted→draft, GR uji dibersihkan, qtyOnHand direkonsiliasi).
+
+**Sisa (tetap butuh infrastruktur/pemilik):** porting Laravel 13 + MySQL 8.4 (BLOCKED PHP);
+adapter email/WA kredensial nyata; integrasi VA/partner resmi; SPT resmi DJP + PDF dompdf;
+approval disposisi aset; review hukum payroll sebelum produksi.
