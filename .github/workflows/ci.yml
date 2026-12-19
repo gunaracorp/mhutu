@@ -14,7 +14,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: "file:./prisma/dev.db"
+      DATABASE_URL: "file:./prisma/dev.db?connection_limit=1&pool_timeout=120000&socket_timeout=120000"
       VAULT_SECRET: "ci-vault-secret-demo-ganti-di-produksi"
       OTP_SECRET: "ci-otp-secret-demo-0123456789"
       CRON_SECRET: "ci-cron-secret-demo-9876543210"
@@ -45,7 +45,7 @@ jobs:
           npx prisma db push --skip-generate
           npm run seed
 
-      - name: Verifikasi DB (batch 4.5 + 5 + 6 + 7)
+      - name: Verifikasi DB (batch 4.5 + 5 + 6 + 7 + 8 + 9 + 10)
         run: npm run verify
 
       - name: Build produksi

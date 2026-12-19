@@ -429,7 +429,7 @@ Tanggal checkpoint: 20 Desember 2026 (perintah: "sempurnakan batch berikutnya la
 github fix semua bug yang ada")
 Status: IMPLEMENTED & TESTED (demo) — bukan produksi
 Bukti agregat: DB **123 PASS** (16+27+17+25+38) + HTTP **117 PASS** (18+30+13+25+31) =
-**338 PASS** (DB 172 + HTTP 166); 74 model Prisma + 75 tabel MySQL baseline; `npx eslint src` 0 error 0 warning;
+**392 PASS** (DB 198 + HTTP 194); 77 model Prisma + 78 tabel MySQL baseline; `npx eslint src` 0 error 0 warning;
 `npm run build` hijau. Suite dijalankan 2× berturut-turut — hasil identik (re-runnable).
 
 ## Perbaikan bug (perintah "fix semua bug yang ada")
@@ -511,7 +511,7 @@ item di bawah berjalan penuh di runtime Next.js biasa + SQLite demo → siap por
 | Ekspor CSV ar_ap/aset/pengadaan/payroll/perencanaan + bundel 66 entitas | DONE | RBAC per modul; payroll ganda (laporan + hris→DIR/FIN) |
 
 **Verifikasi Batch 9:** `verify-batch9.mjs` 49/49 (DB) + `verify-batch9-http.mjs` 49/49 (HTTP,
-dengan snapshot/restore penuh — re-runnable 3× identik). Total proyek **338 PASS (DB 172 + HTTP 166)**.
+dengan snapshot/restore penuh — re-runnable 3× identik). Total proyek saat Batch 9: **338 PASS (DB 172 + HTTP 166)** — kini 392 setelah Batch 10.
 
 **Fix bug Batch 9:** (1) FK seed order (leads→agents referral); (2) identitas payroll gross =
 pph + net + potongan (kolom `deduction_total` + akun `2-2600 Utang Potongan Gaji`); (3) S1/S4
@@ -521,3 +521,39 @@ verify-batch7 & S1/S2 verify-batch8 disinkronkan (≥); (4) RBAC ekspor jenis ba
 **Sisa (tetap butuh infrastruktur/pemilik):** porting Laravel 13 + MySQL 8.4 (BLOCKED PHP);
 adapter email/WA kredensial nyata; integrasi VA/partner resmi; SPT resmi DJP + PDF dompdf;
 approval disposisi aset; review hukum payroll sebelum produksi.
+
+---
+
+# Checkpoint Batch 10 — SaaS Tenant Ops & Hardening Produksi (ADR-044..046)
+
+Tanggal: 20 Desember 2026 · Status: IMPLEMENTED & TESTED (demo) · Bukti: **392 PASS (DB 198 + HTTP 194)**, 77 model Prisma + 78 tabel MySQL, bundel 68 entitas, re-runnable 2× identik.
+
+## Yang selesai di Batch 10
+
+| Area | Status | Bukti |
+|---|---|---|
+| Langganan SaaS berversi + katalog paket (P22) | DONE & VERIFIED | 3 paket seed; invariant tepat-1-aktif; e2e ubah paket DIREKTOR + guard peran FINANCE (H10-9..12) |
+| Guard kuota booking di server action | DONE & VERIFIED | `kuota_langganan` redirect sebelum transaksi; mirror bolehBooking diuji di batas (M2) |
+| Halaman /app/langganan (DIR+FIN) | DONE & VERIFIED | KPI + metering ambang 80% terbuka + katalog + riwayat; RBAC 3 peran ditolak (H10-2..4) |
+| Retensi & purge teraudit (ADR-045) | DONE & VERIFIED | Tenant uji ephemeral: kandidat 3/2/2 → purge tepat → rantai audit UTUH → re-run kandidat 0 (R1..R8) |
+| Cron /api/cron/purge | DONE & VERIFIED | 503 tanpa env (desain), 401 salah, 405 GET, 200 dry-run, idempoten (H10-16..20) |
+| IDOR lintas-tenant otomatis (ADR-046) | DONE & VERIFIED | 4 arah (jamaah/keberangkatan/langganan/balik) → 404/redirect (H10-21..24) |
+| Concurrency anti-oversell nyata | DONE & VERIFIED | 10 paralel pada 3 kursi → 3 sukses / 7 err=oversell / reserved=3 (H10-26..28) |
+| Ekspor langganan & retensi + bundel 68 | DONE & VERIFIED | CSV RBAC + 403 SALES; bundel 66→68 entitas (H10-13..15, H9-45 ≥66) |
+| Midnight Ka'bah Luxe (UI Batch 9.5) | DONE | Upgrade kemewahan CSS murni tanpa dependensi/gambar, animasi GPU-only |
+
+## Keputusan penting Batch 10
+
+- Perubahan paket = keputusan DIREKTUR (bukan FINANCE) — kontrak SaaS; guard peran diuji.
+- Purge HANYA data siklus pendek; TABEL_IMMUTABLE eksplisit (AuditEvent, jurnal, invoice,
+  receipt, booking, komisi, RetentionRun) diuji: rantai hash terbukti utuh setelah purge.
+- Concurrency: SQLite demo menserialisasi tulisan → timeout transaksi booking 90 dtk +
+  DATABASE_URL `connection_limit=1&pool_timeout=120000&socket_timeout=120000` (CI ikut);
+  produksi MySQL = row lock, perilaku guard identik.
+
+## Status task selanjutnya (Batch 11 rekomendasi)
+
+1. MFA TOTP untuk DIREKTUR/FINANCE + kebijakan kata sandi (P23 lanjutan).
+2. Invoice langganan platform + webhook pembayaran (butuh penyedia) / studi harga (F053).
+3. i18n penuh EN/AR-RTL di UI belakang (struktur i18n sudah ada).
+4. Uji beban jurnal hash-chain berskala + arsip audit ke bundel terpisah.

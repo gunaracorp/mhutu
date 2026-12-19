@@ -62,6 +62,10 @@ async function main() {
   await db.commissionTier.deleteMany();
   await db.commission.deleteMany();
   await db.refund.deleteMany();
+  // Batch 10 — SaaS tenant ops & retensi (hapus children dulu, FK-safe)
+  await db.retentionRun.deleteMany();
+  await db.tenantSubscription.deleteMany();
+  await db.subscriptionPlan.deleteMany();
   await db.auditEvent.deleteMany();
   await db.outboxEvent.deleteMany();
   await db.notification.deleteMany();
@@ -930,6 +934,37 @@ async function main() {
     status: "menunggu", requestedByUserId: finance.id, requestedByName: finance.name, requestedByRole: "FINANCE",
   } });
 
+  // ===== Batch 10 — SaaS Tenant Ops (ADR-044): katalog paket + langganan berversi =====
+  const planBasic = await db.subscriptionPlan.create({ data: {
+    code: "BASIC", name: "Basic", monthlyPriceAmount: 499_000,
+    maxUsers: 5, maxBookingsPerMonth: 30, maxStorageMb: 512,
+    note: "Paket awal satu cabang — kuota terbatas, semua mesin inti tetap aktif",
+  } });
+  await db.subscriptionPlan.create({ data: {
+    code: "PRO", name: "Pro", monthlyPriceAmount: 1_499_000,
+    maxUsers: 15, maxBookingsPerMonth: 150, maxStorageMb: 5_120,
+    note: "Paket operasional penuh — HRIS, pengadaan, CRM aktivitas",
+  } });
+  await db.subscriptionPlan.create({ data: {
+    code: "ENTERPRISE", name: "Enterprise", monthlyPriceAmount: 4_999_000,
+    maxUsers: 50, maxBookingsPerMonth: 1_000, maxStorageMb: 51_200,
+    note: "Multi-cabang — komisi strukturen 3 level + perencanaan tahunan",
+  } });
+  // Riwayat berversi: paket Basic lama ditutup, Pro aktif (perubahan paket Batch 10)
+  await db.tenantSubscription.create({ data: {
+    tenantId: tenant.id, planCode: planBasic.code, status: "cancelled",
+    startedAt: D("2026-01-01"), periodEndAt: D("2026-12-31"), endedAt: D("2026-08-01"),
+    note: "Riwayat: naik paket ke Pro — baris lama ditutup, tidak pernah diubah",
+    changedByName: "H. Ridwan Abdullah", changedByRole: "DIREKTUR",
+  } });
+  await db.tenantSubscription.create({ data: {
+    tenantId: tenant.id, planCode: "PRO", status: "active",
+    startedAt: D("2026-08-01"), periodEndAt: D("2027-07-31"),
+    note: "Paket operasional penuh — aktivasi Batch 10 (demo)",
+    changedByName: "H. Ridwan Abdullah", changedByRole: "DIREKTUR",
+  } });
+  void planBasic;
+
   console.log("Seed selesai:", {
     users: users.length, leads: leads.length, pilgrims: pilgrims.length,
     bookings: 10, departures: 6, packages: packages.length,
@@ -940,6 +975,7 @@ async function main() {
     struktur: 3, rooming: paxRooming.length + " jamaah UMR-0101", usulanStruktur: 1,
     "batch9": { gudang: 2, opname: 1, poBaris: 2, gr: 1, fakturPemasok: 2, aset: 3, deprRun: 1,
       karyawan: 4, presensi: 3, cuti: 1, kandidat: 3, payrollDraft: 1, aktivitas: 3, rencana: 2, lensa: 6 },
+    "batch10": { paket: 3, langganan: 2 },
   });
 }
 

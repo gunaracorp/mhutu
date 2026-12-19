@@ -17,8 +17,8 @@ export type SessionUser = {
 
 // Permission per halaman/modul — deny by default
 export const ROLE_PAGES: Record<Role, string[]> = {
-  DIREKTUR: ["dashboard", "leads", "jamaah", "vault", "paket", "keberangkatan", "rooming", "scan", "booking", "keuangan", "komisi", "struktur", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "pemasok", "kasus", "tanya", "proyeksi", "pengaturan", "inventaris", "survei", "sop", "ar-ap", "aset", "pengadaan", "hris", "crm", "perencanaan"],
-  FINANCE: ["dashboard", "booking", "keuangan", "komisi", "struktur", "laporan", "pajak", "analitik", "vault", "kepatuhan", "notifikasi", "audit", "proyeksi", "tanya", "kasus", "pengaturan", "ar-ap", "aset", "pengadaan", "hris", "perencanaan"],
+  DIREKTUR: ["dashboard", "leads", "jamaah", "vault", "paket", "keberangkatan", "rooming", "scan", "booking", "keuangan", "komisi", "struktur", "laporan", "pajak", "analitik", "kepatuhan", "notifikasi", "audit", "pemasok", "kasus", "tanya", "proyeksi", "pengaturan", "inventaris", "survei", "sop", "ar-ap", "aset", "pengadaan", "hris", "crm", "perencanaan", "langganan"],
+  FINANCE: ["dashboard", "booking", "keuangan", "komisi", "struktur", "laporan", "pajak", "analitik", "vault", "kepatuhan", "notifikasi", "audit", "proyeksi", "tanya", "kasus", "pengaturan", "ar-ap", "aset", "pengadaan", "hris", "perencanaan", "langganan"],
   SALES: ["dashboard", "leads", "jamaah", "paket", "keberangkatan", "booking", "notifikasi", "tanya", "survei", "crm"],
   OPERASIONAL: ["dashboard", "jamaah", "vault", "paket", "keberangkatan", "rooming", "scan", "booking", "notifikasi", "pemasok", "kasus", "tanya", "inventaris", "survei", "sop", "pengadaan", "hris"],
   KEPATUHAN: ["dashboard", "jamaah", "vault", "kepatuhan", "notifikasi", "audit", "kasus", "tanya", "sop"],

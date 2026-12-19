@@ -42,4 +42,8 @@ export const KUNCI_CONFIG: { key: string; label: string; defaultValue: string; v
   // Batch 6 (ADR-030) — adapter notifikasi; "none" = dry-run (tidak mengirim)
   { key: "notif_email_adapter", label: "Adapter email", defaultValue: "none", valueType: "text", desc: "none (dry-run) | smtp | http — kredensial di env server, bukan di sini" },
   { key: "notif_wa_adapter", label: "Adapter WhatsApp", defaultValue: "none", valueType: "text", desc: "none (dry-run) | http — gateway WA via webhook env server" },
+  // Batch 10 (ADR-045) — jendela retensi data siklus-hidup (hari); audit & jurnal TIDAK termasuk (immutable)
+  { key: "retensi_outbox_hari", label: "Retensi outbox (hari)", defaultValue: "180", valueType: "int", desc: "Outbox delivered/dead_letter lebih tua dari jendela ini kandidat purge cron" },
+  { key: "retensi_otp_hari", label: "Retensi OTP portal (hari)", defaultValue: "90", valueType: "int", desc: "PortalOtp kedaluwarsa/konsumsi lebih tua dari jendela ini kandidat purge" },
+  { key: "retensi_notifikasi_hari", label: "Retensi notifikasi terbaca (hari)", defaultValue: "365", valueType: "int", desc: "Notifikasi in-app yang sudah dibaca lebih tua dari jendela ini kandidat purge" },
 ];

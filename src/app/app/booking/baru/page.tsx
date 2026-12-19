@@ -37,6 +37,7 @@ export default async function BookingBaruPage({
     tutup: "Keberangkatan sudah tutup.",
     cutoff: "Melewati cutoff penjualan keberangkatan ini.",
     tidak_ditemukan: "Keberangkatan tidak ditemukan.",
+    kuota_langganan: "Kuota booking bulan ini pada paket langganan aktif sudah habis — naikkan paket di menu Langganan & Kuota atau lanjutkan bulan depan.",
   };
 
   return (

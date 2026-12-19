@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { logAudit, emitOutbox } from "@/lib/audit";
 import { postJournal } from "@/lib/journal";
 import { canTransition } from "@/lib/state";
+import { langgananEfektif, awalBulan, bolehBooking } from "@/lib/langganan";
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 // ===== Buat booking (reservasi kursi atomik — anti-oversell) =====
@@ -29,6 +30,32 @@ export async function buatBooking(formData: FormData) {
   if (!d || d.tenantId !== user.tenantId) redirect("/app/booking/baru?err=tidak_ditemukan");
   if (d.status !== "open") redirect(`/app/booking/baru?err=tutup${qs}`);
   if (d.salesCutoffAt && d.salesCutoffAt < new Date()) redirect(`/app/booking/baru?err=cutoff${qs}`);
+
+  // Guard kuota langganan (ADR-044): booking bulan berjalan + permintaan baru
+  // tidak boleh melebihi kuota paket aktif tenant. Booking cancelled tidak dihitung.
+  const now = new Date();
+  const langgananRows = await db.tenantSubscription.findMany({ where: { tenantId: user.tenantId } });
+  const aktif = langgananEfektif(
+    langgananRows.map((s) => ({
+      planCode: s.planCode,
+      status: s.status,
+      startedAt: s.startedAt,
+      periodEndAt: s.periodEndAt,
+      endedAt: s.endedAt,
+    })),
+    now
+  );
+  if (aktif) {
+    const plan = await db.subscriptionPlan.findUnique({ where: { code: aktif.planCode } });
+    if (plan) {
+      const bookingsBulanIni = await db.booking.count({
+        where: { tenantId: user.tenantId, status: { not: "cancelled" }, createdAt: { gte: awalBulan(now) } },
+      });
+      if (!bolehBooking({ users: 0, bookingsBulanIni, storageMb: 0 }, { maxUsers: plan.maxUsers, maxBookingsPerMonth: plan.maxBookingsPerMonth, maxStorageMb: plan.maxStorageMb }, 1)) {
+        redirect(`/app/booking/baru?err=kuota_langganan${qs}`);
+      }
+    }
+  }
 
   // Cegah jamaah ganda pada keberangkatan yang sama (unique booking-pilgrim pair)
   const sudahAda = await db.bookingPilgrim.findMany({
@@ -93,6 +120,13 @@ export async function buatBooking(formData: FormData) {
       eventType: "BookingReserved",
       payload: { bookingId: b.code, seats: n, departure: d.code },
     });
+  }, {
+    // Batch 10 (ADR-046) — antrean tulis paralel: SQLite demo menserialisasi seluruh
+    // tulisan (file lock), transaksi bisa menunggu > default 5 dtk sebelum giliran guard.
+    // Timeout dinaikkan agar antrean selesai dan guard yang menolak (bukan lock death).
+    // Produksi MySQL: row lock + innodb_lock_wait_timeout — perilaku guard sama.
+    timeout: 90_000,
+    maxWait: 20_000,
   });
 
   if (oversell) redirect(`/app/booking/baru?err=oversell${qs}`);

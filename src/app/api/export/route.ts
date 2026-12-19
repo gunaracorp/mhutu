@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (!user) return new NextResponse("Tidak berotorisasi", { status: 401 });
 
   const jenisParam = req.nextUrl.searchParams.get("jenis") ?? "neraca";
-  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator", "rooming", "spt23", "struktur_compliance", "ar_ap", "aset", "pengadaan", "payroll", "perencanaan"].includes(jenisParam) ? jenisParam : "neraca";
+  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator", "rooming", "spt23", "struktur_compliance", "ar_ap", "aset", "pengadaan", "payroll", "perencanaan", "langganan", "retensi"].includes(jenisParam) ? jenisParam : "neraca";
 
   // Batch 5 — manifest berisi data personal: ekspor hanya DIREKTUR/OPERASIONAL;
   // jenis lain tetap memakai modul laporan.
@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
   if (jenis === "aset" && !canAccess(user.role, "aset")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   if (jenis === "pengadaan" && !canAccess(user.role, "pengadaan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   if (jenis === "perencanaan" && !canAccess(user.role, "perencanaan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  if (jenis === "langganan" && !canAccess(user.role, "langganan")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+  if (jenis === "retensi" && !canAccess(user.role, "audit")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   if (isManifest && !["DIREKTUR", "OPERASIONAL"].includes(user.role)) {
     return new NextResponse("Ditolak oleh RBAC", { status: 403 });
   }
@@ -43,6 +45,8 @@ export async function GET(req: NextRequest) {
     : jenis === "aset" ? "aset"
     : jenis === "pengadaan" ? "pengadaan"
     : jenis === "perencanaan" ? "perencanaan"
+    : jenis === "langganan" ? "langganan"
+    : jenis === "retensi" ? "audit"
     : "laporan"; // komisi/pajak/jurnal/neraca/payroll tetap di bawah modul laporan (payroll juga dijaga ganda di atas)
   if (!canAccess(user.role, modulWajib)) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
 
@@ -121,6 +125,9 @@ export async function GET(req: NextRequest) {
     bundle.annualPlans = await db.annualPlan.findMany({ where: { tenantId: user.tenantId } });
     bundle.annualPlanTargets = await db.annualPlanTarget.findMany({ where: { plan: { tenantId: user.tenantId } } });
     bundle.annualPlanLenses = await db.annualPlanLens.findMany({ where: { plan: { tenantId: user.tenantId } } });
+    // Batch 10 — SaaS tenant ops (ADR-044) + jejak retensi (ADR-045) ikut paket portabilitas.
+    bundle.tenantSubscriptions = await db.tenantSubscription.findMany({ where: { tenantId: user.tenantId } });
+    bundle.retentionRuns = await db.retentionRun.findMany({ where: { tenantId: user.tenantId } });
 
     const payload = JSON.stringify(
       { dataDictionary: "docs/project/09-data-dictionary.md", exportedAt: new Date().toISOString(), tenantPublicId: user.tenantId, data: bundle },
@@ -302,6 +309,24 @@ export async function GET(req: NextRequest) {
     rows.push([]);
     rows.push(["Tahun", "Lensa", "Bobot", "Skor", "Catatan"]);
     for (const p of plans) for (const l of p.lenses) rows.push([String(p.year), l.category, String(l.weight), String(l.score), l.note ?? ""]);
+  }
+
+  if (jenis === "langganan") {
+    // Batch 10 (ADR-044) — riwayat langganan berversi + katalog paket.
+    const subs = await db.tenantSubscription.findMany({ where: { tenantId: user.tenantId }, include: { plan: true }, orderBy: { startedAt: "desc" } });
+    const plans = await db.subscriptionPlan.findMany({ orderBy: { monthlyPriceAmount: "asc" } });
+    rows.push(["Katalog paket", "Harga/bulan (IDR)", "Maks pengguna", "Maks booking/bulan", "Maks storage (MB)", "Aktif"]);
+    for (const p of plans) rows.push([p.name, String(p.monthlyPriceAmount), String(p.maxUsers), String(p.maxBookingsPerMonth), String(p.maxStorageMb), p.isActive ? "ya" : "tidak"]);
+    rows.push([]);
+    rows.push(["Paket", "Status", "Mulai", "Masa berlaku", "Ditutup", "Diubah oleh", "Peran", "Catatan"]);
+    for (const s of subs) rows.push([`${s.plan.name} (${s.planCode})`, s.status, s.startedAt.toISOString(), s.periodEndAt.toISOString(), s.endedAt ? s.endedAt.toISOString() : "", s.changedByName, s.changedByRole, s.note ?? ""]);
+  }
+
+  if (jenis === "retensi") {
+    // Batch 10 (ADR-045) — jejak eksekusi purge retensi (append-only).
+    const runs = await db.retentionRun.findMany({ where: { tenantId: user.tenantId }, orderBy: { ranAt: "desc" } });
+    rows.push(["Waktu eksekusi", "Mode", "Outbox dihapus", "OTP dihapus", "Notifikasi dihapus", "Jendela efektif", "Aktor"]);
+    for (const r of runs) rows.push([r.ranAt.toISOString(), r.mode + (r.dryRun ? " (dry-run)" : ""), String(r.outboxDeleted), String(r.otpDeleted), String(r.notificationDeleted), r.retentionNote, r.actorName]);
   }
 
   if (jenis === "spt23") {

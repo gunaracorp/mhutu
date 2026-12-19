@@ -238,3 +238,35 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
   PHP tidak tersedia di sandbox); integrasi partner resmi (BLOCKED eksternal);
   SPT format RESMI DJP + slip PDF dompdf (saat porting); approval multi-level untuk
   disposisi aset & payroll revisi; integrasi payroll → terima kasih UI i18n penuh.
+
+## Ditutup di Batch 10 (SaaS Tenant Ops & Hardening — ADR-044..046, god mode tier max)
+
+- B10-001 Langganan SaaS & kuota (ADR-044, P22): katalog paket di DB (BASIC 5 pengguna/30
+  booking-bln/512 MB, PRO 15/150/5.120, ENTERPRISE 50/1.000/51.200), langganan berversi
+  (baris lama ditutup endedAt, invariant tepat-1-aktif dijaga kode), guard kuota booking
+  di server action sebelum transaksi reservasi, metering data nyata vs kuota ambang 80%
+  TERBUKA, halaman /app/langganan (DIR+FIN; ubah paket hanya DIREKTOR), ekspor CSV
+  `langganan`, bundel +1 entitas. — DONE & VERIFIED
+- B10-002 Retensi & purge teraudit (ADR-045, utang teknis Batch 1 #3): hanya outbox
+  selesai/dead_letter, OTP kedaluwarsa, notifikasi terbaca; jendela per tenant dari
+  ConfigItem berversi (180/90/365 hari); tabel IMMUTABLE eksplisit (AuditEvent, jurnal,
+  invoice, receipt, booking, komisi, RetentionRun) TIDAK disentuh; cron `/api/cron/purge`
+  (x-cron-secret, 503/401/405, idempoten, batas 200/kategori FIFO) + manual DIREKTOR;
+  jejak RetentionRun + AuditEvent RETENTION_PURGE; seksi retensi di /app/audit; ekspor
+  CSV `retensi`. — DONE & VERIFIED
+- B10-003 Hardening otomatis (ADR-046, utang teknis Batch 1 #1 & #2): suite HTTP
+  menambahkan IDOR lintas-tenant 4 arah (tenant uji ephemeral → 404/redirect) dan
+  CONCURRENCY anti-oversell nyata: 10 booking paralel pada 3 kursi → tepat 3 sukses,
+  7 err=oversell, reserved=3; timeout transaksi booking 90 dtk + DATABASE_URL demo
+  connection_limit=1 (SQLite serialize; MySQL produksi row-lock). — DONE & VERIFIED
+- B10-004 FIX BUG/utang lintas batch: verify-batch9 (74/75 → ≥74/≥75) & verify-batch9-http
+  (bundel 66 → ≥66) disinkronkan dengan evolusi skema; antrean tulis paralel SQLite tidak
+  lagi mematikan transaksi (socket_timeout + transaction timeout). — DONE
+- B10-005 Verifikasi Batch 10: verify-batch10.mjs 26/26 (DB) + verify-batch10-http.mjs
+  28/28 (HTTP) — total proyek 392 PASS (DB 198 + HTTP 194), 77 model + 78 tabel MySQL,
+  bundel 68 entitas, re-runnable 2× identik. — DONE
+
+## Sisa Batch 10+ (bukan demo, butuh infrastruktur/pemilik)
+- Invoice langganan platform + webhook pembayaran nyata (menunggu penyedia); studi harga
+  independen (F053 tetap DESIGNED); MFA produksi; porting Laravel (BLOCKED — PHP sandbox);
+  integrasi partner resmi (BLOCKED eksternal).

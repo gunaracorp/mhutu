@@ -58,10 +58,10 @@ async function main() {
   // ============ S. Skema & baseline ============
   const schema = fs.readFileSync("prisma/schema.prisma", "utf8");
   const modelCount = (schema.match(/^model /gm) ?? []).length;
-  uji("S1 schema.prisma 74 model (53 + 21 Batch 9)", modelCount === 74 && schema.includes("model FixedAsset") && schema.includes("model PayrollRun") && schema.includes("model AnnualPlan"), `model=${modelCount}`);
+  uji("S1 schema.prisma ≥ 74 model (Batch 9: 74; Batch 10 memperluas ke 77)", modelCount >= 74 && schema.includes("model FixedAsset") && schema.includes("model PayrollRun") && schema.includes("model AnnualPlan"), `model=${modelCount}`);
   const sql = fs.readFileSync("sql/mhutu_core_schema_mysql.sql", "utf8");
   const tableCount = (sql.match(/CREATE TABLE/g) ?? []).length;
-  uji("S2 MySQL baseline 75 tabel (+21 Batch 9)", tableCount === 75 && sql.includes("fixed_assets") && sql.includes("payroll_runs") && sql.includes("annual_plan_lenses"), `tabel=${tableCount}`);
+  uji("S2 MySQL baseline ≥ 75 tabel (Batch 9: 75; Batch 10 memperluas ke 78)", tableCount >= 75 && sql.includes("fixed_assets") && sql.includes("payroll_runs") && sql.includes("annual_plan_lenses"), `tabel=${tableCount}`);
   uji("S3 CHECK Batch 9 di baseline (qty/skor/bobot/TER)", sql.includes("chk_fa_month") && sql.includes("chk_lens_weight") && sql.includes("chk_emp_bps") && sql.includes("chk_payrun_net") && sql.includes("chk_crmact_done_outcome"));
   const lib9 = fs.readFileSync("src/lib/erp9.ts", "utf8");
   uji("S4 lib erp9: fairness guard + disclaimer TER + bobot terbuka", lib9.includes("ATRIBUT_TERLARANG") && lib9.includes("FAIRNESS GUARD") && lib9.includes("TIDAK PERNAH menebak tarif") && lib9.includes("Tarif Efektif") && lib9.includes("Bobot TERBUKA") && lib9.includes("skorLensa"));

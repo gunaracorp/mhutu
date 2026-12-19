@@ -80,6 +80,9 @@ model Tenant {
   payrollRuns              PayrollRun[]
   crmActivities            CrmActivity[]
   annualPlans              AnnualPlan[]
+  // Batch 10 — SaaS tenant ops & hardening (ADR-044..046)
+  subscriptions            TenantSubscription[]
+  retentionRuns            RetentionRun[]
 }
 
 model User {
@@ -1484,4 +1487,61 @@ model AnnualPlanLens {
   note     String?
 
   @@unique([planId, category])
+}
+
+// ===== Batch 10 (Fase 10) — SaaS Tenant Ops & Hardening Produksi (ADR-044..046) =====
+
+// ADR-044 — Katalog paket langganan SaaS. Kuota = angka eksplisit (bukan string bebas);
+// harga dalam IDR integer. Paket dinonaktifkan lewat isActive (tidak pernah dihapus —
+// riwayat subscription tenant merujuk planCode).
+model SubscriptionPlan {
+  id                   Int      @id @default(autoincrement())
+  code                 String   @unique // BASIC | PRO | ENTERPRISE
+  name                 String
+  monthlyPriceAmount   Int
+  maxUsers             Int
+  maxBookingsPerMonth  Int
+  maxStorageMb         Int
+  isActive             Boolean  @default(true)
+  note                 String?
+  createdAt            DateTime @default(now())
+  subscriptions        TenantSubscription[]
+}
+
+// ADR-044 — Langganan per tenant, BERVERSI: perubahan paket tidak pernah mengubah baris
+// lama (baris lama ditutup dengan endedAt); tepat satu baris aktif dijaga oleh kode.
+model TenantSubscription {
+  id             Int       @id @default(autoincrement())
+  publicId       String    @unique @default(cuid())
+  tenantId       Int
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  planCode       String
+  plan           SubscriptionPlan @relation(fields: [planCode], references: [code])
+  status         String    @default("active") // active | past_due | cancelled
+  startedAt      DateTime
+  periodEndAt    DateTime
+  endedAt        DateTime?
+  note           String?
+  changedByName  String    @default("sistem")
+  changedByRole  String    @default("SISTEM")
+  createdAt      DateTime  @default(now())
+
+  @@index([tenantId, status, startedAt])
+}
+
+// ADR-045 — Jejak eksekusi purge retensi. Baris data yang dibersihkan hilang, tetapi
+// JEJAK eksekusinya append-only: apa yang dibersihkan, kapan, berapa baris, dengan
+// jendela retensi efektif berapa — agar purge sendiri teraudit (bukan operasi gelap).
+model RetentionRun {
+  id                  Int      @id @default(autoincrement())
+  tenantId            Int
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  ranAt               DateTime @default(now())
+  mode                String   // cron | manual
+  dryRun              Boolean  @default(false)
+  outboxDeleted       Int      @default(0)
+  otpDeleted          Int      @default(0)
+  notificationDeleted Int      @default(0)
+  retentionNote       String   // jendela efektif saat eksekusi (mis. "outbox 180d, otp 90d, notif 365d")
+  actorName           String   @default("cron-purge")
 }

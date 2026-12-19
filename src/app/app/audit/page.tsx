@@ -1,8 +1,10 @@
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { Card, CardHeader, PageHeader, Badge, EmptyState } from "@/components/ui";
+import { Card, CardHeader, PageHeader, Badge, EmptyState, Alert } from "@/components/ui";
 import { tanggalWaktu } from "@/lib/format";
 import { verifyAuditChain } from "@/lib/audit";
+import { cutoffDariHari, RETENSI_DEFAULT_HARI, TABEL_IMMUTABLE, hitungKandidat } from "@/lib/retensi";
+import { jalankanPurgeManual } from "./actions";
 
 export const metadata = { title: "Audit & Outbox" };
 
@@ -38,16 +40,47 @@ const WAKTU_KATEGORI: Record<string, { label: string; tone: string }> = {
   CASE_STATUS_CHANGED: { label: "Status kasus", tone: "bg-violet-100 text-violet-800" },
   ASK_DATA_REFUSED: { label: "Tanya data ditolak/abstain", tone: "bg-slate-200 text-slate-700" },
   EXPORT_EXECUTED: { label: "Ekspor data dijalankan", tone: "bg-sky-100 text-sky-800" },
+  RETENTION_PURGE: { label: "Purge retensi dijalankan", tone: "bg-amber-100 text-amber-900" },
 };
 
-export default async function AuditPage() {
+export default async function AuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; err?: string; outbox?: string; otp?: string; notif?: string }>;
+}) {
   const user = await requireUser("audit");
+  const { ok, err, outbox: okOutbox, otp: okOtp, notif: okNotif } = await searchParams;
 
-  const [audits, outbox, chain] = await Promise.all([
+  const now = new Date();
+  const [audits, outbox, chain, cfg, retentionRuns, outboxSemua, otpSemua, notifTerbaca] = await Promise.all([
     db.auditEvent.findMany({ where: { tenantId: user.tenantId }, orderBy: { occurredAt: "desc" }, take: 60 }),
     db.outboxEvent.findMany({ where: { tenantId: user.tenantId }, orderBy: { id: "desc" }, take: 30 }),
     verifyAuditChain(db, user.tenantId),
+    db.configItem.findMany({ where: { tenantId: user.tenantId }, select: { key: true, value: true, effectiveFrom: true } }),
+    db.retentionRun.findMany({ where: { tenantId: user.tenantId }, orderBy: { ranAt: "desc" }, take: 10 }),
+    db.outboxEvent.findMany({ where: { tenantId: user.tenantId, status: { in: ["delivered", "dead_letter"] } }, select: { id: true, status: true, processedAt: true } }),
+    db.portalOtp.findMany({ where: { tenantId: user.tenantId }, select: { id: true, expiresAt: true } }),
+    db.notification.findMany({ where: { tenantId: user.tenantId, readAt: { not: null } }, select: { id: true, readAt: true } }),
   ]);
+
+  // Jendela retensi efektif (config berversi → fallback default ADR-045)
+  const ambilInt = (key: string, fallback: number) => {
+    const k = cfg
+      .filter((r) => r.key === key && r.effectiveFrom.getTime() <= now.getTime())
+      .sort((a, b) => b.effectiveFrom.getTime() - a.effectiveFrom.getTime());
+    const n = Number(k[0]?.value);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+  };
+  const jendela = {
+    outbox: ambilInt("retensi_outbox_hari", RETENSI_DEFAULT_HARI.outbox),
+    otp: ambilInt("retensi_otp_hari", RETENSI_DEFAULT_HARI.otp),
+    notif: ambilInt("retensi_notifikasi_hari", RETENSI_DEFAULT_HARI.notif),
+  };
+  const kandidat = hitungKandidat(outboxSemua, otpSemua, notifTerbaca, {
+    outboxAt: cutoffDariHari(now, jendela.outbox),
+    otpAt: cutoffDariHari(now, jendela.otp),
+    notifAt: cutoffDariHari(now, jendela.notif),
+  });
 
   return (
     <>
@@ -55,6 +88,13 @@ export default async function AuditPage() {
         title="Audit Trail & Outbox"
         desc="Append-only: catatan audit tidak dapat diubah atau dihapus dari aplikasi. Sejak Batch 4.5 setiap event dirantai hash (tamper-evident)."
       />
+
+      {err === "peran" ? <Alert kind="error">Purge manual hanya oleh DIREKTUR.</Alert> : null}
+      {ok === "purge" ? (
+        <Alert kind="success">
+          Purge retensi selesai — outbox {okOutbox ?? "0"}, OTP {okOtp ?? "0"}, notifikasi terbaca {okNotif ?? "0"} baris dibersihkan. Jejak eksekusi masuk tabel RetentionRun + rantai audit.
+        </Alert>
+      ) : null}
 
       {/* Rantai hash — bukti integritas */}
       <Card className={chain.ok ? "ring-2 ring-emerald-300" : "ring-2 ring-rose-300"}>
@@ -147,6 +187,65 @@ export default async function AuditPage() {
               </tbody>
             </table>
           </div>
+        )}
+      </Card>
+
+      {/* Batch 10 (ADR-045) — Retensi data siklus-hidup */}
+      <div id="retensi"></div>
+      <Card className="mt-6">
+        <CardHeader
+          title="Retensi data siklus-hidup (ADR-045)"
+          desc="Purge hanya menyentuh data siklus pendek: outbox selesai/dead-letter, OTP kedaluwarsa, notifikasi terbaca. Buku besar & audit TIDAK PERNAH disentuh."
+          action={
+            user.role === "DIREKTUR" ? (
+              <form action={jalankanPurgeManual}>
+                <button type="submit" className="btn-primary btn-sm">Jalankan purge sekarang</button>
+              </form>
+            ) : (
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold uppercase text-slate-500">Purge manual: hanya DIREKTUR</span>
+            )
+          }
+        />
+        <dl className="grid gap-3 px-5 py-4 sm:grid-cols-3">
+          <div>
+            <dt className="text-[11px] font-bold uppercase text-slate-400">Outbox selesai (≤ {jendela.outbox} hari)</dt>
+            <dd className="mt-0.5 text-sm font-extrabold text-navy-950">{kandidat.outbox} kandidat</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-bold uppercase text-slate-400">OTP kedaluwarsa (≤ {jendela.otp} hari)</dt>
+            <dd className="mt-0.5 text-sm font-extrabold text-navy-950">{kandidat.otp} kandidat</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-bold uppercase text-slate-400">Notifikasi terbaca (≤ {jendela.notif} hari)</dt>
+            <dd className="mt-0.5 text-sm font-extrabold text-navy-950">{kandidat.notif} kandidat</dd>
+          </div>
+        </dl>
+        <p className="border-t border-slate-100 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
+          Tabel immutable (tidak disentuh purge): {TABEL_IMMUTABLE.join(", ")}. Cron endpoint: <code className="font-mono">POST /api/cron/purge</code> dengan header x-cron-secret — pola sama dengan outbox (503 tanpa env, 401 salah, 405 GET, idempoten).
+        </p>
+        {retentionRuns.length > 0 ? (
+          <div className="overflow-x-auto border-t border-slate-100 scrollbar-thin">
+            <table className="table-base">
+              <thead>
+                <tr><th>Waktu</th><th>Mode</th><th>Outbox</th><th>OTP</th><th>Notifikasi</th><th>Jendela efektif</th><th>Aktor</th></tr>
+              </thead>
+              <tbody>
+                {retentionRuns.map((r) => (
+                  <tr key={r.id}>
+                    <td className="whitespace-nowrap text-xs text-slate-600">{tanggalWaktu(r.ranAt)}</td>
+                    <td><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.mode === "cron" ? "bg-navy-100 text-navy-800" : "bg-gold-100 text-gold-700"}`}>{r.mode}</span></td>
+                    <td className="text-xs">{r.outboxDeleted}</td>
+                    <td className="text-xs">{r.otpDeleted}</td>
+                    <td className="text-xs">{r.notificationDeleted}</td>
+                    <td className="text-xs text-slate-500">{r.retentionNote}</td>
+                    <td className="text-xs text-slate-600">{r.actorName}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">Belum ada eksekusi purge tercatat.</p>
         )}
       </Card>
 

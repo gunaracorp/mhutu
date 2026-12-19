@@ -1576,3 +1576,61 @@ CREATE TABLE IF NOT EXISTS `annual_plan_lenses` (
   CONSTRAINT `chk_lens_score` CHECK (`score` >= 1 AND `score` <= 5),
   CONSTRAINT `fk_lens_plan` FOREIGN KEY (`plan_id`) REFERENCES `annual_plans` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ============================================================
+-- Batch 10 — SaaS Tenant Ops & Hardening Produksi (ADR-044..046)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS `subscription_plans` (
+  `id`                      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code`                    VARCHAR(40)  NOT NULL,
+  `name`                    VARCHAR(150) NOT NULL,
+  `monthly_price_amount`    BIGINT NOT NULL DEFAULT 0,
+  `max_users`               INT NOT NULL,
+  `max_bookings_per_month`  INT NOT NULL,
+  `max_storage_mb`          INT NOT NULL,
+  `is_active`               BOOLEAN NOT NULL DEFAULT TRUE,
+  `note`                    VARCHAR(300) NULL,
+  `created_at`              DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_plan_code` (`code`),
+  CONSTRAINT `chk_subplan_quota` CHECK (`max_users` > 0 AND `max_bookings_per_month` > 0 AND `max_storage_mb` > 0 AND `monthly_price_amount` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `tenant_subscriptions` (
+  `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`       CHAR(25)     NOT NULL,
+  `tenant_id`       BIGINT UNSIGNED NOT NULL,
+  `plan_code`       VARCHAR(40)  NOT NULL,
+  `status`          ENUM('active','past_due','cancelled') NOT NULL DEFAULT 'active',
+  `started_at`      DATETIME(3) NOT NULL,
+  `period_end_at`   DATETIME(3) NOT NULL,
+  `ended_at`        DATETIME(3) NULL,
+  `note`            VARCHAR(300) NULL,
+  `changed_by_name` VARCHAR(150) NOT NULL DEFAULT 'sistem',
+  `changed_by_role` VARCHAR(40)  NOT NULL DEFAULT 'SISTEM',
+  `created_at`      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_sub_public` (`public_id`),
+  KEY `ix_sub_tenant_status` (`tenant_id`, `status`, `started_at`),
+  CONSTRAINT `chk_sub_period` CHECK (`period_end_at` > `started_at`),
+  CONSTRAINT `fk_sub_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_sub_plan` FOREIGN KEY (`plan_code`) REFERENCES `subscription_plans` (`code`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `retention_runs` (
+  `id`                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`             BIGINT UNSIGNED NOT NULL,
+  `ran_at`                DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `mode`                  ENUM('cron','manual') NOT NULL,
+  `dry_run`               BOOLEAN NOT NULL DEFAULT FALSE,
+  `outbox_deleted`        INT NOT NULL DEFAULT 0,
+  `otp_deleted`           INT NOT NULL DEFAULT 0,
+  `notification_deleted`  INT NOT NULL DEFAULT 0,
+  `retention_note`        VARCHAR(300) NOT NULL,
+  `actor_name`            VARCHAR(150) NOT NULL DEFAULT 'cron-purge',
+  PRIMARY KEY (`id`),
+  KEY `ix_ret_tenant_ranat` (`tenant_id`, `ran_at`),
+  CONSTRAINT `chk_ret_counts` CHECK (`outbox_deleted` >= 0 AND `otp_deleted` >= 0 AND `notification_deleted` >= 0),
+  CONSTRAINT `fk_ret_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

@@ -1,6 +1,6 @@
 # MHUTU — Feature Status Matrix (Benchmark 55 Fitur)
 
-Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpetakan, snapshot riset publik 18 Desember 2026). **Tidak ada klaim tanpa bukti** — setiap baris memakai kosakata status OMNIMASTER:
+Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (59 baris terpetakan — 55 fitur benchmark + 4 baris SaaS Ops & Governance Batch 10). **Tidak ada klaim tanpa bukti** — setiap baris memakai kosakata status OMNIMASTER:
 
 | Label | Makna |
 |---|---|
@@ -47,7 +47,7 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | F029 | Sales Network | Hierarki cabang-agen | DONE & VERIFIED | Agent | Tenant-safe visibility; uji RBAC H-9..H-12 |
 | F030 | Sales Network | Komisi bertingkat + milestone | DONE & VERIFIED | Komisi (ADR-012, ADR-032, ADR-034) | Tiered + PPh 23 + slip (Batch 4); strukturen maks 3 level anti-siklus (Batch 7); perubahan struktur kini lewat approval DIREKTUR ≠ pengusul — anti-siklus divalidasi ulang saat approval (H8-6..H8-17) |
 | F031 | Sales Network | Portal agen, deposit, reward | DONE & VERIFIED (komisi+target) | /portal/agen | Login agen (kode+HP) server-authoritative; komisi+target+slip tampil (H2-6c); deposit/reward ledger = Fase 17/18 |
-| F032 | BI | Custom report + ekspor | DONE & VERIFIED | /app/laporan + /api/export | CSV neraca/jurnal/komisi/pajak/spt23/struktur_compliance + bundel JSON mhutu-export-v1 (45 kumpulan entitas, sha256) |
+| F032 | BI | Custom report + ekspor | DONE & VERIFIED | /app/laporan + /api/export | CSV neraca/jurnal/komisi/pajak/spt23/struktur_compliance + bundel JSON mhutu-export-v1 (68 kumpulan entitas, sha256) |
 | F033 | BI | Profil & repeat behavior jamaah | DONE & VERIFIED | /app/analitik | Repeat purchase dari BookingPilgrim (≥2 booking); agregat tanpa kontak |
 | F034 | BI | Variance volume/mix/price | DONE & VERIFIED | /app/analitik (ADR-022) | Dekomposisi ΔV·P0 + V1·ΔP identitas eksak tanpa sisa (B-13); mix = Fase 22 lanjut |
 | F035 | BI | Executive health score | DONE & VERIFIED | /app/analitik | Komposit 5 komponen bobot TERBUKA (30/25/20/15/10) + catatan per faktor — berkebalikan dengan skor industri yang bobotnya rahasia |
@@ -71,6 +71,10 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | F053 | Market | Harga/langganan | DESIGNED | docs/project/02 | Studi harga independen — meniru harga kompetitor dilarang |
 | F054 | Data Portability | Ekspor portabel + checksum | DONE & VERIFIED | /api/export?jenis=bundel | mhutu-export-v1 manifest + sha256 (H-6..H-8); Batch 8: gap ditutup — seluruh tabel tenant Batch 4.5–8 ikut (45 kumpulan entitas, H8-28..H8-30) |
 | F055 | Compliance | Policy engine yurisdiksi | DONE & VERIFIED | Kepatuhan (ADR-017) | Registry berversi + status efektif (UJI-5) + dampak |
+| F056 | SaaS Ops | Langganan & kuota tenant (P22) | DONE & VERIFIED | /app/langganan (ADR-044) | Katalog paket di DB; langganan berversi (tepat 1 aktif); guard kuota booking di server action; metering ambang 80% terbuka; ubah paket hanya DIREKTUR (H10-*) |
+| F057 | Data Governance | Retensi & purge teraudit | DONE & VERIFIED | /app/audit + /api/cron/purge (ADR-045) | Hanya data siklus pendek; tabel immutable eksplisit; jejak RetentionRun append-only; cron idempoten 503/401/405; purge manual DIREKTOR; rantai audit terbukti utuh setelah purge |
+| F058 | Security | Hardening otomatis: IDOR + concurrency | DONE & VERIFIED | scripts/verify-batch10-http.mjs (ADR-046) | IDOR lintas-tenant 4 arah → 404; concurrency 10 paralel pada 3 kursi → tepat 3 sukses / 7 oversell / reserved=3 |
+| F059 | SaaS Ops | Ekspor langganan & retensi (CSV) | DONE & VERIFIED | /api/export (Batch 10) | jenis=langganan (RBAC langganan) & jenis=retensi (RBAC audit); BOM + `;` untuk Excel ID |
 
 ## Mesin Diferensiasi MHUTU (blueprint §5) — status Batch 4.5
 

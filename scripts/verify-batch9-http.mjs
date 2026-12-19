@@ -254,7 +254,7 @@ async function main() {
   const eB = await cek("/api/export?jenis=bundel", cookieOf(idDirektur));
   const bundel = eB.status === 200 ? JSON.parse(await eB.text()) : null;
   const entitas = bundel ? Object.keys(bundel.data).length : 0;
-  uji("H9-45 bundel memuat 66 kumpulan entitas (45 + 21 Batch 9)", entitas === 66, `entitas=${entitas}`);
+  uji("H9-45 bundel memuat ≥ 66 kumpulan entitas (Batch 9: 66; Batch 10 memperluas ke 68)", entitas >= 66, `entitas=${entitas}`);
   uji("H9-46 bundel manifest sha256 + format mhutu-export-v1 utuh", Boolean(bundel?.manifest?.format === "mhutu-export-v1" && bundel?.manifest?.sha256?.length === 64));
   uji("H9-47 bundel memuat tabel Batch 9", ["supplierInvoices", "fixedAssets", "payrollRuns", "crmActivities", "annualPlans", "warehouses", "employees"].every((k) => Array.isArray(bundel?.data?.[k])), `payrollRuns=${bundel?.data?.payrollRuns?.length}`);
 

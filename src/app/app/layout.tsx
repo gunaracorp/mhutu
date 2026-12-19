@@ -34,6 +34,7 @@ const SEMUA_NAV: (NavItem & { page: string })[] = [
   { key: "hris", page: "hris", href: "/app/hris", label: "HRIS (F020–F022)", icon: "jamaah" },
   { key: "survei", page: "survei", href: "/app/survei", label: "Survei Kepuasan", icon: "survei" },
   { key: "sop", page: "sop", href: "/app/sop", label: "SOP Berversi", icon: "sop" },
+  { key: "langganan", page: "langganan", href: "/app/langganan", label: "Langganan & Kuota", icon: "langganan" },
   { key: "pengaturan", page: "pengaturan", href: "/app/pengaturan", label: "Pengaturan", icon: "pengaturan" },
   { key: "notifikasi", page: "notifikasi", href: "/app/notifikasi", label: "Notifikasi", icon: "bell" },
   { key: "audit", page: "audit", href: "/app/audit", label: "Audit & Outbox", icon: "audit" },

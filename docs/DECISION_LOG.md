@@ -583,3 +583,48 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
   lensa lingkungan usaha PESTEL dengan BOBOT MILIK TENANT (Σ = 100 wajib, divalidasi server);
   skor = Σ(bobot × skor)/100 — sengaja TIDAK memakai bobot rahasia industri mana pun.
 - **Konsekuensi**: angka strategis dapat diaudit sampai ke transaksi kas nyata.
+
+## ADR-044 — Langganan SaaS & kuota tenant BERVERSI (P22)
+
+- **Keputusan**: katalog paket tersimpan di DB (BASIC/PRO/ENTERPRISE, kuota = angka
+  eksplisit: pengguna/booking-per-bulan/penyimpanan); langganan tenant BERVERSI —
+  perubahan paket TIDAK PERNAH mengubah baris lama (baris lama ditutup `endedAt`,
+  baris baru lahir; invariant "tepat satu baris aktif" dijaga kode dan diuji);
+  guard kuota booking dijalankan DI SERVER ACTION sebelum transaksi reservasi
+  (bukan hanya tampilan); keputusan perubahan paket HANYA DIREKTUR (kontrak SaaS =
+  keputusan pemilik entitas, bukan staf finance); metering halaman memakai data
+  nyata (user count, booking bulan berjalan non-cancelled, Σ vault sizeBytes) dan
+  ambang 80% TERBUKA (bukan ambang rahasia).
+- **Konsekuensi**: P22 (SaaS subscription & tenant ops) kini DONE & VERIFIED pada
+  demo; tagihan nyata (invoice platform + webhook pembayaran) tetap menunggu
+  penyedia pembayaran (F053 studi harga tetap DESIGNED).
+
+## ADR-045 — Retensi data siklus-hidup dengan purge TERAUDIT
+
+- **Keputusan**: purge HANYA menyentuh data siklus pendek — outbox delivered/dead_letter,
+  PortalOtp kedaluwarsa, Notification terbaca — dengan jendela retensi per tenant dari
+  ConfigItem berversi (retensi_outbox_hari 180 / retensi_otp_hari 90 /
+  retensi_notifikasi_hari 365, fallback default). Tabel IMMUTABLE didefinisikan eksplisit
+  dan TIDAK PERNAH disentuh: AuditEvent, JournalEntry/Lines, Invoice, Receipt, Booking,
+  Commission, RetentionRun. Eksekusi lewat cron `/api/cron/purge` (x-cron-secret, 503
+  tanpa env, 401 salah, 405 GET, idempoten — pola identik ADR-030) atau manual oleh
+  DIREKTOR dari halaman audit; batas 200 baris/kategori per run (FIFO); setiap run
+  mencatat RetentionRun append-only + AuditEvent RETENTION_PURGE — purge tidak boleh
+  menjadi operasi gelap.
+- **Konsekuensi**: utang teknis Batch 1 #3 (soft delete & retention policy) ditutup
+  untuk data siklus pendek; buku besar & audit tetap selamanya (kepatuhan).
+
+## ADR-046 — Hardening otomatis: IDOR lintas-tenant + concurrency anti-oversell
+
+- **Keputusan**: suite verifikasi Batch 10 menambahkan dua kelas uji serangan yang
+  sebelumnya hanya diuji manual: (1) **IDOR lintas-tenant** — tenant uji ephemeral
+  mencoba membaca resource tenant lain (jamaah, keberangkatan, langganan) dan
+  sebaliknya; semua HARUS 404/redirect (deny-by-default terbukti, bukan diasumsikan);
+  (2) **concurrency anti-oversell nyata lewat HTTP** — 10 booking paralel pada
+  keberangkatan 3 kursi → HARIS tepat 3 sukses dan 7 ditolak `err=oversell`, reserved
+  final == 3. Antrean tulis SQLite demo dituntun dengan `connection_limit=1` +
+  `pool_timeout/socket_timeout` dan timeout transaksi booking dinaikkan (90 dtk) agar
+  guard yang menolak, bukan lock death — pada produksi MySQL perilaku guard identik
+  (row lock + innodb_lock_wait_timeout).
+- **Konsekuensi**: utang teknis Batch 1 #1 (concurrency anti-oversell) & #2 (uji
+  negatif IDOR otomatis) RESMI DITUTUP; klaim keamanan kini berbukti eksekusi.

@@ -350,6 +350,13 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
         <path d="M8 7h8M8 11h8M8 15h5" />
       </>
     ),
+    langganan: (
+      <>
+        <path d="M4 17l1.5-8 3.5 3L12 6l3 6 3.5-3L20 17z" />
+        <path d="M4 17h16" />
+        <path d="M5 20h14" />
+      </>
+    ),
   };
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
