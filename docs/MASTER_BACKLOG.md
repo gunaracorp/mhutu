@@ -164,3 +164,36 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 - Integrasi partner resmi (VA bank, Siskohat/Siskopatuh bila diotorisasi) — BLOCKED eksternal.
 - SPT Masa PPh 23 format RESMI DJP + slip komisi PDF (dompdf/tcpdf) — saat porting Laravel.
 - Komisi strukturen: approval workflow perubahan struktur + laporan MLM-compliance.
+
+## Ditutup di Batch 8 (approval & rooming cerdas — ADR-034..036)
+
+- B8-001 Approval workflow perubahan struktur (ADR-034): usulan FINANCE/DIREKTUR → hanya
+  DIREKTUR (≠ pengusul) memutuskan; anti-siklus divalidasi ulang saat approval (titik
+  otoritatif tunggal); baris struktur hanya lahir dari usulan disetujui dalam transaksi
+  yang sama; audit STRUKTUR_REQUEST_*; satu usulan terbuka per (tenant, downline, level).
+  Model CommissionChangeRequest + baseline `commission_change_requests` (54 tabel). — DONE & VERIFIED
+- B8-002 Laporan kepatuhan MLM deterministik (ADR-034): 5 pemeriksaan explainable (bps
+  kumulatif ≤ 100% basis; konsentrasi upline; komisi tanpa penjualan langsung; kedalaman
+  L3; usulan menunggu) + ekspor CSV `struktur_compliance` dengan disclaimer BUKAN penilaian
+  hukum; RBAC modul struktur (DIR/FIN). — DONE & VERIFIED
+- B8-003 Auto-assign kamar per gender (ADR-035): isi kamar existing satu-gender dulu, buka
+  kamar baru K-01..; jamaah tanpa gender dilewati (tidak ditebak); hard limit tetap;
+  audit ROOM_AUTO_RUN. — DONE & VERIFIED
+- B8-004 Duplikasi rooming antar keberangkatan (ADR-035): usulan awal (bukan override),
+  hanya jamaah yang ada di kedua keberangkatan; konflik dilaporkan per baris; opsi
+  sertakan bus; audit ROOMING_DUPLICATED. — DONE & VERIFIED
+- B8-005 Cetak SPT Masa PPh 23 print-view (ADR-036): /app/pajak/spt23/cetak per masa —
+  NPWP, bukti, bruto, PPh, TOTAL, ttd; CSS print A4 + window.print(); disclaimer format
+  umum tetap. — DONE & VERIFIED
+- B8-006 FIX BUG: (1) inkonsistensi filter booking draft vs final di rooming Batch 7 —
+  kini STATUS_BOOKING_ROOMING seragam + guard err=draft; (2) gap portabilitas F054 —
+  bundel mhutu-export-v1 23 → 45 kumpulan entitas (seluruh tabel tenant Batch 4.5–8);
+  (3) bug seed agents[3] vs agentTiered; (4) koreksi angka 172→171→240 di dokumen;
+  (5) S1/S4/S10 verifikasi Batch 7 disinkronkan dengan evolusi skema. — DONE
+- B8-007 Verifikasi Batch 8: verify-batch8.mjs 38/38 (DB) + verify-batch8-http.mjs 31/31
+  (HTTP) — total proyek 240 PASS (DB 123 + HTTP 117), re-runnable 2× identik. — DONE
+
+## Sisa Batch 8+ (bukan demo, butuh infrastruktur/pemilik)
+- Adapter email/WA dengan kredensial nyata; porting Laravel 13 + MySQL 8.4 (BLOCKED —
+  PHP tidak tersedia di sandbox); integrasi partner resmi (BLOCKED eksternal);
+  SPT format RESMI DJP + slip PDF dompdf (saat porting); HRIS F020–F022 (review hukum).

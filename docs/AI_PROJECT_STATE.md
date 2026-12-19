@@ -420,3 +420,71 @@ Bukti agregat: DB 86 PASS (17+27+17+25) + HTTP 86 PASS (18+30+13+25) = **172 PAS
 3. Slip komisi PDF (dompdf saat porting) + format SPT resmi DJP (bila diotorisasi).
 4. Rooming lanjutan: auto-assign by gender/keluarga + duplikasi rooming antar keberangkatan.
 5. Demo GitHub Pages: tambahkan modul Rooming/Struktur ke SPA demo (data v3).
+
+---
+
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 8 — Approval Struktur & Rooming Cerdas)
+
+Tanggal checkpoint: 20 Desember 2026 (perintah: "sempurnakan batch berikutnya lalu update ke
+github fix semua bug yang ada")
+Status: IMPLEMENTED & TESTED (demo) — bukan produksi
+Bukti agregat: DB **123 PASS** (16+27+17+25+38) + HTTP **117 PASS** (18+30+13+25+31) =
+**240 PASS**; 53 model Prisma + 54 tabel MySQL baseline; `npx eslint src` 0 error 0 warning;
+`npm run build` hijau. Suite dijalankan 2× berturut-turut — hasil identik (re-runnable).
+
+## Perbaikan bug (perintah "fix semua bug yang ada")
+
+1. **Bug Batch 7 ter-expose uji — filter status booking tidak konsisten**: seed & readiness
+   menghitung hanya booking final (pending_payment/confirmed/completed), tetapi
+   `ringkasRooming`/`autoAssignKamar` memasukkan jamaah booking DRAFT → halaman rooming
+   menampilkan "3 belum kamar" pada UMR-0101 padahal seed menganggap penuh, dan auto-assign
+   menempatkan booking yang belum final. FIX: `STATUS_BOOKING_ROOMING` dipakai seragam di
+   seluruh lib rooming + guard `err=draft` di `tambahRoom`/`tambahBus`. (R1–R10, H8-20/21).
+2. **Gap portabilitas F054**: bundel `mhutu-export-v1` baru memuat 23 entitas — 22 tabel
+   tenant Batch 4.5–8 tidak ikut (config, inventaris, manifest, bagasi, survei, FX, fee,
+   anomali, broadcast, SOP, action draft, rooming, bus, struktur). FIX: bundel kini 45
+   kumpulan entitas; manifest sha256 tetap. (P5/P6, H8-28..H8-30).
+3. **Bug seed Batch 8 sendiri tertangkap cepat**: usulan demo memakai `agents[3]` padahal
+   AG-004 tersimpan di variabel `agentTiered` → undefined; diperbaiki sebelum commit.
+4. **Dokumentasi salah aritmetika**: AI_PROJECT_STATE Batch 7 & ADR-033 menulis "172 PASS
+   (DB 86)" padahal batch45 DB = 16 (total sebenarnya 171). Koreksi: angka nyata sekarang
+   240 (DB 123 + HTTP 117), disebut eksplisit di ADR-036.
+5. **Server lama memegang port 3000 pasca-recycle** (EADDRINUSE menyisakan next-server lama
+   → rute baru 404 saat uji HTTP pertama): proses lama dimatikan, uji diulang pada build baru.
+6. **3 asersi Batch 7 usang oleh evolusi**: S1 (52→53 model), S4 (53→54 tabel), S10
+   (struktur uji HTTP tidak dibersihkan) — diperbarui + HTTP test kini memulihkan posisi
+   seed (H8-31 cleanup struktur uji).
+7. **Asersi skrip Batch 8 sendiri**: status redirect server action = 303 (bukan 302/307);
+   teks header cetak SPT kapital; marker form ambigu (2 form `agentId` / `roomType` per
+   halaman) → marker unik per form ("Kirim usulan ke DIREKTUR", `name="prefix"`).
+
+## Yang selesai di Batch 8
+
+| Area | Status | Bukti eksekusi |
+|---|---|---|
+| Approval workflow struktur (ADR-034) | DONE & VERIFIED | Usulan FINANCE → H8-6 ok=usulan; duplikat → H8-8 err=sudah_ada; FINANCE memutuskan → H8-9 err=peran; DIREKTUR menyetujui → H8-10 ok=setujui; struktur AG-004 L2→AG-002 aktif bps 40 (H8-11); penyetujui ≠ pengusul (H8-12); audit hash-chain CREATED/APPROVED (H8-13/14); siklus → err=siklus (H8-15); self-approval → err=sendiri (H8-17) |
+| Laporan kepatuhan MLM (ADR-034) | DONE & VERIFIED | 5 pemeriksaan deterministik dengan angka sumber; seed: bps kumulatif maks 75 (K1); usulan menunggu terdeteksi; ekspor CSV BOM+disclaimer+TOTAL (H8-26 FIN 200 / H8-27 SALES 403); disclaimer BUKAN penilaian hukum di UI & CSV |
+| Auto-assign kamar per gender (ADR-035) | DONE & VERIFIED | Data uji nyata 2L+2P+1 tanpa gender: pria K-01, wanita K-02, tanpa-gender dilewati (R6–R8); idempoten (R9); hard limit tetap (tambahRoom); no-op di keberangkatan penuh (H8-20); audit ROOM_AUTO_RUN (H8-21) |
+| Duplikasi rooming (ADR-035) | DONE & VERIFIED | Usulan awal bukan override; 0 jamaah cocok → semua dilewati dengan alasan (R10); duplikasi ke diri sendiri → err=sama (H8-22); konflik kapasitas dilaporkan per baris |
+| Cetak SPT Masa PPh 23 (ADR-036) | DONE & VERIFIED | FIN 200 disclaimer+TOTAL+tombol (H8-23); OPS 403 (H8-24); parameter masa diterima (H8-25); tanpa dependensi PDF baru |
+| Bundel portabilitas F054 diperlengkapi | DONE & VERIFIED | 45 kumpulan entitas termasuk rooming/bus/struktur/usulan (H8-28..H8-30); sha256 64 char utuh |
+| Seed Batch 8 | DONE | 1 usulan menunggu dari FINANCE (AG-004 L1 → AG-001, 40 bps) — konten nyata halaman struktur |
+| MySQL baseline | DONE | +commission_change_requests (CHECK level/bps) → 54 tabel |
+| Verifikasi Batch 8 | DONE | verify-batch8.mjs **38/38** + verify-batch8-http.mjs **31/31** |
+
+## Hasil verifikasi agregat (bukti)
+- `npm run verify` → 16/16 + 27/27 + 17/17 + 25/25 + **38/38** PASS (123)
+- `npm run verify:http` → 18/18 + 30/30 + 13/13 + 25/25 + **31/31** PASS (117)
+- `npm run build` → hijau (33 halaman statis + route dinamis); `npx eslint src` → 0 masalah
+
+## Yang BELUM selesai (jangan diklaim)
+- Porting Laravel 13 + MySQL 8.4 runtime (BLOCKED — PHP tak tersedia di sandbox), adapter
+  email/WA kredensial nyata, integrasi VA/Siskohat resmi, SPT format RESMI DJP, slip PDF
+  dompdf, uji beban & pentest, HRIS (F020–F022 menunggu keputusan privasi/payroll).
+
+## Status task selanjutnya (Batch 9 rekomendasi)
+1. Porting Laravel 13 + MySQL 8.4 (butuh PHP/hosting) — migrations dari 54 tabel baseline.
+2. i18n penuh ID/EN/AR di UI (scaffold ada) + laporan compliance MLM ke halaman Kepatuhan.
+3. Slip komisi & SPT cetak → PDF server-side saat porting Laravel (dompdf).
+4. Demo Pages: screenshot tambahan + halaman publik kepatuhan strukturen.
+5. Uji beban anti-oversell & rooming concurrency (butuh runtime MySQL nyata).

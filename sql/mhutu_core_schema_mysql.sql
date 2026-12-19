@@ -1100,3 +1100,40 @@ CREATE TABLE IF NOT EXISTS `portal_otps` (
   KEY `idx_otp_expires` (`expires_at`),
   CONSTRAINT `fk_otp_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ============================================================
+-- Batch 8 — Approval workflow perubahan struktur komisi (ADR-034)
+-- Pemisahan tugas: FINANCE/DIREKTUR mengusulkan; hanya DIREKTUR
+-- menyetujui; penyetujui != pengusul. Anti-siklus divalidasi ulang
+-- saat approval (titik otoritatif tunggal).
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS `commission_change_requests` (
+  `id`                   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id`            VARCHAR(40) NOT NULL,
+  `tenant_id`            BIGINT UNSIGNED NOT NULL,
+  `agent_id`             BIGINT UNSIGNED NOT NULL,
+  `upline_agent_id`      BIGINT UNSIGNED NOT NULL,
+  `level`                INT NOT NULL,
+  `bps`                  INT NOT NULL,
+  `note`                 VARCHAR(300) NULL,
+  `status`               ENUM('menunggu','disetujui','ditolak') NOT NULL DEFAULT 'menunggu',
+  `requested_by_user_id` BIGINT UNSIGNED NOT NULL,
+  `requested_by_name`    VARCHAR(150) NOT NULL,
+  `requested_by_role`    VARCHAR(20) NOT NULL,
+  `decided_by_user_id`   BIGINT UNSIGNED NULL,
+  `decided_by_name`      VARCHAR(150) NULL,
+  `decided_by_role`      VARCHAR(20) NULL,
+  `decide_note`          VARCHAR(300) NULL,
+  `decided_at`           DATETIME(3) NULL,
+  `created_at`           DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ccr_public` (`public_id`),
+  CONSTRAINT `chk_ccr_level` CHECK (`level` >= 1 AND `level` <= 3),
+  CONSTRAINT `chk_ccr_bps` CHECK (`bps` >= 0 AND `bps` <= 10000),
+  KEY `idx_ccr_tenant_status` (`tenant_id`, `status`),
+  KEY `idx_ccr_tenant_agent` (`tenant_id`, `agent_id`),
+  CONSTRAINT `fk_ccr_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_ccr_agent` FOREIGN KEY (`agent_id`) REFERENCES `agents` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_ccr_upline` FOREIGN KEY (`upline_agent_id`) REFERENCES `agents` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

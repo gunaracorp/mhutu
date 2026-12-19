@@ -63,6 +63,8 @@ model Tenant {
   roomAssignments        RoomAssignment[]
   busAssignments         BusAssignment[]
   commissionStructures   CommissionStructure[]
+  // Batch 8 — approval perubahan struktur (ADR-034)
+  commissionChangeRequests CommissionChangeRequest[]
 }
 
 model User {
@@ -168,6 +170,9 @@ model Agent {
   // Batch 7 — komisi strukturen (ADR-032): downline = milik agen ini; uplines = baris di mana agen ini jadi atasan
   structures         CommissionStructure[] @relation("StrukturDownline")
   uplinesOf          CommissionStructure[] @relation("StrukturUpline")
+  // Batch 8 — usulan perubahan struktur (ADR-034)
+  usulanDownline     CommissionChangeRequest[] @relation("UsulanDownline")
+  usulanUpline       CommissionChangeRequest[] @relation("UsulanUpline")
 }
 
 // Batch 4 (ADR-012) — Tingkatan komisi bertingkat.
@@ -1029,4 +1034,37 @@ model CommissionStructure {
 
   @@unique([tenantId, agentId, level])
   @@index([tenantId, uplineAgentId])
+}
+
+// ===== Batch 8 — Approval workflow perubahan struktur komisi (ADR-034) =====
+// Pemisahan tugas (segregation of duties): FINANCE/DIREKTUR MENUSULKAN, hanya
+// DIREKTUR menyetujui, dan penyetujui ≠ pengusul (dijaga di level user id).
+// Anti-siklus divalidasi ULANG saat approval — struktur lain dapat berubah
+// antara usulan dan approval, jadi saat approval adalah satu-satunya titik otoritatif.
+// Baris struktur hanya lahir dari request yang disetujui (aturStruktur di tx yang sama).
+model CommissionChangeRequest {
+  id                Int       @id @default(autoincrement())
+  publicId          String    @unique @default(cuid())
+  tenantId          Int
+  tenant            Tenant    @relation(fields: [tenantId], references: [id])
+  agentId           Int       // downline
+  agent             Agent     @relation("UsulanDownline", fields: [agentId], references: [id])
+  uplineAgentId     Int       // upline yang diusulkan
+  upline            Agent     @relation("UsulanUpline", fields: [uplineAgentId], references: [id])
+  level             Int       // 1..3
+  bps               Int       // 0..10000
+  note              String?
+  status            String    @default("menunggu") // menunggu | disetujui | ditolak
+  requestedByUserId Int
+  requestedByName   String
+  requestedByRole   String
+  decidedByUserId   Int?
+  decidedByName     String?
+  decidedByRole     String?
+  decideNote        String?
+  decidedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([tenantId, status])
+  @@index([tenantId, agentId])
 }

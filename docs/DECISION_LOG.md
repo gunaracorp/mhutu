@@ -460,3 +460,59 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
   tidak ada rahasia produksi di repo. `verify-batch6-http.mjs` diberi preflight: CRON_SECRET
   kosong → berhenti dengan pesan jelas (menggantikan 3 FAIL membingungkan saat env baru).
 - Dampak: S23–S25 PASS; total proyek 172 PASS (DB 86 + HTTP 86).
+
+## ADR-034 — Approval workflow perubahan struktur komisi + laporan kepatuhan MLM
+- Tanggal: 20 Desember 2026 (Batch 8)
+- Keputusan: perubahan/tambahan baris struktur komisi tidak lagi langsung aktif dari satu
+  form. FINANCE/DIREKTUR mengusulkan (`CommissionChangeRequest`, status menunggu); hanya
+  DIREKTUR yang menyetujui/menolak; penyetujui ≠ pengusul (dijaga di level user id).
+  Anti-siklus & validasi rantai dijalankan fail-fast saat usulan (UX) DAN dijalankan ULANG
+  saat approval — approval adalah satu-satunya titik otoritatif; baris struktur hanya lahir
+  dari usulan disetujui, dalam transaksi yang sama (`aturStruktur`). Audit penuh:
+  STRUKTUR_REQUEST_CREATED/_APPROVED/_REJECTED. Satu usulan terbuka per (tenant, downline,
+  level) — cegah antrean ganda. Laporan kepatuhan MLM deterministik & explainable (5
+  pemeriksaan: bps kumulatif per downline ≤ 100% basis; konsentrasi upline ≥5 downline
+  langsung; komisi struktur tanpa penjualan langsung; kedalaman L3 terpakai; usulan
+  menunggu) — setiap temuan membawa angka sumbernya; DISCLAIMER eksplisit: alat bantu
+  pengawasan internal, BUKAN penilaian/putusan hukum. Ekspor CSV jenis
+  `struktur_compliance` (RBAC modul struktur = DIR/FIN). MySQL baseline +1 tabel
+  (`commission_change_requests`, CHECK level/bps) → 54 tabel.
+- Dampak: verify-batch8.mjs K1–K4, U1–U9 PASS; verify-batch8-http.mjs H8-1..H8-17 PASS
+  (e2e usulan→duplikat ditolak→FINANCE tak bisa memutuskan→DIREKTUR menyetujui→struktur
+  aktif; siklus & self-approval ditolak server; audit hash-chain tercatat).
+
+## ADR-035 — Auto-assign kamar per gender + duplikasi rooming antar keberangkatan
+- Tanggal: 20 Desember 2026 (Batch 8)
+- Keputusan: (1) Auto-assign kamar deterministik di `src/lib/rooming.ts`: hanya jamaah
+  "ikut" pada booking final TANPA kamar yang diproses; gender L → kelompok pria, P →
+  wanita; jamaah tanpa gender TIDAK ditebak — dilewati dan dilaporkan (diisi manual).
+  Kamar existing yang seluruh penghuninya satu gender diisi dulu; sisanya buka kamar baru
+  bernomor {prefix}{01,02,…}. Kapasitas tetap HARD LIMIT (memakai `tambahRoom` yang sama).
+  Audit ROOM_AUTO_RUN + ROOM_ASSIGNED per jamaah. (2) Duplikasi rooming = USULAN AWAL, bukan
+  override: menyalin kamar (+opsional bus) dari keberangkatan sumber ke target hanya untuk
+  jamaah yang ada di KEDUANYA; yang di target sudah punya kamar/bus dilewati; konflik
+  kapasitas/kursi dilaporkan per baris — hard limit tidak pernah dilewati. Audit
+  ROOMING_DUPLICATED. (3) FIX BUG BATCH 7 yang ter-expose uji: filter status booking
+  tidak konsisten — seed/readiness menghitung hanya booking final
+  (pending_payment/confirmed/completed) tetapi ringkasRooming/autoAssign memasukkan booking
+  draft. Kini seluruh rooming memakai STATUS_BOOKING_ROOMING yang sama; penugasan manual ke
+  pax booking draft ditolak (err=draft) — konsistensi jumlah jamaah di seluruh modul.
+- Dampak: verify-batch8.mjs R1–R10 PASS (kapasitas & pemisahan gender di data nyata;
+  idempoten; pax tanpa gender tidak ditebak); H8-18..H8-22 PASS (no-op di keberangkatan
+  penuh; duplikasi ke diri sendiri ditolak).
+
+## ADR-036 — Rekap SPT Masa PPh 23 print-view (tanpa dependensi PDF baru)
+- Tanggal: 20 Desember 2026 (Batch 8)
+- Keputusan: halaman cetak `/app/pajak/spt23/cetak?masa=&tahun=` (RBAC modul pajak =
+  FIN/DIREKTUR) merender rekap per agen satu masa: NPWP berversi, jumlah bukti, bruto,
+  PPh 23, TOTAL, tanda tangan — layout A4 via CSS print + tombol `window.print()`
+  (pola PrintButton ADR-012/slip komisi). Tanpa dompdf/tcpdf — cetak PDF dari browser;
+  jalur nyata tetap saat porting Laravel. Disclaimer tetap: FORMAT UMUM — BUKAN format
+  resmi DJP. Sementara itu gap portabilitas F054 ditutup: bundel `mhutu-export-v1` kini
+  memuat SELURUH data tenant Batch 4.5–8 (config, inventaris, manifest, bagasi, survei,
+  FX, fee, anomali, broadcast, SOP, action draft, rooming, bus, struktur, usulan) — 45
+  kumpulan entitas; manifest sha256 tetap.
+- Dampak: verify-batch8.mjs P1–P6 PASS; verify-batch8-http.mjs H8-23..H8-30 PASS
+  (FIN 200 / OPS 403; CSV compliance BOM+disclaimer+TOTAL; bundel 45 entitas + sha256).
+  Total proyek kini 240 PASS (DB 123 + HTTP 117) — koreksi atas angka 172 di ADR-033
+  yang salah aritmetika (batch45 DB = 16, bukan 17).

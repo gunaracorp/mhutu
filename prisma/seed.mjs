@@ -747,6 +747,15 @@ async function main() {
     data: { status: "ready", notes: `Rooming list terisi penuh via modul Rooming (Batch 7): ${paxRooming.length} jamaah, kamar quad + 2 bus.` },
   });
 
+  // ===== Batch 8 — Usulan perubahan struktur menunggu approval (ADR-034) =====
+  // Demo: FINANCE mengusulkan AG-004 (tiered) masuk rantai L1 di bawah AG-001.
+  // Status tetap "menunggu" — konten nyata untuk halaman struktur + uji RBAC approval.
+  await db.commissionChangeRequest.create({ data: {
+    tenantId: tenant.id, agentId: agentTiered.id, uplineAgentId: agents[0].id,
+    level: 1, bps: 40, note: "Usulan demo Batch 8: AG-004 masuk rantai L1 di bawah Cahaya Madinah",
+    status: "menunggu", requestedByUserId: finance.id, requestedByName: finance.name, requestedByRole: "FINANCE",
+  } });
+
   console.log("Seed selesai:", {
     users: users.length, leads: leads.length, pilgrims: pilgrims.length,
     bookings: 10, departures: 6, packages: packages.length,
@@ -754,7 +763,7 @@ async function main() {
     kebijakan: 5, pemasok: 4, po: 6, kasus: 3,
     config: 6, onboarding: 6, inventaris: 4, kit: 6, kurs: 3, fee: 4, sop: 4,
     survei: 5, bagasi: bp2611.length + 1, broadcast: 2, manifest: mRows.length + " baris v1",
-    struktur: 3, rooming: paxRooming.length + " jamaah UMR-0101",
+    struktur: 3, rooming: paxRooming.length + " jamaah UMR-0101", usulanStruktur: 1,
   });
 }
 

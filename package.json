@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "verify": "node scripts/verify-batch45.mjs && node scripts/verify-batch5.mjs && node scripts/verify-batch6.mjs && node scripts/verify-batch7.mjs",
-    "verify:http": "node scripts/verify-batch45-http.mjs && node scripts/verify-batch5-http.mjs && node scripts/verify-batch6-http.mjs && node scripts/verify-batch7-http.mjs",
+    "verify": "node scripts/verify-batch45.mjs && node scripts/verify-batch5.mjs && node scripts/verify-batch6.mjs && node scripts/verify-batch7.mjs && node scripts/verify-batch8.mjs",
+    "verify:http": "node scripts/verify-batch45-http.mjs && node scripts/verify-batch5-http.mjs && node scripts/verify-batch6-http.mjs && node scripts/verify-batch7-http.mjs && node scripts/verify-batch8-http.mjs",
     "seed": "node prisma/seed.mjs"
   },
   "dependencies": {

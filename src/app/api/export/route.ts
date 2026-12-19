@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (!user) return new NextResponse("Tidak berotorisasi", { status: 401 });
 
   const jenisParam = req.nextUrl.searchParams.get("jenis") ?? "neraca";
-  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator", "rooming", "spt23"].includes(jenisParam) ? jenisParam : "neraca";
+  const jenis = ["jurnal", "neraca", "komisi", "pajak", "bundel", "manifest", "manifest_regulator", "rooming", "spt23", "struktur_compliance"].includes(jenisParam) ? jenisParam : "neraca";
 
   // Batch 5 — manifest berisi data personal: ekspor hanya DIREKTUR/OPERASIONAL;
   // jenis lain tetap memakai modul laporan.
@@ -60,6 +60,30 @@ export async function GET(req: NextRequest) {
     bundle.cases = await db.caseFile.findMany({ where: { tenantId: user.tenantId }, include: { updates: true } });
     bundle.auditEvents = await db.auditEvent.findMany({ where: { tenantId: user.tenantId } });
     bundle.notifications = await db.notification.findMany({ where: { tenantId: user.tenantId } });
+    // Fix Batch 8 — gap portabilitas: tabel Batch 4.5–8 yang sebelumnya tidak ikut
+    // dalam paket mhutu-export-v1 (F054 wajib meliputi SELURUH data tenant).
+    bundle.configItems = await db.configItem.findMany({ where: { tenantId: user.tenantId } });
+    bundle.onboardingTasks = await db.onboardingTask.findMany({ where: { tenantId: user.tenantId } });
+    bundle.commissionTiers = await db.commissionTier.findMany({ where: { tenantId: user.tenantId } });
+    bundle.policyItems = await db.policyItem.findMany({ where: { tenantId: user.tenantId } });
+    bundle.inventoryItems = await db.inventoryItem.findMany({ where: { tenantId: user.tenantId } });
+    bundle.stockMovements = await db.stockMovement.findMany({ where: { tenantId: user.tenantId } });
+    bundle.kitRequirements = await db.kitRequirement.findMany({ where: { departure: { tenantId: user.tenantId } } });
+    bundle.manifestVersions = await db.manifestVersion.findMany({ where: { departure: { tenantId: user.tenantId } } });
+    bundle.bagTags = await db.bagTag.findMany({ where: { tenantId: user.tenantId } });
+    bundle.bagScans = await db.bagScan.findMany({ where: { tag: { tenantId: user.tenantId } } });
+    bundle.surveyResponses = await db.surveyResponse.findMany({ where: { tenantId: user.tenantId } });
+    bundle.fxRates = await db.fxRate.findMany({ where: { tenantId: user.tenantId } });
+    bundle.revaluationRuns = await db.revaluationRun.findMany({ where: { tenantId: user.tenantId } });
+    bundle.feeSchedules = await db.feeSchedule.findMany({ where: { tenantId: user.tenantId } });
+    bundle.anomalyFlags = await db.anomalyFlag.findMany({ where: { tenantId: user.tenantId } });
+    bundle.broadcasts = await db.broadcastMessage.findMany({ where: { tenantId: user.tenantId } });
+    bundle.sopDocuments = await db.sopDocument.findMany({ where: { tenantId: user.tenantId } });
+    bundle.actionDrafts = await db.actionDraft.findMany({ where: { tenantId: user.tenantId } });
+    bundle.roomAssignments = await db.roomAssignment.findMany({ where: { tenantId: user.tenantId } });
+    bundle.busAssignments = await db.busAssignment.findMany({ where: { tenantId: user.tenantId } });
+    bundle.commissionStructures = await db.commissionStructure.findMany({ where: { tenantId: user.tenantId } });
+    bundle.commissionChangeRequests = await db.commissionChangeRequest.findMany({ where: { tenantId: user.tenantId } });
 
     const payload = JSON.stringify(
       { dataDictionary: "docs/project/09-data-dictionary.md", exportedAt: new Date().toISOString(), tenantPublicId: user.tenantId, data: bundle },
@@ -190,6 +214,27 @@ export async function GET(req: NextRequest) {
       rows.push([r.masa, r.agentCode, r.agentName, r.npwp ?? "belum diisi", String(r.buktiCount), String(r.bruto), String(r.pph)]);
     }
     rows.push(["TOTAL", "", "", "", String(spt.reduce((s, r) => s + r.buktiCount, 0)), String(spt.reduce((s, r) => s + r.bruto, 0)), String(spt.reduce((s, r) => s + r.pph, 0))]);
+  } else if (jenis === "struktur_compliance") {
+    // Batch 8 (ADR-034) — laporan kepatuhan MLM deterministik; RBAC: modul struktur (DIR/FIN).
+    if (!canAccess(user.role, "struktur")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });
+    const { laporanKepatuhanStruktur, csvKepatuhanStruktur } = await import("@/lib/struktur-approval");
+    const laporan = await laporanKepatuhanStruktur(db, user.tenantId);
+    await logAudit(db, {
+      tenantId: user.tenantId,
+      actorName: user.name,
+      actorRole: user.role,
+      actionCode: "EXPORT_EXECUTED",
+      subjectType: "StrukturCompliance",
+      summary: `Ekspor laporan kepatuhan struktur — ${laporan.temuan.length} temuan oleh ${user.role}`,
+      meta: { temuan: laporan.temuan.length },
+    });
+    return new NextResponse(csvKepatuhanStruktur(laporan), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="mhutu-struktur-compliance-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
   } else if (jenis === "pajak") {
     // Ekspor bukti potong PPh 23 (Batch 4, ADR-012) — RBAC: modul pajak
     if (!canAccess(user.role, "pajak")) return new NextResponse("Ditolak oleh RBAC", { status: 403 });

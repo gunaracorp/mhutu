@@ -10,7 +10,7 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | `NOT STARTED` | Belum dikerjakan |
 | `BLOCKED` | Butuh input pemilik / akses / tinjauan hukum / infrastruktur |
 
-**Bukti agregat Batch 4.5:** `scripts/verify-batch45.mjs` (DB) **17/17 PASS**, `scripts/verify-batch45-http.mjs` (HTTP/RBAC) **18/18 PASS**, neraca saldo per tenant seimbang (D = K), rantai hash audit utuh.
+**Bukti agregat Batch 4.5:** `scripts/verify-batch45.mjs` (DB) **16/16 PASS**, `scripts/verify-batch45-http.mjs` (HTTP/RBAC) **18/18 PASS**, neraca saldo per tenant seimbang (D = K), rantai hash audit utuh.
 
 **Bukti agregat Batch 5:** `scripts/verify-batch5.mjs` (DB) **27/27 PASS**, `scripts/verify-batch5-http.mjs` (HTTP/RBAC) **30/30 PASS** — meliputi config berversi, invariant kartu stok, checksum manifest, rantai kustodi bagasi, agregat survei, revaluasi kurs, fee, anomali, broadcast consent, dekomposisi varians, SOP, isolasi tenant, RBAC 6 kasus, katalog publik, portal agen.
 
@@ -40,14 +40,14 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | F022 | HRIS | AI rekrutmen | NOT STARTED | — | Fase 21/23 (fairness review) |
 | F023 | Operations | Departure command center + H-minus | DONE & VERIFIED | /app/keberangkatan | ReadinessCheck per cek; keputusan gate UJI-4 |
 | F024 | Operations | Peringatan paspor/dokumen | DONE & VERIFIED | Jamaah/Kepatuhan | Expiry date + peringatan; sumber aturan = Policy Engine |
-| F025 | Operations | Manifest, rooming, bus, ekspor | DONE & VERIFIED | /app/keberangkatan/[id]/manifest + /app/rooming (ADR-024, ADR-031) | ManifestVersion snapshot + checksum + konflik C1–C3 (B-6a..c); Batch 7: rooming kamar (double/triple/quad) + penugasan bus kapasitas keras server-side (H7-14..19), ekspor CSV rooming (H7-8) |
+| F025 | Operations | Manifest, rooming, bus, ekspor | DONE & VERIFIED | /app/keberangkatan/[id]/manifest + /app/rooming (ADR-024, ADR-031, ADR-035) | ManifestVersion snapshot + checksum + konflik C1–C3 (B-6a..c); Batch 7: rooming kamar + bus kapasitas keras (H7-14..19); Batch 8: auto-assign per gender (tanpa-gender dilewati, tak ditebak) + duplikasi antar keberangkatan (usulan awal, bukan override) + fix konsistensi booking draft (R5–R10, H8-18..H8-22) |
 | F026 | Operations | QR bagasi & chain-of-custody | DONE & VERIFIED | Manifest + /app/scan-bagasi (ADR-024, ADR-031) | BagTag QR SVG + BagScan append-only; rantai wajib teruji (B-7); Batch 7: scanner kamera BarcodeDetector + fallback manual + senior-mode (H7-22..24) |
 | F027 | Operations | Survei kepuasan pasca-perjalanan | DONE & VERIFIED | /app/survei | Skor 1–5 dijaga server; agregat per keberangkatan (B-8); audit + outbox per respons |
 | F028 | Operations | Ekspor format regulator (tanpa scraping) | DONE & VERIFIED (format umum MHUTU) | /api/export?jenis=manifest_regulator | Peta kolom terdokumentasi + paspor ter-mask; teruji (H2-5b); adapter format resmi tetap BLOCKED sampai diotorisasi |
 | F029 | Sales Network | Hierarki cabang-agen | DONE & VERIFIED | Agent | Tenant-safe visibility; uji RBAC H-9..H-12 |
-| F030 | Sales Network | Komisi bertingkat + milestone | DONE & VERIFIED | Komisi (ADR-012) | Tiered + PPh 23 + slip; runtime teruji Batch 4 |
+| F030 | Sales Network | Komisi bertingkat + milestone | DONE & VERIFIED | Komisi (ADR-012, ADR-032, ADR-034) | Tiered + PPh 23 + slip (Batch 4); strukturen maks 3 level anti-siklus (Batch 7); perubahan struktur kini lewat approval DIREKTUR ≠ pengusul — anti-siklus divalidasi ulang saat approval (H8-6..H8-17) |
 | F031 | Sales Network | Portal agen, deposit, reward | DONE & VERIFIED (komisi+target) | /portal/agen | Login agen (kode+HP) server-authoritative; komisi+target+slip tampil (H2-6c); deposit/reward ledger = Fase 17/18 |
-| F032 | BI | Custom report + ekspor | DONE & VERIFIED | /app/laporan + /api/export | CSV neraca/jurnal/komisi/pajak + bundel JSON |
+| F032 | BI | Custom report + ekspor | DONE & VERIFIED | /app/laporan + /api/export | CSV neraca/jurnal/komisi/pajak/spt23/struktur_compliance + bundel JSON mhutu-export-v1 (45 kumpulan entitas, sha256) |
 | F033 | BI | Profil & repeat behavior jamaah | DONE & VERIFIED | /app/analitik | Repeat purchase dari BookingPilgrim (≥2 booking); agregat tanpa kontak |
 | F034 | BI | Variance volume/mix/price | DONE & VERIFIED | /app/analitik (ADR-022) | Dekomposisi ΔV·P0 + V1·ΔP identitas eksak tanpa sisa (B-13); mix = Fase 22 lanjut |
 | F035 | BI | Executive health score | DONE & VERIFIED | /app/analitik | Komposit 5 komponen bobot TERBUKA (30/25/20/15/10) + catatan per faktor — berkebalikan dengan skor industri yang bobotnya rahasia |
@@ -69,7 +69,7 @@ Matriks status terhadap *MHUTU/Erahajj Public Feature Benchmark* (55 fitur terpe
 | F051 | Customer Success | Onboarding & pelatihan | DONE & VERIFIED (checklist sistem) | /app/pengaturan (ADR-019) | 6 langkah onboarding baku; penuntasan teraudit; pelatihan manusia nyata saat pilot |
 | F052 | Service Assurance | SLA/garansi tertulis | DESIGNED | docs/project/12 | Hanya dijanjikan setelah terukur & legal review |
 | F053 | Market | Harga/langganan | DESIGNED | docs/project/02 | Studi harga independen — meniru harga kompetitor dilarang |
-| F054 | Data Portability | Ekspor portabel + checksum | DONE & VERIFIED | /api/export?jenis=bundel | mhutu-export-v1 manifest + sha256 (H-6..H-8) |
+| F054 | Data Portability | Ekspor portabel + checksum | DONE & VERIFIED | /api/export?jenis=bundel | mhutu-export-v1 manifest + sha256 (H-6..H-8); Batch 8: gap ditutup — seluruh tabel tenant Batch 4.5–8 ikut (45 kumpulan entitas, H8-28..H8-30) |
 | F055 | Compliance | Policy engine yurisdiksi | DONE & VERIFIED | Kepatuhan (ADR-017) | Registry berversi + status efektif (UJI-5) + dampak |
 
 ## Mesin Diferensiasi MHUTU (blueprint §5) — status Batch 4.5
@@ -101,3 +101,16 @@ Lihat `docs/project/` — 12 dokumen wajib tersedia (kondisi awal, berversi).
 | Integrasi partner resmi (VA bank, dsb.) | DESIGNED / BLOCKED eksternal | — | perjanjian bank/gateway dulu |
 
 *Terakhir diperbarui: 18 Desember 2026 — Batch 6 (OTP produksi, PWA offline, adapter notifikasi + cron outbox — 121 PASS total proyek).*
+
+## Ditambahkan Batch 8 (ADR-034..036 — approval & rooming cerdas)
+
+| Kapabilitas | Status | Modul | Bukti |
+|---|---|---|---|
+| Approval workflow perubahan struktur komisi (pemisahan tugas; penyetujui ≠ pengusul; anti-siklus divalidasi ulang saat approval) | DONE & VERIFIED | /app/komisi/struktur + `CommissionChangeRequest` (ADR-034) | H8-6..H8-17 PASS (usulan→duplikat ditolak→peran→setujui; siklus & self-approval ditolak server; audit hash-chain) |
+| Laporan kepatuhan MLM deterministik (5 pemeriksaan explainable + CSV ber-disclaimer) | DONE & VERIFIED | /app/komisi/struktur + /api/export?jenis=struktur_compliance (ADR-034) | K1–K4 PASS; H8-26 FIN 200 / H8-27 SALES 403 |
+| Auto-assign kamar per gender (tanpa-gender dilewati, tidak ditebak) | DONE & VERIFIED | /app/rooming (ADR-035) | R5–R9 PASS (2L/2P terpisah; idempoten; hard limit tetap); H8-20 no-op di keberangkatan penuh |
+| Duplikasi rooming antar keberangkatan (usulan awal, bukan override) | DONE & VERIFIED | /app/rooming (ADR-035) | R10 PASS; H8-22 duplikasi ke diri sendiri ditolak |
+| Cetak SPT Masa PPh 23 print-view (CSS print A4, tanpa dependensi PDF) | DONE & VERIFIED | /app/pajak/spt23/cetak (ADR-036) | H8-23..H8-25 PASS (FIN 200/OPS 403; parameter masa) |
+| Bundel portabilitas lengkap seluruh tabel tenant Batch 4.5–8 | DONE & VERIFIED | /api/export?jenis=bundel (F054 diperlengkapi) | H8-28..H8-30 PASS (45 kumpulan entitas + sha256) |
+
+*Terakhir diperbarui: 20 Desember 2026 — Batch 8 (approval struktur, kepatuhan MLM, rooming cerdas, cetak SPT — 240 PASS total proyek: DB 123 + HTTP 117).*

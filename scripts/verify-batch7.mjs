@@ -46,13 +46,13 @@ async function main() {
 
   // ---- S1: skema Prisma ----
   const nModel = (schema.match(/^model /gm) ?? []).length;
-  uji("S1 schema.prisma 52 model (49 + room/bus/structure)", nModel === 52, `model=${nModel}`);
+  uji("S1 schema.prisma 53 model (49 + room/bus/structure + usulan Batch 8)", nModel === 53, `model=${nModel}`);
   uji("S2 model baru lengkap", ["model RoomAssignment", "model BusAssignment", "model CommissionStructure"].every((m) => schema.includes(m)));
   uji("S3 Agent.npwp + relasi struktur dua arah", schema.includes("npwp") && schema.includes('StrukturDownline') && schema.includes('StrukturUpline'));
 
   // ---- S4: baseline MySQL ----
   const nTabel = (sql.match(/CREATE TABLE IF NOT EXISTS/g) ?? []).length;
-  uji("S4 MySQL baseline 53 tabel", nTabel === 53, `tabel=${nTabel}`);
+  uji("S4 MySQL baseline 54 tabel (+commission_change_requests Batch 8)", nTabel === 54, `tabel=${nTabel}`);
   uji("S5 tabel MySQL baru + CHECK kapasitas/level/seat",
     ["`room_assignments`", "`bus_assignments`", "`commission_structures`"].every((t) => sql.includes(t)) &&
     ["chk_room_type", "chk_bus_seat", "chk_struct_level", "chk_struct_self"].every((c) => sql.includes(c)));

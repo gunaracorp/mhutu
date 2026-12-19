@@ -25,6 +25,12 @@ export class RoomingException extends Error {
 
 type Actor = { actorName: string; actorRole: string };
 
+// Fix Batch 8 (bug Batch 7 ter-expose uji): jamaah dari booking DRAFT tidak dianggap
+// ikut rooming — konsisten dengan seed & readiness (status final saja). Tanpa ini,
+// halaman rooming menghitung pax draft sebagai "belum kamar" dan auto-assign
+// menempatkan booking yang belum final.
+const STATUS_BOOKING_ROOMING = ["pending_payment", "confirmed", "completed"];
+
 async function muatBookingPilgrim(
   db: Db,
   tenantId: number,
@@ -33,10 +39,13 @@ async function muatBookingPilgrim(
 ) {
   const bp = await db.bookingPilgrim.findFirst({
     where: { id: bookingPilgrimId, booking: { tenantId, departureId } },
-    include: { pilgrim: { select: { fullName: true } }, booking: { select: { code: true } } },
+    include: { pilgrim: { select: { fullName: true } }, booking: { select: { code: true, status: true } } },
   });
   if (!bp) {
     throw new RoomingException("tidak_ditemukan", "Jamaah tidak ditemukan pada keberangkatan ini.");
+  }
+  if (!STATUS_BOOKING_ROOMING.includes(bp.booking.status)) {
+    throw new RoomingException("draft", "Booking belum final (draft) — selesaikan booking sebelum rooming.");
   }
   if (bp.status !== "ikut") {
     throw new RoomingException("batal", "Jamaah berstatus batal — tidak dapat ditugaskan.");
@@ -215,7 +224,7 @@ export type RingkasanRooming = {
 
 export async function ringkasRooming(db: Db, tenantId: number, departureId: number): Promise<RingkasanRooming> {
   const baris = await db.bookingPilgrim.findMany({
-    where: { status: "ikut", booking: { tenantId, departureId } },
+    where: { status: "ikut", booking: { tenantId, departureId, status: { in: STATUS_BOOKING_ROOMING } } },
     include: {
       pilgrim: { select: { fullName: true } },
       booking: { select: { code: true } },
@@ -277,4 +286,235 @@ export function csvRooming(r: RingkasanRooming, departureCode: string): string {
   }
   lines.push(["TOTAL", String(r.baris.length), "", `${r.belumKamar} belum kamar`, "", "", `${r.belumBus} belum bus`, ""].map(esc).join(";"));
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+
+// ===== Batch 8 (ADR-035) — Auto-assign kamar berbasis gender =====
+// Deterministik & aman kapasitas: hanya jamaah "ikut" TANPA kamar yang diproses.
+// Gender L → kelompok "pria", P → "wanita"; jamaah tanpa gender DILEWATI
+// (sistem tidak menebak — dilaporkan agar diisi manual). Kamar existing yang
+// seluruh penghuninya satu gender diisi dulu, sisanya buka kamar baru
+// bernomor {prefix}{01,02,...}. Kapasitas tetap HARD LIMIT (memakai tambahRoom).
+export type HasilAutoAssign = {
+  ditempatkan: number;
+  dilewati: { nama: string; alasan: string }[];
+  kamarBaru: string[];
+};
+
+export async function autoAssignKamar(
+  db: Db,
+  ctx: Actor & { tenantId: number; departureId: number; roomType: string; prefix?: string; hotelName?: string | null }
+): Promise<HasilAutoAssign> {
+  const roomType = ctx.roomType.trim();
+  if (!KAPASITAS_KAMAR[roomType]) {
+    throw new RoomingException("isi", "Jenis kamar wajib double/triple/quad.");
+  }
+  const prefix = (ctx.prefix?.trim() || "K-").replace(/[;"\n]/g, ""); // aman utk CSV
+  const baris = await db.bookingPilgrim.findMany({
+    where: { status: "ikut", booking: { tenantId: ctx.tenantId, departureId: ctx.departureId, status: { in: STATUS_BOOKING_ROOMING } } },
+    include: { pilgrim: { select: { fullName: true, gender: true } }, booking: { select: { code: true } } },
+    orderBy: [{ booking: { code: "asc" } }, { id: "asc" }],
+  });
+  const rooms = await db.roomAssignment.findMany({ where: { tenantId: ctx.tenantId, departureId: ctx.departureId } });
+  const sudahKamar = new Set(rooms.map((r) => r.bookingPilgrimId));
+
+  // Gender penghuni existing per kamar — untuk memilih kamar tujuan yang cocok.
+  const genderBp = new Map<number, string | null>();
+  for (const b of baris) genderBp.set(b.id, b.pilgrim.gender ?? null);
+  const penghuniKamar = new Map<string, { genderSet: Set<string>; terisi: number }>();
+  for (const r of rooms) {
+    const e = penghuniKamar.get(r.roomNo) ?? { genderSet: new Set<string>(), terisi: 0 };
+    const g = genderBp.get(r.bookingPilgrimId);
+    if (g === "L" || g === "P") e.genderSet.add(g);
+    e.terisi += 1;
+    penghuniKamar.set(r.roomNo, e);
+  }
+
+  const kelompok: { pria: typeof baris; wanita: typeof baris; tanpaGender: typeof baris } = {
+    pria: [], wanita: [], tanpaGender: [],
+  };
+  for (const b of baris) {
+    if (sudahKamar.has(b.id)) continue; // sudah dikamar — auto-assign tidak mengubah
+    const g = b.pilgrim.gender ?? null;
+    if (g === "L") kelompok.pria.push(b);
+    else if (g === "P") kelompok.wanita.push(b);
+    else kelompok.tanpaGender.push(b);
+  }
+
+  const hasil: HasilAutoAssign = { ditempatkan: 0, dilewati: [], kamarBaru: [] };
+  for (const b of kelompok.tanpaGender) {
+    hasil.dilewati.push({ nama: `${b.pilgrim.fullName} (${b.booking.code})`, alasan: "gender belum diisi" });
+  }
+
+  // Nomor kamar baru mulai setelah prefix terbesar yang sudah ada.
+  let seq = 1;
+  for (const r of rooms) {
+    if (r.roomNo.startsWith(prefix)) {
+      const n = Number.parseInt(r.roomNo.slice(prefix.length), 10);
+      if (Number.isFinite(n)) seq = Math.max(seq, n + 1);
+    }
+  }
+
+  const proses = async (grup: typeof baris, gender: "L" | "P") => {
+    for (const b of grup) {
+      // 1) kamar existing satu-gender yang cocok dan masih ada ruang
+      let target: string | null = null;
+      const kamarUrut = [...penghuniKamar.entries()].sort((a, b2) => a[0].localeCompare(b2[0]));
+      for (const [roomNo, e] of kamarUrut) {
+        const kap = KAPASITAS_KAMAR[rooms.find((r) => r.roomNo === roomNo)?.roomType ?? ""];
+        if (kap == null) continue;
+        if (e.terisi >= kap) continue;
+        if (e.genderSet.size === 1 && e.genderSet.has(gender)) { target = roomNo; break; }
+      }
+      // 2) buka kamar baru
+      let baru = false;
+      if (!target) {
+        target = `${prefix}${String(seq).padStart(2, "0")}`;
+        seq += 1;
+        baru = true;
+      }
+      await tambahRoom(db, {
+        tenantId: ctx.tenantId, departureId: ctx.departureId, bookingPilgrimId: b.id,
+        roomNo: target, roomType,
+        hotelName: ctx.hotelName ?? null,
+        actorName: ctx.actorName, actorRole: ctx.actorRole,
+      });
+      if (baru) {
+        hasil.kamarBaru.push(target);
+        penghuniKamar.set(target, { genderSet: new Set([gender]), terisi: 1 });
+      } else {
+        const e = penghuniKamar.get(target)!;
+        e.terisi += 1;
+        e.genderSet.add(gender);
+      }
+      hasil.ditempatkan += 1;
+    }
+  };
+  await proses(kelompok.pria, "L");
+  await proses(kelompok.wanita, "P");
+
+  await logAudit(db, {
+    tenantId: ctx.tenantId,
+    actorName: ctx.actorName, actorRole: ctx.actorRole,
+    actionCode: "ROOM_AUTO_RUN",
+    subjectType: "Departure", subjectId: String(ctx.departureId),
+    summary: `Auto-assign kamar: ${hasil.ditempatkan} jamaah ditempatkan (${hasil.kamarBaru.length} kamar baru), ${hasil.dilewati.length} dilewati tanpa gender`,
+    meta: { roomType, ditempatkan: hasil.ditempatkan, dilewati: hasil.dilewati.length, kamarBaru: hasil.kamarBaru },
+  });
+  return hasil;
+}
+
+// ===== Batch 8 (ADR-035) — Duplikasi rooming antar keberangkatan =====
+// Menyalin penugasan kamar (+opsional bus) dari keberangkatan sumber ke target
+// untuk jamaah yang ada di KEDUANYA. Duplikasi = USULAN AWAL, bukan override:
+// jamaah yang di target sudah punya kamar/bus DILEWATI; konflik kapasitas/kursi
+// dilaporkan per baris — hard limit TIDAK pernah dilewati (memakai tambahRoom/
+// tambahBus yang sama dengan input manual).
+export type HasilDuplikasi = {
+  kamar: number;
+  bus: number;
+  dilewati: { nama: string; alasan: string }[];
+};
+
+export async function duplikasiRooming(
+  db: Db,
+  ctx: Actor & { tenantId: number; fromDepartureId: number; toDepartureId: number; sertakanBus?: boolean }
+): Promise<HasilDuplikasi> {
+  if (ctx.fromDepartureId === ctx.toDepartureId) {
+    throw new RoomingException("sama", "Keberangkatan sumber dan target tidak boleh sama.");
+  }
+  const srcRooms = await db.roomAssignment.findMany({
+    where: { tenantId: ctx.tenantId, departureId: ctx.fromDepartureId },
+    include: { bookingPilgrim: { include: { pilgrim: { select: { fullName: true } } } } },
+    orderBy: [{ roomNo: "asc" }, { id: "asc" }],
+  });
+  const srcBuses: Array<{ busNo: string; seatNo: number; capacity: number; plateNo: string | null; driverName: string | null; bookingPilgrim: { pilgrimId: number } }> = ctx.sertakanBus
+    ? await db.busAssignment.findMany({
+        where: { tenantId: ctx.tenantId, departureId: ctx.fromDepartureId },
+        include: { bookingPilgrim: { select: { pilgrimId: true } } },
+        orderBy: [{ busNo: "asc" }, { seatNo: "asc" }],
+      })
+    : [];
+  if (srcRooms.length === 0) {
+    throw new RoomingException("kosong", "Keberangkatan sumber belum punya penugasan kamar.");
+  }
+
+  // Jamaah "ikut" di target, dipetakan per pilgrimId.
+  const targetPax = await db.bookingPilgrim.findMany({
+    where: { status: "ikut", booking: { tenantId: ctx.tenantId, departureId: ctx.toDepartureId, status: { in: STATUS_BOOKING_ROOMING } } },
+    include: { pilgrim: { select: { fullName: true } }, booking: { select: { code: true } } },
+  });
+  const targetByPilgrim = new Map(targetPax.map((t) => [t.pilgrimId, t]));
+  const sudahKamar = new Set(
+    (await db.roomAssignment.findMany({ where: { tenantId: ctx.tenantId, departureId: ctx.toDepartureId } })).map((r) => r.bookingPilgrimId)
+  );
+  const sudahBus = ctx.sertakanBus
+    ? new Set(
+        (await db.busAssignment.findMany({ where: { tenantId: ctx.tenantId, departureId: ctx.toDepartureId } })).map((b) => b.bookingPilgrimId)
+      )
+    : new Set<number>();
+
+  const hasil: HasilDuplikasi = { kamar: 0, bus: 0, dilewati: [] };
+  const diproses = new Set<number>();
+
+  for (const sr of srcRooms) {
+    const t = targetByPilgrim.get(sr.bookingPilgrim.pilgrimId);
+    const label = `${sr.bookingPilgrim.pilgrim.fullName}${t ? ` (${t.booking.code})` : ""}`;
+    if (!t) {
+      hasil.dilewati.push({ nama: label, alasan: "tidak ikut di keberangkatan target" });
+      continue;
+    }
+    if (sudahKamar.has(t.id)) {
+      hasil.dilewati.push({ nama: label, alasan: "di target sudah punya kamar" });
+      continue;
+    }
+    try {
+      await tambahRoom(db, {
+        tenantId: ctx.tenantId, departureId: ctx.toDepartureId, bookingPilgrimId: t.id,
+        roomNo: sr.roomNo, roomType: sr.roomType, hotelName: sr.hotelName,
+        actorName: ctx.actorName, actorRole: ctx.actorRole,
+      });
+      sudahKamar.add(t.id);
+      hasil.kamar += 1;
+      diproses.add(t.id);
+    } catch (e) {
+      if (e instanceof RoomingException) {
+        hasil.dilewati.push({ nama: label, alasan: e.kode === "kamar_penuh" ? "kamar tujuan penuh" : e.kode });
+        continue;
+      }
+      throw e;
+    }
+  }
+
+  if (ctx.sertakanBus) {
+    for (const sb of srcBuses) {
+      const t = targetByPilgrim.get(sb.bookingPilgrim.pilgrimId);
+      if (!t || !diproses.has(t.id) || sudahBus.has(t.id)) continue;
+      try {
+        await tambahBus(db, {
+          tenantId: ctx.tenantId, departureId: ctx.toDepartureId, bookingPilgrimId: t.id,
+          busNo: sb.busNo, seatNo: sb.seatNo, capacity: sb.capacity,
+          plateNo: sb.plateNo, driverName: sb.driverName,
+          actorName: ctx.actorName, actorRole: ctx.actorRole,
+        });
+        sudahBus.add(t.id);
+        hasil.bus += 1;
+      } catch (e) {
+        if (e instanceof RoomingException) {
+          hasil.dilewati.push({ nama: t.pilgrim.fullName, alasan: e.kode === "kursi_dipakai" ? "kursi target dipakai" : e.kode });
+          continue;
+        }
+        throw e;
+      }
+    }
+  }
+
+  await logAudit(db, {
+    tenantId: ctx.tenantId,
+    actorName: ctx.actorName, actorRole: ctx.actorRole,
+    actionCode: "ROOMING_DUPLICATED",
+    subjectType: "Departure", subjectId: String(ctx.toDepartureId),
+    summary: `Duplikasi rooming dari keberangkatan #${ctx.fromDepartureId}: ${hasil.kamar} kamar${ctx.sertakanBus ? ` + ${hasil.bus} bus` : ""}, ${hasil.dilewati.length} dilewati`,
+    meta: { from: ctx.fromDepartureId, to: ctx.toDepartureId, kamar: hasil.kamar, bus: hasil.bus, dilewati: hasil.dilewati.length },
+  });
+  return hasil;
 }

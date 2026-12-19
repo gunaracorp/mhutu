@@ -90,11 +90,14 @@ export default async function PajakPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader
-          title={`Rekap SPT Masa PPh 23 ${tahun} — format umum MHUTU`}
+        <CardHeader title={`Rekap SPT Masa PPh 23 ${tahun} — format umum MHUTU`}
           desc="Per masa (bulan payout) per agen: jumlah bukti potong, bruto, dan PPh 23. BUKAN format resmi DJP — sesuaikan dengan e-SPT sebelum pelaporan."
-          action={<LinkButton href="/api/export?jenis=spt23" variant="ghost">Ekspor CSV</LinkButton>}
-        />
+          action={
+            <div className="flex gap-2">
+              <LinkButton href="/app/pajak/spt23/cetak" variant="gold">Cetak masa berjalan</LinkButton>
+              <LinkButton href="/api/export?jenis=spt23" variant="ghost">Ekspor CSV</LinkButton>
+            </div>
+          } />
         {spt.length === 0 ? (
           <EmptyState title="Belum ada payout komisi" desc="Rekap lahir otomatis setiap payout komisi tercatat (status paid)." />
         ) : (

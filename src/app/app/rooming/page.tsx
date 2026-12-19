@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, KpiCard, EmptyState, Icon, LinkButton } from "@/components/ui";
 import { ringkasRooming, KAPASITAS_KAMAR, KAPASITAS_BUS_BAWAAN } from "@/lib/rooming";
-import { aksiTambahRoom, aksiTambahBus, aksiHapusRoom, aksiHapusBus } from "./actions";
+import { aksiTambahRoom, aksiTambahBus, aksiHapusRoom, aksiHapusBus, aksiAutoAssign, aksiDuplikasi } from "./actions";
 import { tanggal } from "@/lib/format";
 
 export const metadata = { title: "Rooming & Bus" };
@@ -16,9 +16,13 @@ const PESAN_ERR: Record<string, string> = {
   kamar_penuh: "Kamar ditolak: kapasitas penuh (double 2 / triple 3 / quad 4) — batas keras server.",
   kursi_dipakai: "Kursi ditolak: sudah diambil penumpang lain pada bus yang sama.",
   bus_penuh: "Bus ditolak: seluruh kursi terpakai — batas keras server.",
+  // Batch 8 (ADR-035) + fix konsistensi status booking
+  sama: "Duplikasi ditolak: keberangkatan sumber dan target tidak boleh sama.",
+  kosong: "Duplikasi ditolak: keberangkatan sumber belum punya penugasan kamar.",
+  draft: "Ditolak: booking belum final (draft) — selesaikan booking sebelum rooming.",
 };
 
-export default async function RoomingPage({ searchParams }: { searchParams: Promise<{ departure?: string; err?: string; ok?: string }> }) {
+export default async function RoomingPage({ searchParams }: { searchParams: Promise<{ departure?: string; err?: string; ok?: string; tempatkan?: string; lewati?: string; baru?: string; dkamar?: string; dbus?: string; dlewati?: string }> }) {
   const user = await requireUser("rooming");
   const sp = await searchParams;
 
@@ -48,7 +52,15 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
       )}
       {sp.ok && (
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-          {sp.ok === "kamar" ? "Penempatan kamar tersimpan." : sp.ok === "bus" ? "Penugasan bus tersimpan." : "Perubahan tersimpan."}
+          {sp.ok === "kamar"
+            ? "Penempatan kamar tersimpan."
+            : sp.ok === "bus"
+              ? "Penugasan bus tersimpan."
+              : sp.ok === "auto"
+                ? `Auto-assign selesai: ${sp.tempatkan ?? 0} jamaah ditempatkan, ${sp.baru ?? 0} kamar baru dibuka, ${sp.lewati ?? 0} dilewati (gender belum diisi — tidak ditebak; isi manual).`
+                : sp.ok === "duplikasi"
+                  ? `Duplikasi selesai: ${sp.dkamar ?? 0} kamar + ${sp.dbus ?? 0} bus tersalin, ${sp.dlewati ?? 0} baris dilewati (detail di audit & laporan).`
+                  : "Perubahan tersimpan."}
         </div>
       )}
 
@@ -149,6 +161,58 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
                 </label>
                 <button type="submit" className="sm:col-span-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-navy-800">
                   Tugaskan / pindahkan kursi
+                </button>
+              </form>
+            </Card>
+          </div>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader title="Auto-assign kamar per gender (ADR-035)" desc="Deterministik: isi kamar existing satu-gender dulu, sisanya buka kamar baru K-01, K-02, … Jamaah tanpa gender TIDAK ditebak — dilewati dan dilaporkan. Kapasitas tetap batas keras."
+                action={ring.belumKamar === 0 ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">semua sudah berkamar</span> : undefined} />
+              <form action={aksiAutoAssign} className="grid gap-3 sm:grid-cols-2">
+                <input type="hidden" name="departureId" value={aktif.id} />
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Jenis kamar baru</span>
+                  <select name="roomType" required className="w-full rounded-xl border-slate-300 text-sm" defaultValue="quad">
+                    <option value="double">double (2)</option>
+                    <option value="triple">triple (3)</option>
+                    <option value="quad">quad (4)</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Awalan nomor kamar</span>
+                  <input name="prefix" defaultValue="K-" className="w-full rounded-xl border-slate-300 text-sm" />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Hotel (opsional)</span>
+                  <input name="hotelName" placeholder="mis. Anwar Al Madinah 2" className="w-full rounded-xl border-slate-300 text-sm" />
+                </label>
+                <button type="submit" className="sm:col-span-2 rounded-xl bg-gold-500 px-4 py-2.5 text-sm font-bold text-navy-950 hover:bg-gold-400">
+                  Jalankan auto-assign ({ring.belumKamar} belum berkamar)
+                </button>
+              </form>
+            </Card>
+
+            <Card>
+              <CardHeader title="Duplikasi rooming antar keberangkatan (ADR-035)" desc="Salin penugasan kamar (+opsional bus) dari keberangkatan lain untuk jamaah yang sama — usulan awal, bukan override: yang sudah dikamar di target dilewati, konflik kapasitas dilaporkan, hard limit tidak pernah dilewati." />
+              <form action={aksiDuplikasi} className="grid gap-3 sm:grid-cols-2">
+                <input type="hidden" name="toDepartureId" value={aktif.id} />
+                <label className="block sm:col-span-2">
+                  <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Salin dari keberangkatan</span>
+                  <select name="fromDepartureId" required className="w-full rounded-xl border-slate-300 text-sm" defaultValue="">
+                    <option value="" disabled>Pilih sumber…</option>
+                    {departures.filter((d) => d.id !== aktif.id).map((d) => (
+                      <option key={d.id} value={d.id}>{d.code} · {tanggal(d.departureDate)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 sm:col-span-2">
+                  <input name="sertakanBus" type="checkbox" value="1" defaultChecked className="h-4 w-4 rounded border-slate-300" />
+                  <span className="text-sm text-slate-600">Sertakan penugasan bus & kursi</span>
+                </label>
+                <button type="submit" className="sm:col-span-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-navy-800">
+                  Duplikasi ke {aktif.code}
                 </button>
               </form>
             </Card>
