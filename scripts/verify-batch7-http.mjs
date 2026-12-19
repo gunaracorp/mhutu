@@ -49,7 +49,7 @@ async function main() {
   const db = new PrismaClient();
   const users = await db.user.findMany({ orderBy: { id: "asc" } });
   const byRole = (r) => users.find((u) => u.role === r)?.id;
-  const idDirektur = byRole("DIREKTUR");
+  const _idDirektur = byRole("DIREKTUR");
   const idFinance = byRole("FINANCE");
   const idSales = byRole("SALES");
   const idOps = byRole("OPERASIONAL");

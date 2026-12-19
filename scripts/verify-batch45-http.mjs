@@ -25,7 +25,7 @@ async function main() {
   const idDirektur = byRole("DIREKTUR");
   const idFinance = byRole("FINANCE");
   const idSales = byRole("SALES");
-  const idOps = byRole("OPERASIONAL");
+  const _idOps = byRole("OPERASIONAL");
   const idKep = byRole("KEPATUHAN");
   if (!idDirektur || !idFinance || !idSales) { console.error("User demo tidak ditemukan — jalankan seed dulu."); process.exit(1); }
   const cookieOf = (userId) => `mhutu_demo_session=${userId}`;

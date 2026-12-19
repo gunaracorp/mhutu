@@ -121,7 +121,7 @@ async function main() {
         ok = bocor === null; detail = "tenant sekunder dibuat sementara; data tenant utama tidak terbaca";
         await db.tenant.delete({ where: { id: t2.id } });
       }
-    } else ok = false, detail = "tidak ada booking untuk diuji";
+    } else { ok = false; detail = "tidak ada booking untuk diuji"; }
     uji("UJI-3 Isolasi tenant (query lintas tenant nihil)", ok, detail);
   }
 

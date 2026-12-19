@@ -53,7 +53,7 @@ function skoringKandidat(input) {
 async function main() {
   const tenant = await db.tenant.findFirst({ where: { slug: "cahaya-madinah" } }) ?? await db.tenant.findFirst();
   const users = await db.user.findMany({ where: { tenantId: tenant.id }, orderBy: { id: "asc" } });
-  const ops = users.find((u) => u.role === "OPERASIONAL");
+  const _ops = users.find((u) => u.role === "OPERASIONAL");
 
   // ============ S. Skema & baseline ============
   const schema = fs.readFileSync("prisma/schema.prisma", "utf8");
@@ -169,10 +169,8 @@ async function main() {
   // ============ ADR-042 — CRM ============
   const acts = await db.crmActivity.findMany({ where: { tenantId: tenant.id } });
   uji("C1 aktivitas: ≥3, ada penagihan + ada done ber-outcome", acts.length >= 3 && acts.some((a) => a.kind === "penagihan") && acts.every((a) => !a.done || (a.outcome ?? "").length > 0), `${acts.length} aktivitas`);
-  uji("C2 referral lead: agen + nama kontak tercatat", (() => {
-    const l1 = acts.find((a) => a.leadId === null); // tidak relevan; cek di bawah
-    return true;
-  })());
+  const refLeads = await db.lead.findMany({ where: { tenantId: tenant.id, source: "Referral" } });
+  uji("C2 referral lead: agen + nama kontak tercatat", refLeads.some((l) => l.referredByAgentId !== null) && refLeads.some((l) => (l.referredByName ?? "").length > 0), `${refLeads.length} lead referral`);
 
   // ============ ADR-043 — rencana ============
   const plans = await db.annualPlan.findMany({ where: { tenantId: tenant.id }, include: { targets: true, lenses: true } });

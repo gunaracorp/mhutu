@@ -112,7 +112,7 @@ async function main() {
   uji("H8-9 FINANCE memutuskan ditolak err=peran (hanya DIREKTUR)", r7 && lokasi(r7).includes("err=peran"), r7 ? lokasi(r7) : "—");
 
   // DIREKTUR menyetujui → ok=setujui; struktur baru aktif.
-  const strukturSebelum = await db.commissionStructure.findUnique({
+  const _strukturSebelum = await db.commissionStructure.findUnique({
     where: { tenantId_agentId_level: { tenantId, agentId: ag["AG-004"], level: 2 } },
   });
   const r8 = idKeputusanDir && usulanBaru
@@ -180,7 +180,6 @@ async function main() {
   uji("H8-22 duplikasi ke diri sendiri ditolak err=sama", r22 && lokasi(r14).includes("err=sama"), r14 ? lokasi(r14) : "—");
 
   // ---- SPT cetak (ADR-036) ----
-  const tahun = new Date().getFullYear();
   const r15 = await cek("/app/pajak/spt23/cetak", cookieOf(idFinance));
   const b15 = r15.status === 200 ? await r15.text() : "";
   uji("H8-23 cetak SPT render FINANCE: disclaimer + TOTAL + tombol cetak", r15.status === 200 && b15.includes("BUKAN FORMAT RESMI DJP") && b15.includes("TOTAL") && b15.includes("Cetak Rekap"), `status ${r15.status}`);

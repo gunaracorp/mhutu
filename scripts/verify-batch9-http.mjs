@@ -260,7 +260,6 @@ async function main() {
 
   // ---- Audit hash-chain tetap utuh setelah seluruh mutasi Batch 9 ----
   const events = await db.auditEvent.findMany({ where: { tenantId: tenant.tenantId, hash: { not: null } }, orderBy: { entryNo: "asc" } });
-  const { createHash } = await import("crypto");
   const GENESIS = "GENESIS";
   let rantaiOk = true;
   for (let i = 0; i < events.length; i++) {

@@ -16,7 +16,7 @@ function uji(nama, ok, detail = "") {
 }
 
 // ===== Mirror murni dari src/lib (harus identik dengan runtime) =====
-const KAPASITAS_KAMAR = { double: 2, triple: 3, quad: 4 };
+const _KAPASITAS_KAMAR = { double: 2, triple: 3, quad: 4 }; // mirror dokumentasi — uji memeriksa sumber lib langsung
 function roundBps(basis, bps) { return Math.round(Math.round(basis * bps) / 10_000); }
 function parseQrBagasi(payload) {
   const teks = payload.trim();
@@ -28,7 +28,7 @@ function parseQrBagasi(payload) {
   if (teks.includes("|")) return null;
   return { code: teks, publicId: null };
 }
-const BAG_TRANSITIONS_LIB = {
+const _BAG_TRANSITIONS_LIB = { // mirror dokumentasi — uji memeriksa sumber lib langsung
   dicetak: ["di_scan_masuk", "hilang"],
   di_scan_masuk: ["dimuat", "hilang"],
   dimuat: ["diserahterima", "hilang"],

@@ -94,7 +94,7 @@
       <p class="sec-desc">Prinsip tetap sama di kedua jalur: multi-tenant, state machine di server, jurnal append-only, dan RBAC deny-by-default.</p>
       <div class="steps">
         <div class="step"><b class="num">1</b><h3>Prototype (repo ini)</h3><p>Next.js 16 + TypeScript + Prisma + SQLite — bukti alur kerja &amp; spesifikasi hidup yang dapat dijalankan kapan pun.</p></div>
-        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 54 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang, audit hash chain + 5 tabel mesin diferensiasi Batch 4.5.</p></div>
+        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 75 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang, audit hash chain + 5 tabel mesin diferensiasi Batch 4.5 + 21 tabel CRM/ERP Batch 9.</p></div>
         <div class="step"><b class="num">3</b><h3>Porting Laravel 13</h3><p>Blade + migrations mengikuti skema baseline; runtime PHP 8.3–8.5 di shared hosting (menunggu akses hosting pengguna).</p></div>
       </div>
       <div class="road" id="roadmap">
@@ -130,11 +130,14 @@
           <div class="road-phase">Phase 8<small>Batch 8 — Approval &amp; Rooming Cerdas</small></div>
           <div><h3>Approval Workflow Perubahan Struktur, Laporan Kepatuhan MLM, Auto-Assign Kamar per Gender, Duplikasi Rooming, Cetak SPT Masa</h3><p>Pemisahan tugas: usulan FINANCE/DIREKTUR → keputusan DIREKTUR ≠ pengusul; anti-siklus divalidasi ulang saat approval — titik otoritatif tunggal (ADR-034); laporan kepatuhan MLM deterministik + CSV ber-disclaimer; auto-assign kamar per gender tanpa menebak + duplikasi rooming sebagai usulan awal (ADR-035); cetak SPT Masa per masa langsung dari browser (ADR-036); fix bug konsistensi booking draft &amp; gap portabilitas F054 (45 entitas) — SELESAI: total proyek 240 PASS (DB 123 + HTTP 117), 53 model + 54 tabel MySQL.</p><span class="state done">SELESAI</span>
           </div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 9<small>Batch 9 — CRM/ERP Full Power</small></div>
           <div><h3>CRM/ERP FULL POWER — AR/AP &amp; Aging, Aset &amp; Penyusutan, Pengadaan 3-Way Match, Multi-Gudang &amp; Opname, HRIS Privacy-First, CRM Aktivitas &amp; Contact 360, Rencana Tahunan PESTEL (ADR-037..043)</h3><p>Piutang/utang dengan bucket umur jatuh tempo deterministik + pembayaran pemasok jurnal berimbang; penyusutan garis lurus satu run per periode; pengadaan closed-loop PO→GR→faktur dengan pencocokan tiga arah toleransi 0; inventaris multi-gudang + transfer + opname append-only; HRIS tanpa GPS wajib (consent eksplisit) + payroll TER + skrining kandidat fairness guard; aktivitas CRM ber-outcome wajib + Contact 360; rencana kerja tahunan dengan bobot PESTEL milik tenant (Σ=100); ekspor CSV baru &amp; bundel portabilitas 66 entitas — SELESAI: total proyek 338 PASS (DB 172 + HTTP 166), 74 model + 75 tabel MySQL.</p><span class="state done">SELESAI</span></div>
         </div>
         <div class="road-item">
-          <div class="road-phase">Phase 9<small>Batch 9+ — Produksi Nyata</small></div>
-          <div><h3>Porting Laravel 13 + MySQL 8.4, Adapter Ber-Kredensial, Integrasi Resmi &amp; SaaS</h3><p>Porting Laravel 13 + migrations dari baseline 54 tabel, adapter email/WA dengan kredensial nyata di hosting, SPT format resmi DJP + slip PDF dompdf, integrasi partner resmi (VA bank/Siskohat bila diotorisasi), SaaS multi-tenant, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
+          <div class="road-phase">Phase 10<small>Batch 10 — Produksi Nyata</small></div>
+          <div><h3>Porting Laravel 13 + MySQL 8.4, Adapter Ber-Kredensial, Integrasi Resmi &amp; SaaS</h3><p>Porting Laravel 13 + migrations dari baseline 75 tabel, adapter email/WA dengan kredensial nyata di hosting, SPT format resmi DJP + slip PDF dompdf, integrasi partner resmi (VA bank/Siskohat bila diotorisasi), SaaS multi-tenant, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
         </div>
       </div>
     </div>

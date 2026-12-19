@@ -14,6 +14,7 @@ async function main() {
   // ===== Batch 7 — rooming/bus/struktur (hapus dulu: FK ke booking_pilgrims & agents) =====
   await db.roomAssignment.deleteMany();
   await db.busAssignment.deleteMany();
+  await db.commissionChangeRequest.deleteMany(); // FIX BUG re-seed: usulan struktur Batch 8 ber-FK ke agents & user — dibuat suite verifikasi
   await db.commissionStructure.deleteMany();
   // Batch 9 — CRM/ERP full power (hapus children dulu, FK-safe)
   await db.supplierPayment.deleteMany();
@@ -82,6 +83,7 @@ async function main() {
   await db.documentItem.deleteMany();
   await db.pilgrim.deleteMany();
   await db.complianceItem.deleteMany();
+  await db.portalOtp.deleteMany(); // FIX BUG re-seed: OTP portal ber-FK ke tenant — dibuat suite HTTP verifikasi
   await db.license.deleteMany();
   await db.user.deleteMany();
   await db.tenant.deleteMany();
@@ -185,7 +187,7 @@ async function main() {
     { name: "Rudi Hartono", phone: "+62 812-9000-1125", email: "rudi.h@example.id", source: "Google", status: "kualifikasi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-22"), notes: "Punya paspor aktif, target keberangkatan Februari." },
     { name: "Keluarga Mahfud Ridwan", phone: "+62 813-9000-1126", email: "mahfud.r@example.id", source: "WhatsApp", status: "kualifikasi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-21"), notes: "4 orang (2 dewasa, 2 anak), minta kamar connecting." },
     { name: "Nurhayati Simatupang", phone: "+62 812-9000-1127", email: "nurhayati.s@example.id", source: "Referral", status: "konversi", assignedUserId: sales.id, notes: "Terdaftar UMR-0101 bersama suami." },
-    { name: "Abdullah Syafiq", phone: "+62 811-9000-1128", email: "abdullah.sy@example.id", source: "WhatsApp", status: "konversi", assignedUserId: sales.id, notes: "Terdaftar UMR-0101, pembayaran cicilan." },
+    { name: "Abdullah Syafiq", phone: "+62 811-9000-1128", email: "abdullah.sy@example.id", source: "Referral", status: "konversi", assignedUserId: sales.id, notes: "Terdaftar UMR-0101, pembayaran cicilan." }, // rujukan Hj. Fatimah (jamaah alumni) — source konsisten dengan referredByName (ADR-042)
     { name: "Ratna Dewi", phone: "+62 812-9000-1129", email: "ratna.d@example.id", source: "Referral", status: "hilang", assignedUserId: sales.id, notes: "Memilih penyelenggara lain karena harga (alasan tercatat)." },
     { name: "Taufik Hidayat", phone: "+62 813-9000-1130", email: "taufik.h@example.id", source: "Pameran", status: "baru", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-24"), notes: "Minat haji khusus, minta jadwal konsultasi." },
     { name: "Keluarga Bambang Wijaya", phone: "+62 811-9000-1131", email: "bambang.w@example.id", source: "WhatsApp", status: "dihubungi", assignedUserId: sales.id, nextFollowUpAt: D("2026-12-26"), notes: "Rencana umrah 3 keluarga (9 orang)." },
@@ -264,7 +266,7 @@ async function main() {
   const b3 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-003", departureId: deps[0].id, status: "draft", grossAmount: M(85.5), discountAmount: M(2), netAmount: M(83.5), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[4], M(28.5)), pp(pilgrims[5], M(28.5)), pp(pilgrims[6], M(28.5))] } } });
   const b4 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-004", departureId: deps[1].id, agentId: agents[0].id, status: "confirmed", grossAmount: M(147.6), discountAmount: 0, netAmount: M(147.6), createdByUserId: sales.id, confirmedAt: D("2026-12-08"), pilgrims: { create: [pp(pilgrims[7], M(36.9)), pp(pilgrims[8], M(36.9)), pp(pilgrims[9], M(36.9)), pp(pilgrims[10], M(36.9))] } } });
   const b5 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-005", departureId: deps[2].id, status: "pending_payment", grossAmount: M(52), discountAmount: 0, netAmount: M(52), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[11], M(52))] } } });
-  const b6 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-006", departureId: deps[4].id, agentId: agents[1].id, status: "draft", grossAmount: M(57), discountAmount: 0, netAmount: M(57), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[12], M(28.5)), pp(pilgrims[13], M(28.5))] } } });
+  const _b6 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-006", departureId: deps[4].id, agentId: agents[1].id, status: "draft", grossAmount: M(57), discountAmount: 0, netAmount: M(57), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[12], M(28.5)), pp(pilgrims[13], M(28.5))] } } });
   const b7 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-007", departureId: deps[4].id, agentId: agents[2].id, status: "pending_payment", grossAmount: M(57), discountAmount: M(1.5), netAmount: M(55.5), createdByUserId: sales.id, pilgrims: { create: [pp(pilgrims[14], M(28.5)), pp(pilgrims[15], M(28.5))] } } });
   const b8 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-008", departureId: deps[5].id, status: "completed", grossAmount: M(57), discountAmount: 0, netAmount: M(57), createdByUserId: sales.id, confirmedAt: D("2026-10-20"), pilgrims: { create: [pp(pilgrims[0], M(28.5)), pp(pilgrims[1], M(28.5))] } } });
   const b9 = await db.booking.create({ data: { tenantId: tenant.id, code: "BKG-2026-009", departureId: deps[5].id, status: "completed", grossAmount: M(28.5), discountAmount: 0, netAmount: M(28.5), createdByUserId: sales.id, confirmedAt: D("2026-10-22"), pilgrims: { create: [pp(pilgrims[3], M(28.5))] } } });
@@ -833,9 +835,9 @@ async function main() {
     [L9(A9.beban, 12000000, 0), L9(A9.utangPemasok, 0, 12000000)]);
 
   // --- ADR-038: aset tetap + run penyusutan 2026-11 (jurnal berimbang) ---
-  const asetBus = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-001", name: "Bus 44 kursi — B 901 MUH (demo)", category: "kendaraan", acquiredAt: D("2026-07-01"), costAmount: M(800), salvageAmount: M(100), usefulLifeMonths: 60, monthlyAmount: 11666667, note: "BPKB atas nama tenant (demo)" } });
-  const asetRenov = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-002", name: "Renovasi kantor cabang Jakarta (demo)", category: "bangunan", acquiredAt: D("2026-09-15"), costAmount: M(200), salvageAmount: 0, usefulLifeMonths: 48, monthlyAmount: 4166667 } });
-  const asetPeralatan = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-003", name: "Set peralatan dokumen & scanner (demo)", category: "peralatan", acquiredAt: D("2026-10-05"), costAmount: M(75), salvageAmount: M(15), usefulLifeMonths: 36, monthlyAmount: 2000000 } });
+  const _asetBus = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-001", name: "Bus 44 kursi — B 901 MUH (demo)", category: "kendaraan", acquiredAt: D("2026-07-01"), costAmount: M(800), salvageAmount: M(100), usefulLifeMonths: 60, monthlyAmount: 11666667, note: "BPKB atas nama tenant (demo)" } });
+  const _asetRenov = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-002", name: "Renovasi kantor cabang Jakarta (demo)", category: "bangunan", acquiredAt: D("2026-09-15"), costAmount: M(200), salvageAmount: 0, usefulLifeMonths: 48, monthlyAmount: 4166667 } });
+  const _asetPeralatan = await db.fixedAsset.create({ data: { tenantId: tenant.id, code: "AS-2026-003", name: "Set peralatan dokumen & scanner (demo)", category: "peralatan", acquiredAt: D("2026-10-05"), costAmount: M(75), salvageAmount: M(15), usefulLifeMonths: 36, monthlyAmount: 2000000 } });
   const deprTotal = 11666667 + 4166667 + 2000000; // 17.833.334
   const deprJurnal = await jurnal9(D("2026-11-30"), `Penyusutan aset tetap periode 2026-11 (3 aset)`, "DEPRECIATION", "DepreciationRun", "2026-11",
     [L9(A9.bebanPenyusutan, deprTotal, 0), L9(A9.akumPenyusutan, 0, deprTotal)]);
@@ -857,7 +859,7 @@ async function main() {
     { tenantId: tenant.id, name: "Nabila Rahma (demo)", position: "Staf Keuangan", yearsExperience: 2, certifications: "BREVET-A", languageSkill: "en", screeningScore: 32, screeningDetail: "Pengalaman +8 (2 th) | Sertifikasi relevan +10 (1) | Bahasa operasional +14 (EN 14)", status: "baru" },
     { tenantId: tenant.id, name: "Yusuf Ardiansyah (demo)", position: "Tour Leader Umrah", yearsExperience: 10, certifications: "MUTOWWIF-A", languageSkill: "ar", screeningScore: 72, screeningDetail: "Pengalaman +40 (10 th, maks) | Sertifikasi relevan +10 (1) | Bahasa operasional +22 (AR 22)", status: "interview" },
   ] });
-  const payrunB9 = await db.payrollRun.create({ data: {
+  const _payrunB9 = await db.payrollRun.create({ data: {
     tenantId: tenant.id, period: "2026-12", status: "draft", employeeCount: 4, createdByName: finance.name,
     items: { create: [
       { employeeId: emp1.id, baseAmount: M(18), allowanceAmount: M(1.5), deductionAmount: 0, pph21Amount: 270000, netAmount: 19230000 },

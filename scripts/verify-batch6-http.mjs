@@ -128,6 +128,15 @@ async function main() {
     uji("H6-9 POST cron secret salah → 401", r.status === 401, "");
 
     // ---- H6-10: POST cron secret benar → 200 + ringkasan dry-run ----
+    // FIX BUG re-run: cron menguras maks 50 event per invokasi (FIFO availableAt).
+    // Backlog sisa run verifikasi sebelumnya (seed + uji pembayaran/payroll/GR/CRM)
+    // bisa ≥50, sehingga baris uji yang baru dibuat tidak kebagian satu invokasi.
+    // Solusi: kuras backlog dulu sampai habis, baru buat baris uji → dijamin terkirim.
+    for (let i = 0; i < 10; i++) {
+      const pre = await cek("/api/cron/outbox", { method: "POST", headers: { "x-cron-secret": CRON, "content-type": "application/json" }, body: JSON.stringify({ tenantId: tenant.id }) });
+      const pj = await pre.json().catch(() => ({}));
+      if (!pj.ok || !(pj.diproses > 0)) break;
+    }
     const ujiRow = await db.outboxEvent.create({ data: {
       tenantId: tenant.id, aggregateType: "VerifyB6", aggregateId: "h6-10", eventType: "NOTIF_EKSEPSI",
       payload: JSON.stringify({ refType: "VerifyB6", refId: "H6-10", summary: "uji drain" }),

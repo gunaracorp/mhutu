@@ -28,7 +28,7 @@ async function main() {
   const users = await db.user.findMany({ where: { tenantId: tenant.id }, orderBy: { id: "asc" } });
   const direktur = users.find((u) => u.role === "DIREKTUR");
   const finance = users.find((u) => u.role === "FINANCE");
-  const sales = users.find((u) => u.role === "SALES");
+  const _sales = users.find((u) => u.role === "SALES");
   const agents = await db.agent.findMany({ where: { tenantId: tenant.id }, orderBy: { code: "asc" } });
   const byCode = (c) => agents.find((a) => a.code === c);
 

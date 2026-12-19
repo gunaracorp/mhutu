@@ -13,10 +13,10 @@
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) return JSON.parse(raw);
-    } catch (e) { /* abaikan */ }
+    } catch { /* abaikan */ }
     return seed();
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* abaikan */ } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* abaikan */ } }
   state = load();
   if (!state.viewRole) { state.viewRole = 1; save(); }
 
@@ -200,7 +200,6 @@
     return k[0] || null;
   }
   function renderInventaris() {
-    const now = new Date();
     const dep0 = state.departures.find((d) => d.code === "UMR-0101");
     const pilgrims = dep0 ? dep0.reserved : 0;
     const rows = state.inventory.map((it) => {
@@ -755,7 +754,7 @@
   /* ---------- Batch 4.5: Mesin Diferensiasi ---------- */
   const SUP_NEXT = { dipesan: ["dikonfirmasi", "dibatalkan"], dikonfirmasi: ["terpenuhi", "bermasalah", "dibatalkan"], bermasalah: ["terpenuhi", "dibatalkan"], terpenuhi: [], dibatalkan: [] };
   const CASE_NEXT = { terbuka: ["ditangani", "eskalasi", "ditutup"], ditangani: ["eskalasi", "selesai"], eskalasi: ["ditangani", "selesai"], selesai: ["ditutup"], ditutup: [] };
-  const DAMPAK = {
+  const _DAMPAK = { // pemetaan dampak kebijakan (referensi dokumentasi kebijakan)
     dokumen_jamaah: "Checklist dokumen jamaah, verifikasi paspor/visa, gate keberangkatan",
     operasional: "Checklist readiness, gate H-minus, manifest & rooming",
     keuangan: "Alur invoice/pembayaran, rekonsiliasi & jurnal, laporan pajak",
