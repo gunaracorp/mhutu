@@ -118,7 +118,7 @@ function base32Decode(s) {
   }
   return Buffer.from(out);
 }
-function samaTimingSafe(a, b) {
+function _samaTimingSafe(a, b) {
   const ba = Buffer.from(a), bb = Buffer.from(b);
   if (ba.length !== bb.length || ba.length === 0) return false;
   return timingSafeEqual(ba, bb);
@@ -149,7 +149,7 @@ async function main() {
   const direktur = byRole("DIREKTUR");
   const finance = byRole("FINANCE");
   const sales = byRole("SALES");
-  const ops = byRole("OPERASIONAL");
+  const _ops = byRole("OPERASIONAL");
   const kepatuhan = byRole("KEPATUHAN");
   const tenantId = finance.tenantId;
   const cookieOf = (id) => `mhutu_demo_session=${id}`;

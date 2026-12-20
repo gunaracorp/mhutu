@@ -593,7 +593,23 @@ Tanggal: 20 Desember 2026 · Status: IMPLEMENTED & TESTED (demo) · Bukti: **469
 - Sesi demo masih cookie-id — upgrade signed-token/rotasi dicatat di sisa backlog (jujur,
   tidak diklaim).
 
-## Status task selanjutnya (Batch 12 rekomendasi)
+## Checkpoint Batch 12 — Branding Resmi & Landing Grand Luxe (20 Desember 2026)
+
+Lingkup: identitas visual resmi + landing publik + demo Pages. TIDAK menyentuh skema,
+server action, RBAC, maupun suite verifikasi — 469 PASS tetap valid.
+
+| Area | Status | Bukti |
+|---|---|---|
+| Logo resmi MHUTU di seluruh produk | DONE | public/logo-mhutu.png (512px transparan, 91 KB); navbar/hero/footer landing; favicon; PWA icons 192/512 diregenerasi; OG image 1200x630 |
+| Landing "Grand Luxe" 14 seksi | DONE | hero strip statistik nyata (469/80/81/41/45); 5 kartu peran RBAC; showcase Tanya Data ber-sitasi; 9 modul + peta 30+ rute; 6 bukti keamanan; harga Basic 499rb/Pro 1,49jt/Enterprise 4,99jt dari DB; FAQ murni CSS |
+| Ringan | DONE | 0 dependensi baru, 0 client JS baru; animasi transform/opacity only; aset baru < 300 KB |
+| Demo Pages sinkron | DONE | logo nav/hero/footer/sidebar; favicon+og:image; strip statistik; kartu Batch 12; roadmap Phase 12 SELESAI + Phase 13 TERJADWAL; footer demo.html 240→469 PASS |
+| Dokumen | DONE | ADR-049; checkpoint ini; README tidak berubah angka (469/80/81 tetap) |
+
+Keputusan kunci: harga diberi label katalog demo; disclaimer data sintetis & batas
+SISKOHAT/Siskopatuh/Nusuk dipertahankan di semua titik klaim.
+
+## Status task selanjutnya (Batch 13 rekomendasi)
 
 1. Sesi signed-token + rotasi + daftar perangkat aktif (hardening sesi).
 2. i18n penuh EN/AR-RTL di UI belakang (struktur i18n sudah ada).

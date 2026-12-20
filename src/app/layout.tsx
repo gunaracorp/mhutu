@@ -19,7 +19,15 @@ export const metadata: Metadata = {
     template: "%s | MHUTU",
   },
   description:
-    "Prototype Fase 2 MHUTU: platform kerja penyelenggara haji & umrah — CRM, brankas dokumen, paket & keberangkatan, booking, keuangan dengan jurnal double-entry, laporan, kepatuhan, notifikasi, dan audit trail. Data demo bersifat simulasi.",
+    "Evidence-First Operating System untuk penyelenggara haji & umrah — CRM, jamaah, booking anti-oversell, keuangan double-entry, Tanya Data dengan sitasi record, kepatuhan, MFA TOTP, dan audit tamper-evident. 469 verifikasi otomatis PASS. Data demo bersifat simulasi.",
+  openGraph: {
+    title: "MHUTU — Manajemen Haji & Umrah Terpadu",
+    description:
+      "Evidence-First Operating System penyelenggara haji & umrah: CRM, booking anti-oversell, keuangan double-entry, Tanya Data ber-sitasi, audit tamper-evident.",
+    images: [{ url: "/og-mhutu.jpg", width: 1200, height: 630, alt: "MHUTU — Manajemen Haji & Umrah Terpadu" }],
+    type: "website",
+    locale: "id_ID",
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

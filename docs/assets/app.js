@@ -1427,7 +1427,7 @@
       return `<a href="#/${p}" data-page="${p}" class="${route === p ? "active" : ""}">${icon(pg.icon)}<span>${label}</span></a>`;
     }).join("");
     $("#sidebar").innerHTML = `
-      <div class="side-brand"><span class="logo-mark">${icon("kaaba")}</span><span style="color:#fff;font-weight:800;font-size:15px">MHUTU</span></div>
+      <div class="side-brand"><img class="logo-img" src="assets/logo-mhutu.png" alt="Logo MHUTU" width="34" height="34" /><span style="color:#fff;font-weight:800;font-size:15px">MHUTU</span></div>
       <div class="side-tenant"><b>${state.tenant.name}</b><span>Tenant aktif · ${state.tenant.slug}</span></div>
       <nav class="side-nav">${items}</nav>
       <div class="side-foot">

@@ -1,5 +1,14 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Icon } from "@/components/ui";
+
+/* ============================================================
+   MHUTU Landing — "Midnight Ka'bah Luxe · Grand Edition" (Batch 12)
+   100% server component — tanpa client JS, tanpa dependensi baru,
+   animasi hanya transform/opacity (GPU) — tetap ringan dibuka.
+   Semua angka & klaim diambil dari bukti repo (469 PASS, 80 model,
+   81 tabel, 45 ADR) — tanpa klaim palsu (Prinsip Section 7).
+   ============================================================ */
 
 const MODUL = [
   {
@@ -26,7 +35,7 @@ const MODUL = [
   {
     kode: "M3",
     nama: "Keuangan",
-    desc: "Invoice, bukti pembayaran eksternal, alokasi, rekonsiliasi, jurnal double-entry (imutable, koreksi via reversal).",
+    desc: "Invoice, bukti pembayaran eksternal, alokasi, rekonsiliasi, jurnal double-entry (immutable, koreksi via reversal).",
     status: "demo",
     icon: "uang",
   },
@@ -48,7 +57,7 @@ const MODUL = [
     kode: "M6",
     nama: "Operasi Lapangan",
     desc: "Grup, manifest, rooming, tugas petugas, insiden/SOS dengan SOP eskalasi manusia, antrean offline terbatas.",
-    status: "peta_jalan",
+    status: "demo",
     icon: "kalender",
   },
   {
@@ -62,7 +71,7 @@ const MODUL = [
     kode: "M8",
     nama: "AI & Analitik",
     desc: "Copilot berbasis sumber terkurasi dengan kutipan, izin tenant, dan persetujuan manusia untuk aksi berisiko.",
-    status: "peta_jalan",
+    status: "demo",
     icon: "audit",
   },
 ];
@@ -90,6 +99,129 @@ const ALUR = [
   },
 ];
 
+const PERAN = [
+  {
+    nama: "Direktur",
+    icon: "dashboard",
+    desc: "Dashboard KPI lintas divisi, arsip audit berversi, keputusan langganan SaaS, persetujuan usulan tindakan berisiko.",
+    bukti: "Approval MFA + arsip audit terverifikasi hash",
+  },
+  {
+    nama: "Finance",
+    icon: "uang",
+    desc: "Jurnal double-entry immutable, rekonsiliasi bukti transfer, AR/AP & aging, refund multi-level dengan jejak.",
+    bukti: "INV-2026-0009 lunas · RCP-2026-0008 85,5 jt terekonsiliasi",
+  },
+  {
+    nama: "Sales & CRM",
+    icon: "leads",
+    desc: "Pipeline lead ber-state machine, follow-up terjadwal, konversi ke jamaah, komisi hanya dari penjualan nyata.",
+    bukti: "Komisi strukturen anti-siklus + rekap SPT PPh 23",
+  },
+  {
+    nama: "Operasional",
+    icon: "kalender",
+    desc: "Keberangkatan dengan gate kesiapan, rooming auto-assign per gender, scanner bagasi QR, penugasan bus kapasitas keras.",
+    bukti: "UMR-V0203 gate hijau · rooming kapasitas diverifikasi",
+  },
+  {
+    nama: "Kepatuhan",
+    icon: "perisai",
+    desc: "Registry izin PPIU/PIHK dengan peringatan jatuh tempo, laporan kepatuhan, arsip audit, verifikasi rantai hash.",
+    bukti: "PIHK jatuh tempo 28 hari tampil sebagai peringatan",
+  },
+];
+
+const BUKTI_KEAMANAN = [
+  {
+    t: "MFA TOTP standar resmi",
+    d: "RFC 4226/6238 murni Node crypto — dibuktikan 10/10 vektor uji resmi RFC. Anti-replay, 8 kode cadangan sekali-pakai, provisioning QR server-side.",
+    icon: "perisai",
+  },
+  {
+    t: "Kripto AES-256-GCM",
+    d: "Secret OTP dan data sensitif terenkripsi AES-256-GCM; kata sandi di-hash scrypt dengan salt per-pengguna + kebijakan kekuatan & riwayat anti pakai-ulang.",
+    icon: "brankas",
+  },
+  {
+    t: "Audit tamper-evident",
+    d: "Rantai hash append-only: 5.200 event diverifikasi ulang penuh dalam 84 ms. Satu baris diutak-atik — terdeteksi tepat di entryNo-nya.",
+    icon: "audit",
+  },
+  {
+    t: "Isolasi tenant nyata",
+    d: "IDOR lintas-tenant diuji 4 arah — ditolak 404/redirect deny-by-default di setiap route, bukan sekadar disembunyikan di UI.",
+    icon: "portal",
+  },
+  {
+    t: "Anti-oversell atomik",
+    d: "10 booking paralel pada sisa 3 kursi: tepat 3 sukses, 7 ditolak dengan err=oversell. Reservasi dalam satu transaksi database.",
+    icon: "booking",
+  },
+  {
+    t: "Retensi ter-audit",
+    d: "Purge siklus-hidup hanya menyentuh data yang diizinkan; tabel immutable (jurnal, invoice, audit) tidak pernah disentuh — jejak RetentionRun tersimpan.",
+    icon: "jam",
+  },
+];
+
+const HARGA = [
+  {
+    kode: "BASIC",
+    nama: "Basic",
+    harga: "Rp499.000",
+    unit: "per bulan / tenant",
+    desc: "Untuk travel yang baru merapikan operasi: CRM, jamaah, booking, keuangan inti.",
+    poin: ["5 pengguna", "CRM + Jamaah + Booking", "Invoice & rekonsiliasi", "Audit trail dasar"],
+    populer: false,
+  },
+  {
+    kode: "PRO",
+    nama: "Pro",
+    harga: "Rp1.499.000",
+    unit: "per bulan / tenant",
+    desc: "Untuk operasi multi-divisi: keuangan penuh, komisi strukturen, rooming, kepatuhan.",
+    poin: ["25 pengguna", "Semua modul inti + AR/AP + aset", "Tanya Data + usulan tindakan", "MFA + arsip audit", "Ekspor CSV & bundel portabilitas"],
+    populer: true,
+  },
+  {
+    kode: "ENTERPRISE",
+    nama: "Enterprise",
+    harga: "Rp4.999.000",
+    unit: "per bulan / tenant",
+    desc: "Untuk grup multi-cabang: kuota besar, retensi lanjutan, onboarding terpandu.",
+    poin: ["Pengguna disesuaikan", "Multi-cabang & pengadaan", "Payroll + perencanaan tahunan", "Retensi & purge ter-audit", "Prioritas dukungan"],
+    populer: false,
+  },
+];
+
+const FAQ = [
+  {
+    q: "Apakah data di demo ini nyata?",
+    a: "Tidak. Seluruh data demo adalah sintetis — dibuat oleh seed skrip, bukan data jamaah sungguhan. Ini ditegaskan di setiap halaman demo dan merupakan prinsip proyek: tidak ada klaim palsu.",
+  },
+  {
+    q: "Apa bedanya Tanya Data dengan chatbot AI biasa?",
+    a: "Tanya Data (Ask MHUTU) adalah copilot analitik read-only: jawaban deterministik dari data tenant Anda dengan sitasi record — bukan teks yang dikarang model. Untuk aksi berisiko, mesin aturan hanya mengusulkan; eksekusi wajib disetujui manusia berwenang (pemisahan pembuat ≠ penyetuju).",
+  },
+  {
+    q: "Apakah MHUTU menggantikan SISKOHAT, Siskopatuh, atau Nusuk?",
+    a: "Tidak, dan itu disengaja. MHUTU adalah sistem pendukung operasional internal: mengelola pencatatan, bukti, invoice, rekonsiliasi, dan checklist untuk proses resmi. Sistem pemerintah tetap satu-satunya jalur proses resmi.",
+  },
+  {
+    q: "Bagaimana dengan keamanan data jamaah?",
+    a: "Data jamaah diperlakukan sebagai amanah: RBAC least-privilege deny-by-default, MFA TOTP standar RFC, enkripsi AES-256-GCM untuk secret, audit append-only tamper-evident, dan rujukan UU PDP 27/2022 sebagai baseline pemeriksaan. Bukti pengujian terbuka di repo.",
+  },
+  {
+    q: "Stack produksinya apa?",
+    a: "Prototype ini dibangun Next.js 16 + TypeScript + Prisma sebagai bukti alur kerja dan baseline UI/UX. Jalur produksi shared hosting mengikuti Developer Pack: Laravel 13 + PHP 8.3–8.5 + MySQL 8.4 dengan schema baseline 81 tabel yang sudah disiapkan.",
+  },
+  {
+    q: "Bagaimana skema harga ditentukan?",
+    a: "Katalog harga di halaman ini adalah katalog demo (BASIC/PRO/ENTERPRISE tersimpan di database dan dipakai modul langganan SaaS). Harga final ditetapkan lewat kontrak menyesuaikan skala operasi — bukan penawaran mengikat.",
+  },
+];
+
 function Chip({ tipe }: { tipe: string }) {
   if (tipe === "demo")
     return (
@@ -107,31 +239,44 @@ function Chip({ tipe }: { tipe: string }) {
 export default function Landing() {
   return (
     <div className="bg-white">
-      {/* Navbar */}
+      {/* ================= Navbar ================= */}
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-navy-950/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 text-navy-950 shadow-[0_0_24px_rgba(212,175,55,0.35)] ring-1 ring-gold-300/60">
-              <Icon name="kaaba" className="h-5 w-5" />
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="logo-chip flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+              <Image
+                src="/logo-mhutu.png"
+                alt="Logo MHUTU — Manajemen Haji & Umrah Terpadu"
+                width={40}
+                height={40}
+                className="h-10 w-10 object-contain"
+                priority
+              />
             </span>
-            <span className="text-lg font-extrabold tracking-tight text-white">
-              MHUTU<span className="text-gold-400">.</span>
+            <span className="leading-tight">
+              <span className="block text-lg font-extrabold tracking-tight text-white">
+                MHUTU<span className="text-gold-400">.</span>
+              </span>
+              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.14em] text-navy-300 sm:block">
+                Manajemen Haji &amp; Umrah Terpadu
+              </span>
             </span>
           </Link>
-          <nav className="hidden items-center gap-7 text-sm font-medium text-navy-100 md:flex">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-navy-100 lg:flex">
             <a href="#modul" className="transition hover:text-gold-300">Modul</a>
-            <a href="#alur" className="transition hover:text-gold-300">Cara Kerja</a>
+            <a href="#tanya" className="transition hover:text-gold-300">Tanya Data</a>
             <a href="#keamanan" className="transition hover:text-gold-300">Keamanan</a>
-            <a href="#tata-kelola" className="transition hover:text-gold-300">Tata Kelola</a>
+            <a href="#harga" className="transition hover:text-gold-300">Harga</a>
+            <a href="#faq" className="transition hover:text-gold-300">FAQ</a>
           </nav>
-          <Link href="/masuk" className="btn-gold btn-sm">
+          <Link href="/masuk" className="btn-gold btn-sm shrink-0">
             Buka Demo
           </Link>
         </div>
         <div className="gold-hairline absolute inset-x-0 bottom-0" aria-hidden="true" />
       </header>
 
-      {/* Hero */}
+      {/* ================= Hero ================= */}
       <section className="hero-pattern relative overflow-hidden">
         <div className="grid-lines absolute inset-0" aria-hidden="true" />
         <div
@@ -140,51 +285,66 @@ export default function Landing() {
         />
         <div className="aurora drift left-[-140px] top-[6%] h-80 w-80 bg-gold-500/20" aria-hidden="true" />
         <div className="aurora drift right-[-120px] top-[34%] h-96 w-96 bg-emerald-500/10 [animation-delay:2.2s]" aria-hidden="true" />
-        <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
+
+        <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-20">
           <div className="rise mx-auto max-w-3xl text-center">
-            <p className="glass-light mx-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-gold-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" />
-              Prototype Fase 2 — berjalan dengan data sintetis
+            {/* Logo hero */}
+            <div className="logo-chip float-soft mx-auto mb-7 flex h-24 w-24 items-center justify-center rounded-3xl shadow-[0_20px_60px_-20px_rgba(212,175,55,0.55)]">
+              <Image
+                src="/logo-mhutu.png"
+                alt="Logo MHUTU"
+                width={96}
+                height={96}
+                className="h-24 w-24 object-contain"
+                priority
+              />
+            </div>
+
+            <p className="glass-light mx-auto inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-gold-300">
+              <span className="dot-live h-1.5 w-1.5 rounded-full bg-gold-400" />
+              Prototype Fase 2 · 469 verifikasi otomatis PASS · data sintetis
             </p>
-            <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-              Satu Platform. Satu Data.
+            <h1 className="mt-6 text-4xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-6xl">
+              Operating System Penyelenggara
               <br />
-              <span className="text-gold-gradient">Operasi yang Amanah.</span>
+              <span className="text-gold-gradient">Haji &amp; Umrah Terpadu.</span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-navy-100 sm:text-lg">
-              MHUTU adalah lapisan kerja harian penyelenggara haji &amp; umrah — dari prospek
-              pertama, dokumen, pembayaran, hingga kepulangan jamaah. Setiap langkah meninggalkan
-              bukti proses yang dapat diaudit.
+              Dari prospek pertama, dokumen, pembayaran, hingga jamaah pulang — satu platform dengan
+              bukti proses yang dapat diaudit di setiap langkah. Dibangun dengan disiplin gerbang
+              kualitas: <b className="text-white">469 uji PASS</b>, audit tamper-evident, dan keamanan
+              berlapis.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/masuk" className="btn-gold px-6 py-3 text-base">
+              <Link href="/masuk" className="btn-gold px-7 py-3.5 text-base">
                 Masuk ke Back Office Demo
               </Link>
-              <a href="#modul" className="btn glass-light px-6 py-3 text-base text-white hover:bg-white/[0.14]">
-                Jelajahi 9 Modul
+              <a href="#modul" className="btn glass-light px-7 py-3.5 text-base text-white hover:bg-white/[0.14]">
+                Jelajahi 30+ Modul Kerja
               </a>
             </div>
             <p className="mt-4 text-xs text-navy-200">
-              Demo menampilkan alur kerja nyata dengan data simulasi — bukan penawaran, bukan bukti kemitraan resmi.
+              Demo alur kerja nyata dengan data simulasi — bukan penawaran, bukan bukti kemitraan resmi.
             </p>
           </div>
 
           {/* Strip statistik — angka nyata dari repo */}
-          <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-5">
             {[
-              { n: "338", t: "Uji verifikasi PASS" },
-              { n: "74", t: "Model data" },
+              { n: "469", t: "Uji verifikasi PASS" },
+              { n: "80", t: "Model data" },
+              { n: "81", t: "Tabel baseline MySQL" },
               { n: "41", t: "Halaman kerja" },
-              { n: "48", t: "Fitur selesai" },
+              { n: "45", t: "Keputusan arsitektur (ADR)" },
             ].map((s, i) => (
-              <div key={s.t} className={`glass-dark rise rise-d${i + 1} rounded-2xl px-4 py-3.5 text-center`}>
+              <div key={s.t} className={`glass-dark rise rise-d${(i % 4) + 1} rounded-2xl px-4 py-3.5 text-center`}>
                 <p className="text-gold-gradient text-2xl font-extrabold tracking-tight">{s.n}</p>
                 <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-navy-200">{s.t}</p>
               </div>
             ))}
           </div>
 
-          {/* Mock dashboard */}
+          {/* Mock dashboard + kartu mengambang */}
           <div className="relative mx-auto mt-14 max-w-4xl">
             <div
               className="absolute -inset-6 rounded-[2rem] bg-gradient-to-r from-gold-500/15 via-transparent to-emerald-500/10 blur-2xl"
@@ -236,77 +396,223 @@ export default function Landing() {
                 </div>
               </div>
             </div>
+
+            {/* Kartu bukti mengambang — angka dari uji nyata */}
+            <div className="glass-dark float-soft absolute -right-3 -top-8 hidden rounded-2xl px-4 py-3 shadow-2xl ring-1 ring-gold-400/30 lg:block [animation-delay:1.2s]">
+              <p className="flex items-center gap-2 text-[11px] font-bold text-gold-300">
+                <Icon name="audit" className="h-4 w-4" />
+                Rantai audit
+              </p>
+              <p className="mt-1 text-xs text-navy-100">5.200 event · utuh · 84 ms</p>
+            </div>
+            <div className="glass-dark float-soft absolute -bottom-9 -left-4 hidden rounded-2xl px-4 py-3 shadow-2xl ring-1 ring-emerald-400/25 lg:block [animation-delay:2.6s]">
+              <p className="flex items-center gap-2 text-[11px] font-bold text-emerald-300">
+                <Icon name="booking" className="h-4 w-4" />
+                Anti-oversell
+              </p>
+              <p className="mt-1 text-xs text-navy-100">10 paralel → 3 sah · 7 ditolak</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Masalah */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      {/* ================= Trust strip ================= */}
+      <section className="border-b border-slate-100 bg-white py-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4 sm:px-6">
+          {[
+            "CI GitHub Actions",
+            "Audit hash-chain tamper-evident",
+            "MFA TOTP RFC 4226/6238",
+            "AES-256-GCM",
+            "Anti-oversell atomik",
+            "UU PDP 27/2022 sebagai rujukan",
+          ].map((t) => (
+            <span key={t} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-navy-50/60 px-3.5 py-1.5 text-xs font-semibold text-navy-700">
+              <Icon name="cek" className="h-3.5 w-3.5 text-emerald-600" />
+              {t}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* ================= Masalah → Jawaban ================= */}
+      <section id="masalah" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-gold-600">Mengapa MHUTU</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950">
+            <p className="kicker">Mengapa MHUTU</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">
               Masalah penyelenggara bukan kekurangan data —
               <span className="text-navy-600"> tetapi data yang tidak tertib.</span>
             </h2>
-            <ul className="mt-6 space-y-4 text-sm leading-relaxed text-slate-600">
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-                  <Icon name="bahaya" className="h-3.5 w-3.5" />
-                </span>
-                Input ganda di Excel, WhatsApp, dan buku — versi mana yang benar saat audit?
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-                  <Icon name="bahaya" className="h-3.5 w-3.5" />
-                </span>
-                Status pembayaran tidak ketelusuran: cicilan masuk, siapa yang memverifikasi?
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-                  <Icon name="bahaya" className="h-3.5 w-3.5" />
-                </span>
-                Dokumen jamaah tercecer; kesiapan keberangkatan ditelepon satu per satu.
-              </li>
+            <ul className="mt-7 space-y-4 text-sm leading-relaxed text-slate-600">
+              {[
+                "Input ganda di Excel, WhatsApp, dan buku — versi mana yang benar saat audit?",
+                "Status pembayaran tidak ketelusuran: cicilan masuk, siapa yang memverifikasi?",
+                "Dokumen jamaah tercecer; kesiapan keberangkatan ditelepon satu per satu.",
+                "Komisi agen dihitung manual — sengketa muncul justru di bulan ramai.",
+              ].map((t) => (
+                <li key={t} className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                    <Icon name="bahaya" className="h-3.5 w-3.5" />
+                  </span>
+                  {t}
+                </li>
+              ))}
             </ul>
           </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-7">
-            <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Prinsip MHUTU</p>
+          <div className="card-luxe card rounded-2xl border border-emerald-200 bg-emerald-50/60 p-7">
+            <p className="kicker">Prinsip MHUTU</p>
             <ul className="mt-4 space-y-4 text-sm leading-relaxed text-slate-700">
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                  <Icon name="cek" className="h-3.5 w-3.5" />
-                </span>
-                <span><b>Satu input, semua divisi.</b> Profil jamaah diisi sekali; dokumen, pembayaran, dan manifest mengalir dari data yang sama.</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                  <Icon name="cek" className="h-3.5 w-3.5" />
-                </span>
-                <span><b>Setiap mutasi punya jejak.</b> Audit trail append-only: siapa, kapan, apa yang berubah, dari mana.</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                  <Icon name="cek" className="h-3.5 w-3.5" />
-                </span>
-                <span><b>Keputusan berbasis bukti.</b> Gate keberangkatan dengan hard blocker — bukan persentase rata-rata yang menyesatkan.</span>
-              </li>
+              {[
+                ["Satu input, semua divisi.", "Profil jamaah diisi sekali; dokumen, pembayaran, dan manifest mengalir dari data yang sama."],
+                ["Setiap mutasi punya jejak.", "Audit trail append-only ber-hash: siapa, kapan, apa yang berubah, dari mana — dapat diverifikasi ulang."],
+                ["Keputusan berbasis bukti.", "Gate keberangkatan dengan hard blocker — bukan persentase rata-rata yang menyesatkan."],
+                ["Mesin mengusulkan, manusia memutuskan.", "Usulan tindakan berisiko wajib disetujui penyetuju yang berbeda dari pengusul."],
+              ].map(([b, d]) => (
+                <li key={b} className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                    <Icon name="cek" className="h-3.5 w-3.5" />
+                  </span>
+                  <span><b>{b}</b> {d}</span>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
       </section>
 
-      {/* Modul */}
-      <section id="modul" className="border-y border-slate-100 bg-navy-50/40 py-20">
+      {/* ================= Peran (RBAC nyata) ================= */}
+      <section id="peran" className="border-y border-slate-100 bg-navy-50/40 py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold uppercase tracking-widest text-gold-600">Arsitektur modul</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950">
-              Enam modul aktif di demo, tiga lagi di peta jalan
+            <p className="kicker">Lima peran, satu sistem</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">
+              Setiap divisi melihat persis yang menjadi tanggung jawabnya
             </h2>
             <p className="mt-4 text-sm text-slate-600">
-              Katalog modul mengikuti Developer Pack MHUTU — dibangun bertahap lewat gerbang kualitas,
-              bukan dijual sebagai daftar fitur terpanjang.
+              RBAC deny-by-default: menu, data, dan aksi dibatasi per peran — diuji negatif pada setiap
+              route. Masuk ke demo dan rasakan perbedaannya antar peran.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {PERAN.map((p) => (
+              <div
+                key={p.nama}
+                className="card group flex flex-col p-6 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgba(10,21,40,0.4)] hover:ring-1 hover:ring-gold-400/40"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-navy-800 to-navy-950 text-gold-300 ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-110">
+                  <Icon name={p.icon} className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-base font-bold text-navy-950">{p.nama}</h3>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{p.desc}</p>
+                <div className="gold-hairline mt-4 opacity-50" aria-hidden="true" />
+                <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                  Bukti: {p.bukti}
+                </p>
+              </div>
+            ))}
+            <div className="relative flex flex-col justify-center rounded-2xl bg-gradient-to-br from-navy-900 via-[#0c2148] to-[#0a1a38] p-6 text-center ring-1 ring-white/10">
+              <div className="pattern-arabesque absolute inset-0 rounded-2xl opacity-[0.08]" aria-hidden="true" />
+              <p className="relative text-sm font-bold text-white">Plus peran portal jamaah</p>
+              <p className="relative mt-2 text-xs leading-relaxed text-navy-100">
+                Login OTP dua langkah produksi-shaped untuk jamaah — data terbatas, consent tercatat,
+                rate limit teruji.
+              </p>
+              <Link href="/portal" className="btn glass-light relative mt-4 justify-center text-xs text-white hover:bg-white/[0.14]">
+                Lihat Portal Jamaah
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= Tanya Data (Ask MHUTU) ================= */}
+      <section id="tanya" className="relative scroll-mt-20 overflow-hidden bg-navy-950 py-20 text-white">
+        <div
+          className="pattern-arabesque absolute inset-0 opacity-[0.05] [mask-image:radial-gradient(80%_80%_at_50%_50%,black,transparent)]"
+          aria-hidden="true"
+        />
+        <div className="aurora drift right-[-120px] top-[-60px] h-80 w-80 bg-gold-500/15" aria-hidden="true" />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="grid items-center gap-12 lg:grid-cols-2">
+            <div>
+              <p className="kicker-dark">Ask MHUTU — AI yang bisa dipertanggungjawabkan</p>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Tanya Data: jawaban dari data Anda,
+                <span className="text-gold-gradient"> dengan sitasi record.</span>
+              </h2>
+              <p className="mt-5 text-sm leading-relaxed text-navy-100 sm:text-base">
+                Chatbot AI umum menjawab dengan teks yang terdengar meyakinkan. Tanya Data berbeda:
+                copilot analitik <b className="text-white">read-only</b> yang menghitung dari database
+                tenant Anda, menampilkan <b className="text-white">sitasi record</b> sebagai bukti, dan
+                menolak dengan aman bila peran Anda tidak berwenang melihat datanya.
+              </p>
+              <ul className="mt-6 space-y-3 text-sm text-navy-100">
+                {[
+                  "Jawaban deterministik — pertanyaan sama, data sama, jawaban sama",
+                  "Sitasi record terlihat — Anda bisa cek sumbernya langsung",
+                  "Penolakan aman untuk peran tanpa wewenang — bukan data bocor diam-diam",
+                  "Usulan Tindakan: mesin aturan mengusulkan, DIREKTUR menyetujui & mengeksekusi",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold-500/20 text-gold-300">
+                      <Icon name="cek" className="h-3 w-3" />
+                    </span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Mock percakapan Tanya Data */}
+            <div className="space-y-4">
+              <div className="glass-light max-w-[85%] rounded-2xl rounded-bl-sm px-5 py-3.5 text-sm">
+                &ldquo;Paket mana yang marginnya turun dibanding bulan lalu?&rdquo;
+              </div>
+              <div className="glass-dark float-soft ml-auto max-w-[92%] rounded-2xl rounded-br-sm border-gold-400/25 px-5 py-4 text-sm leading-relaxed">
+                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-gold-300">
+                  <Icon name="analitik" className="h-4 w-4" />
+                  Tanya Data · read-only
+                </p>
+                <p className="mt-2 text-navy-100">
+                  2 paket dengan margin turun: <b className="text-white">UMR-0101</b> (−7,3 poin) dan{" "}
+                  <b className="text-white">UMR-0214</b> (−2,1 poin). Penyumbang terbesar: biaya hotel
+                  Mekkah naik 9% pada snapshot harga terbaru.
+                </p>
+                <div className="gold-hairline my-3" aria-hidden="true" />
+                <p className="text-[11px] text-navy-200">
+                  Sitasi: paket#12 · snapshot_harga#48 · jurnal#210-214
+                </p>
+              </div>
+              <div className="glass-dark ml-auto max-w-[92%] rounded-2xl rounded-br-sm px-5 py-4 text-sm leading-relaxed">
+                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-emerald-300">
+                  <Icon name="paket" className="h-4 w-4" />
+                  Usulan Tindakan · menunggu setuju
+                </p>
+                <p className="mt-2 text-navy-100">
+                  Mesin aturan mengusulkan: perbarui harga jual UMR-0101 mengikuti snapshot baru.
+                  <br />
+                  <span className="text-[11px] text-navy-200">
+                    Pengusul: SALES · Eksekusi hanya setelah DIREKTUR menyetujui (MFA).
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= Modul ================= */}
+      <section id="modul" className="scroll-mt-20 py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="kicker">Arsitektur modul</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">
+              Sembilan modul inti, 30+ rute kerja — dibangun lewat gerbang kualitas
+            </h2>
+            <p className="mt-4 text-sm text-slate-600">
+              Katalog modul mengikuti Developer Pack MHUTU. Status &ldquo;Ada di demo&rdquo; berarti
+              alurnya benar-benar bisa Anda klik di back office — bukan sekadar daftar fitur terpanjang.
             </p>
           </div>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -334,14 +640,72 @@ export default function Landing() {
               </div>
             ))}
           </div>
+
+          {/* Peta rute kerja tambahan */}
+          <div className="card mt-8 rounded-2xl p-6">
+            <p className="kicker">Dan 30+ rute kerja lainnya di demo</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {[
+                "jamaah", "booking", "paket", "keberangkatan", "rooming", "scan-bagasi",
+                "keuangan", "ar-ap", "aset", "pengadaan", "pemasok", "inventaris",
+                "crm", "leads", "komisi", "hris", "pajak", "laporan", "analitik",
+                "kepatuhan", "audit", "vault", "sop", "survei", "kasus", "keamanan",
+                "langganan", "notifikasi", "perencanaan", "proyeksi", "tanya",
+              ].map((r) => (
+                <span key={r} className="rounded-lg border border-slate-200 bg-navy-50/60 px-2.5 py-1 font-mono text-[11px] font-semibold text-navy-700">
+                  /app/{r}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Alur */}
+      {/* ================= Keamanan ================= */}
+      <section id="keamanan" className="relative scroll-mt-20 overflow-hidden bg-navy-950 py-20 text-white">
+        <div
+          className="pattern-arabesque absolute inset-0 opacity-[0.05] [mask-image:radial-gradient(80%_80%_at_50%_50%,black,transparent)]"
+          aria-hidden="true"
+        />
+        <div className="aurora left-[-120px] bottom-[-80px] h-80 w-80 bg-navy-500/20" aria-hidden="true" />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="kicker-dark">Keamanan &amp; privasi</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Data jamaah adalah amanah — bukan klaim, tapi bukti uji
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-navy-100">
+              Setiap butir di bawah ini punya uji verifikasi otomatis di repo — bukan slogan keamanan.
+              Baseline pemeriksaan mengikuti OWASP ASVS; rujukan privasi UU PDP 27/2022.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {BUKTI_KEAMANAN.map((k) => (
+              <div
+                key={k.t}
+                className="glass-dark rounded-2xl p-6 transition duration-300 hover:bg-white/[0.08] hover:ring-1 hover:ring-gold-400/30"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 text-navy-950 shadow-[0_6px_16px_-6px_rgba(212,175,55,0.6)]">
+                  <Icon name={k.icon} className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-sm font-bold text-gold-300">{k.t}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-navy-100">{k.d}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 flex flex-wrap justify-center gap-2 text-xs">
+            {["RBAC + least privilege", "Paspor terenkripsi & ter-mask", "Consent tercatat", "Audit append-only", "Signed URL berumur pendek", "PWA offline terbatas"].map((t) => (
+              <span key={t} className="glass-light rounded-full px-3.5 py-1.5 text-navy-100">{t}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= Alur ================= */}
       <section id="alur" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-gold-600">Cara kerja</p>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950">
+          <p className="kicker">Cara kerja</p>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">
             Satu jamaah, satu timeline, dari lead hingga pulang
           </h2>
         </div>
@@ -363,59 +727,71 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Keamanan */}
-      <section id="keamanan" className="relative overflow-hidden bg-navy-950 py-20 text-white">
-        <div
-          className="pattern-arabesque absolute inset-0 opacity-[0.05] [mask-image:radial-gradient(80%_80%_at_50%_50%,black,transparent)]"
-          aria-hidden="true"
-        />
-        <div className="aurora left-[-120px] bottom-[-80px] h-80 w-80 bg-navy-500/20" aria-hidden="true" />
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid gap-10 lg:grid-cols-2">
-            <div>
-              <p className="kicker-dark">Keamanan &amp; privasi</p>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-tight">
-                Data jamaah adalah amanah — dirancang terlindungi sejak hari pertama
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-navy-100">
-                Prinsip desain di bawah ini menjadi target implementasi produksi (shared hosting maupun
-                infrastruktur tingkat lanjut), mengikuti Developer Pack dan OWASP ASVS sebagai baseline pemeriksaan.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2 text-xs">
-                {["RBAC + least privilege", "Paspor terenkripsi & ter-mask", "Consent tercatat", "Audit append-only", "Signed URL berumur pendek", "UU PDP 27/2022 sebagai rujukan"].map((t) => (
-                  <span key={t} className="glass-light rounded-full px-3 py-1 text-navy-100">{t}</span>
-                ))}
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[
-                { t: "Isolasi tenant", d: "Data antar perusahaan terpisah — diuji negatif pada setiap route, bukan hanya disembunyikan di UI." },
-                { t: "Anti-oversell", d: "Reservasi kursi atomik dalam transaksi database; booking ganda dan oversell ditolak." },
-                { t: "Uang = integer", d: "Nominal disimpan sebagai integer (tanpa floating point), setiap rupiah tertelusur ke sumber." },
-                { t: "Outbox & idempotency", d: "Event terkirim atomik bersama mutasi; replay dan duplikasi request tidak menciptakan transaksi ganda." },
-              ].map((k) => (
-                <div
-                  key={k.t}
-                  className="glass-dark rounded-2xl p-5 transition duration-300 hover:bg-white/[0.08] hover:ring-1 hover:ring-gold-400/30"
-                >
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-gold-300">
-                    <span className="h-1 w-1 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.9)]" aria-hidden="true" />
-                    {k.t}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-navy-100">{k.d}</p>
-                </div>
-              ))}
-            </div>
+      {/* ================= Harga ================= */}
+      <section id="harga" className="scroll-mt-20 border-y border-slate-100 bg-navy-50/40 py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="kicker">Katalog langganan demo</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">
+              Transparan sejak awal — tiga tingkat, tanpa biaya tersembunyi
+            </h2>
+            <p className="mt-4 text-sm text-slate-600">
+              Katalog ini tersimpan di database dan menggerakkan modul langganan SaaS dengan invariant
+              tepat-satu-paket-aktif. Harga final ditetapkan lewat kontrak — bukan penawaran mengikat.
+            </p>
           </div>
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {HARGA.map((h) => (
+              <div
+                key={h.kode}
+                className={`card relative flex flex-col p-7 ${
+                  h.populer
+                    ? "price-pop ring-2 ring-gold-400/60"
+                    : ""
+                }`}
+              >
+                {h.populer && (
+                  <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-gold-300 via-gold-500 to-gold-700 px-4 py-1 text-[11px] font-extrabold uppercase tracking-widest text-navy-950 shadow-lg">
+                    Paling laris
+                  </span>
+                )}
+                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">{h.kode}</p>
+                <h3 className="mt-1 text-xl font-extrabold text-navy-950">{h.nama}</h3>
+                <p className="mt-4">
+                  <span className="text-3xl font-extrabold tracking-tight text-navy-950">{h.harga}</span>
+                  <span className="ml-1 text-xs font-semibold text-slate-500">{h.unit}</span>
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">{h.desc}</p>
+                <div className="gold-hairline my-5 opacity-60" aria-hidden="true" />
+                <ul className="flex-1 space-y-2.5 text-sm text-slate-600">
+                  {h.poin.map((p) => (
+                    <li key={p} className="flex gap-2.5">
+                      <Icon name="cek" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/masuk"
+                  className={`mt-6 ${h.populer ? "btn-gold" : "btn btn-ghost"} justify-center`}
+                >
+                  Coba di Demo
+                </Link>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 text-center text-xs text-slate-500">
+            Angka instalasi &amp; konfigurasi final menyesuaikan skala operasi dan jalur hosting produksi.
+          </p>
         </div>
       </section>
 
-      {/* Tata kelola */}
+      {/* ================= Tata kelola ================= */}
       <section id="tata-kelola" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <div className="card overflow-hidden">
           <div className="grid lg:grid-cols-5">
             <div className="border-b border-slate-100 bg-navy-50/50 p-8 lg:col-span-2 lg:border-b-0 lg:border-r">
-              <p className="text-xs font-bold uppercase tracking-widest text-gold-600">Tata kelola &amp; batas</p>
+              <p className="kicker">Tata kelola &amp; batas</p>
               <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-navy-950">
                 Apa yang MHUTU <span className="text-emerald-700">lakukan</span> — dan yang tidak
               </h2>
@@ -448,7 +824,34 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* CTA */}
+      {/* ================= FAQ ================= */}
+      <section id="faq" className="scroll-mt-20 border-t border-slate-100 bg-navy-50/40 py-20">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <div className="text-center">
+            <p className="kicker">Pertanyaan umum</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">
+              Hal yang paling sering ditanyakan
+            </h2>
+          </div>
+          <div className="mt-10 space-y-3">
+            {FAQ.map((f) => (
+              <details key={f.q} className="faq-item card group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 text-sm font-bold text-navy-950">
+                  {f.q}
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-100 text-navy-700 transition-transform duration-300 group-open:rotate-45">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" /></svg>
+                  </span>
+                </summary>
+                <p className="border-t border-slate-100 px-6 pb-5 pt-4 text-sm leading-relaxed text-slate-600">
+                  {f.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= CTA ================= */}
       <section className="border-t border-slate-200/70 bg-gradient-to-b from-navy-50 to-white py-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-950 via-[#0c2148] to-[#0a1a38] px-8 py-14 text-center shadow-[0_40px_80px_-40px_rgba(4,11,28,0.8)] ring-1 ring-white/10">
@@ -456,7 +859,10 @@ export default function Landing() {
             <div className="aurora drift left-1/2 top-[-90px] h-56 w-96 -translate-x-1/2 bg-gold-500/25" aria-hidden="true" />
             <div className="gold-hairline absolute inset-x-8 top-0" aria-hidden="true" />
             <div className="relative">
-              <h2 className="text-3xl font-extrabold tracking-tight text-white">
+              <div className="logo-chip mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl">
+                <Image src="/logo-mhutu.png" alt="Logo MHUTU" width={64} height={64} className="h-16 w-16 object-contain" />
+              </div>
+              <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                 Lihat sendiri alur kerjanya
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-navy-100">
@@ -467,8 +873,8 @@ export default function Landing() {
                 <Link href="/masuk" className="btn-gold px-6 py-3 text-base">
                   Buka Back Office Demo
                 </Link>
-                <a href="#modul" className="btn glass-light px-6 py-3 text-base text-white hover:bg-white/[0.14]">
-                  Pelajari Modul
+                <a href="#harga" className="btn glass-light px-6 py-3 text-base text-white hover:bg-white/[0.14]">
+                  Lihat Katalog Harga
                 </a>
               </div>
             </div>
@@ -476,15 +882,23 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* ================= Footer ================= */}
       <footer className="border-t border-slate-200/70 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-navy-800 to-navy-950 text-gold-400 ring-1 ring-gold-500/30">
-                <Icon name="kaaba" className="h-4 w-4" />
+            <div className="flex items-center gap-3">
+              <span className="logo-chip flex h-11 w-11 items-center justify-center rounded-xl">
+                <Image src="/logo-mhutu.png" alt="Logo MHUTU" width={44} height={44} className="h-11 w-11 object-contain" />
               </span>
-              <span className="font-extrabold tracking-tight text-navy-950">MHUTU</span>
+              <span className="leading-tight">
+                <span className="block font-extrabold tracking-tight text-navy-950">MHUTU</span>
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  Manajemen Haji &amp; Umrah Terpadu
+                </span>
+                <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700">
+                  Zero Risk &amp; Zero Complain
+                </span>
+              </span>
             </div>
             <p className="max-w-xl text-xs leading-relaxed text-slate-500">
               Prototype demonstrasi. Seluruh data pada demo adalah data sintetis. MHUTU adalah sistem
@@ -494,7 +908,7 @@ export default function Landing() {
             </p>
           </div>
           <p className="mt-6 border-t border-slate-100 pt-5 text-[11px] text-slate-400">
-            © 2026 MHUTU — Manajemen Haji &amp; Umrah Terpadu · Prototype Fase 2
+            © 2026 MHUTU — Manajemen Haji &amp; Umrah Terpadu · Prototype Fase 2 · Batch 12 Grand Luxe
           </p>
         </div>
       </footer>

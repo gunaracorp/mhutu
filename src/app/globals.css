@@ -318,6 +318,61 @@ body {
   }
 }
 
+/* ---------- Batch 12 Grand Luxe ---------- */
+
+/* Chip gading untuk logo resmi MHUTU (garis hitam pop di latar gelap) */
+.logo-chip {
+  background: linear-gradient(160deg, #fffdf6 0%, #f8eccf 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(212, 175, 55, 0.45),
+    0 8px 20px -10px rgba(212, 175, 55, 0.4);
+}
+
+/* Titik hidup (pulse via opacity — GPU) */
+@keyframes dot-live {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.5); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgba(212, 175, 55, 0); }
+}
+.dot-live {
+  animation: dot-live 2.2s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.9);
+}
+
+/* Mengambang lembut (transform only) */
+@keyframes float-soft {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+.float-soft {
+  animation: float-soft 6s ease-in-out infinite;
+}
+
+/* Kartu harga unggulan */
+.price-pop {
+  transform: translateY(-6px);
+  box-shadow:
+    0 1px 2px rgba(10, 21, 40, 0.05),
+    0 30px 60px -28px rgba(10, 21, 40, 0.38),
+    0 0 0 1px rgba(212, 175, 55, 0.2);
+}
+
+/* FAQ accordion murni CSS (details/summary) */
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item[open] {
+  box-shadow:
+    0 1px 2px rgba(10, 21, 40, 0.05),
+    0 20px 44px -22px rgba(10, 21, 40, 0.3),
+    0 0 0 1px rgba(212, 175, 55, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-live,
+  .float-soft {
+    animation: none;
+  }
+}
+
 /* ---------- Scrollbar ---------- */
 
 .scrollbar-thin::-webkit-scrollbar {

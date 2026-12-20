@@ -706,3 +706,44 @@ aplikasi; (c) menyimpan payload di DB — menggandakan data besar tanpa kebutuha
 **Konsekuensi.** Bukti integritas kini portabel dan dapat diverifikasi ulang kapan pun;
 halaman audit menampilkan status UTUH/PUTUS per arsip; sisa: alamat kustodi eksternal
 (WORM storage) saat produksi.
+
+## ADR-049 — Branding Resmi MHUTU & Landing "Grand Luxe" (Batch 12)
+
+**Tanggal.** 20 Desember 2026
+
+**Konteks.** Logo resmi MHUTU (bintang delapan hijau + Ka'bah + pita "MHUTU — Manajemen
+Haji & Umrah Terpadu — Zero Risk & Zero Complain") final dan diserahkan pemilik. Landing
+publik sebelumnya memakai ikon generik tanpa identitas visual resmi, dan belum memamerkan
+bukti agregat proyek (469 PASS, 80 model, 81 tabel, 45 ADR) secara langsung.
+
+**Keputusan.**
+
+1. **Logo resmi menjadi aset produk**: `public/logo-mhutu.png` (512px, transparan,
+   teroptimasi) untuk navbar/hero/footer; ikon PWA 192/512 diregenerasi dari logo
+   (latar putih, badge terpusat); favicon ikut logo; OG image 1200x630 dibuat dari
+   palet "Midnight Ka'bah Luxe" + logo.
+2. **Landing direkonstruksi penuh (14 seksi)**: hero grand (logo + strip statistik
+   nyata + mock dashboard + kartu bukti mengambang), trust strip, masalah→jawaban,
+   5 kartu peran RBAC, showcase Tanya Data ber-sitasi record + usulan tindakan
+   human-in-the-loop, 9 modul + peta 30+ rute kerja, 6 bukti keamanan (MFA TOTP,
+   AES-256-GCM, audit hash-chain 5.200 event/84 ms, isolasi tenant, anti-oversell
+   10→3, retensi ter-audit), 4 langkah alur, katalog harga Basic/Pro/Enterprise
+   dari DB (labeled katalog demo), tata kelola batas, FAQ accordion murni CSS,
+   CTA, footer ber-logo.
+3. **Ringan tetap hukum**: tanpa dependensi baru, tanpa client JS baru, animasi hanya
+   transform/opacity (GPU) — logo PNG terbesar 91 KB; total aset baru < 300 KB.
+4. **Klaim tetap jujur**: semua angka dari bukti repo; harga diberi label "katalog
+   demo — bukan penawaran mengikat"; disclaimer SISKOHAT/Siskopatuh/Nusuk dan data
+   sintetis dipertahankan di hero, harga, dan footer.
+5. **Demo GitHub Pages disinkron**: logo di nav/hero/footer/sidebar SPA, favicon,
+   og:image, strip statistik 469/80/81/45, kartu fitur Batch 12, roadmap Phase 12
+   SELESAI + Phase 13 Produksi Nyata TERJADWAL, footer demo.html Batch 8→12
+   (240→469 PASS).
+
+**Alternatif yang ditolak.** (a) Framework animasi (framer-motion/GSAP) — melanggar
+batas ringan; (b) foto stok haji/umrah — beban besar & risiko hak cipta; (c) klaim
+angka lebih besar dari bukti — melanggar prinsip Section 7.
+
+**Konsekuensi.** Identitas visual MHUTU kini konsisten app + Pages + PWA + share preview;
+landing memamerkan bukti kuantitatif sejak scroll pertama; sisa: foto/hero image
+produksi bila pemilik menyediakan aset resmi.

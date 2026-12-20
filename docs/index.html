@@ -9,7 +9,8 @@
   <meta property="og:title" content="MHUTU — Manajemen Haji & Umrah Terpadu" />
   <meta property="og:description" content="Evidence-First Operating System untuk travel haji & umrah — jurnal double-entry, komisi agen, refund multi-approval, policy engine berversi, audit tamper-evident, Tanya Data deterministik." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c99a2e'/%3E%3Crect x='8' y='7' width='16' height='18' rx='1.5' fill='none' stroke='%230a1528' stroke-width='2'/%3E%3Cpath d='M8 13h16M12 13v12M20 13v12' stroke='%230a1528' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="assets/logo-mhutu.png" />
+  <meta property="og:image" content="assets/og-mhutu.jpg" />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
@@ -17,7 +18,7 @@
 
   <nav class="lp-nav">
     <div class="lp-nav-in">
-      <a class="logo" href="#"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M5 9h14M9 9v11M15 9v11"/></svg></span>MHUTU</a>
+      <a class="logo" href="#"><img class="logo-img" src="assets/logo-mhutu.png" alt="Logo MHUTU — Manajemen Haji &amp; Umrah Terpadu" width="34" height="34" />MHUTU</a>
       <div class="lp-links">
         <a href="#fitur" class="hide-m">Fitur</a>
         <a href="#arsitektur" class="hide-m">Arsitektur</a>
@@ -31,12 +32,19 @@
   <header class="hero">
     <div class="hero-in">
       <div>
-        <span class="hero-pill">✦ PPIU · PIHK · KBIHU — siap shared hosting</span>
+        <img class="hero-logo" src="assets/logo-mhutu.png" alt="Logo MHUTU" width="84" height="84" />
+        <span class="hero-pill">✦ PPIU · PIHK · KBIHU — siap shared hosting · Zero Risk &amp; Zero Complain</span>
         <h1>Lapisan kerja harian<br />penyelenggara <em>Haji &amp; Umrah</em></h1>
         <p class="lead">Dari prospek, dokumen, dan booking anti-oversell — hingga rekonsiliasi keuangan, komisi agen, refund multi-approval, policy engine berversi, dan bukti proses yang tidak bisa dipalsukan: jurnal double-entry + audit trail tamper-evident.</p>
         <div class="hero-cta">
           <a href="demo.html" class="btn btn-gold">Buka Demo Interaktif →</a>
           <a href="https://github.com/gunaracorp/mhutu" class="btn btn-ghost" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)">Kode Sumber</a>
+        </div>
+        <div class="hero-stats">
+          <div><b>469</b><span>Uji verifikasi PASS</span></div>
+          <div><b>80</b><span>Model data</span></div>
+          <div><b>81</b><span>Tabel baseline MySQL</span></div>
+          <div><b>45</b><span>Keputusan arsitektur (ADR)</span></div>
         </div>
         <div class="hero-meta">
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Neraca saldo wajib berimbang</span>
@@ -62,10 +70,11 @@
   </header>
 
   <section class="section" id="fitur">
-    <p class="sec-eyebrow">Modul — Batch 1 s.d. 10 (Kanal Produksi + Operasi Cerdas + SaaS Ops)</p>
+    <p class="sec-eyebrow">Modul — Batch 1 s.d. 12 (Kanal Produksi + Keamanan Kredensial + Grand Luxe)</p>
     <h2 class="sec-title">Semua yang dibutuhkan tim operasional, finance, dan kepatuhan</h2>
     <p class="sec-desc">Prototype penuh berjalan di repo; demo interaktif statis meniru alurnya dengan data sintetis. Jalur produksi: Laravel + MySQL di shared hosting (ADR-001).</p>
     <div class="feat-grid">
+      <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2l2.4 4.9L20 8l-4 3.9.9 5.6L12 14.9 7.1 17.5 8 11.9 4 8l5.6-1.1z"/></svg></div><h3>Branding Resmi MHUTU <b style="color:var(--gold-600)">Baru</b></h3><p>Logo resmi MHUTU (bintang delapan + Ka'bah + pita &ldquo;Zero Risk &amp; Zero Complain&rdquo;) terpasang penuh: favicon, ikon PWA 192/512, gambar OG share, navbar, hero, dan footer. Landing grand luxe 14 seksi dengan bukti nyata — tanpa dependensi baru, animasi GPU-only tetap ringan.</p><span class="tag">BATCH 12 — GRAND LUXE</span></div>
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><rect x="10" y="5" width="4" height="2.4" rx="0.6"/><path d="M8.5 11h7M8.5 14h7M8.5 17h4"/></svg></div><h3>MFA TOTP Autentikator <b style="color:var(--gold-600)">Baru</b></h3><p>Autentikasi produksi-shaped untuk Direktur/Finance: TOTP RFC 4226/6238 murni Node crypto — dibuktikan 10/10 vektor resmi RFC, secret terenkripsi AES-256-GCM, QR provisioning, kode anti-replay, dan 8 kode cadangan sekali-pakai (hash-only di DB).</p><span class="tag">BATCH 11 — ADR-047</span></div>
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 10V8a6 6 0 1 1 12 0v2"/><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M12 14v3"/></svg></div><h3>Kebijakan Kata Sandi P23 <b style="color:var(--gold-600)">Baru</b></h3><p>scrypt + salt per pengguna: minimal 10 karakter, wajib besar+kecil+angka, bukan email/nama, dan anti pakai-ulang terhadap 3 sandi terakhir (riwayat append-only). Sandi wajib-ganti memblokir semua halaman kecuali pusat keamanan.</p><span class="tag">BATCH 11 — ADR-047</span></div>
       <div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3h9v9"/><path d="M21 3l-8.5 8.5"/><path d="M20 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5"/><path d="M8.5 12.5l2 2 5-5"/></svg></div><h3>Arsip Audit + Uji Skala 5.200 <b style="color:var(--gold-600)">Baru</b></h3><p>Snapshot rantai audit berversi (label unik + sha256 payload + jangkar hash) terverifikasi mandiri tanpa DB hidup — AuditEvent tetap tak tersentuh. Uji skala: rantai 5.200 event utuh, verifikasi penuh &lt; 0,1 detik, tamper satu baris terdeteksi tepat entryNo-nya.</p><span class="tag">BATCH 11 — ADR-048</span></div>
@@ -150,7 +159,11 @@
           <div><h3>MFA TOTP RFC 6238, Kebijakan Kata Sandi P23, Arsip Audit Bundel Terpisah (ADR-047..048)</h3><p>Autentikasi produksi-shaped: kata sandi scrypt berkebijakan P23 (≥10 char, besar+kecil+angka, bukan email/nama, anti pakai-ulang 3 riwayat — riwayat append-only); MFA TOTP murni Node crypto untuk Direktur/Finance — 10/10 vektor resmi RFC 4226, secret terenkripsi AES-256-GCM, QR provisioning, anti-replay kode, 8 kode cadangan sekali-pakai hash-only; login teraudit 3 faktor (LOGIN_PASSWORD / LOGIN_MFA_TOTP / LOGIN_MFA_BACKUP); arsip audit snapshot berversi + sha256 + jangkar — AuditEvent tak tersentuh, verifikasi mandiri tanpa DB; uji skala rantai 5.200 event utuh &lt; 0,1 dtk dengan tamper terdeteksi tepat entryNo; ekspor CSV arsip_audit + bundel 69 entitas — SELESAI: total proyek 469 PASS (DB 237 + HTTP 232), 80 model + 81 tabel MySQL.</p><span class="state done">SELESAI</span></div>
         </div>
         <div class="road-item">
-          <div class="road-phase">Phase 12<small>Batch 12+ — Produksi Nyata</small></div>
+          <div class="road-phase">Phase 12<small>Batch 12 — Grand Luxe</small></div>
+          <div><h3>Branding Resmi MHUTU + Landing Grand Luxe</h3><p>Logo resmi terpasang penuh (favicon, PWA icons, OG image, navbar, hero, footer); landing 14 seksi — hero dengan strip statistik nyata (469 PASS · 80 model · 81 tabel · 45 ADR), 5 kartu peran RBAC, showcase Tanya Data ber-sitasi record, peta 30+ rute kerja, bukti keamanan 6 butir, katalog harga Basic/Pro/Enterprise dari DB, FAQ accordion murni CSS — tanpa dependensi baru, animasi hanya transform/opacity.</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 13<small>Batch 13+ — Produksi Nyata</small></div>
           <div><h3>Porting Laravel 13 + MySQL 8.4, Adapter Ber-Kredensial, Integrasi Resmi &amp; Tagihan</h3><p>Porting Laravel 13 + migrations dari baseline 81 tabel, adapter email/WA dengan kredensial nyata di hosting, SPT format resmi DJP + slip PDF dompdf, integrasi partner resmi (VA bank/Siskohat bila diotorisasi), invoice langganan platform + webhook pembayaran, sesi signed-token + rotasi, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
         </div>
       </div>
@@ -168,7 +181,7 @@
 
   <footer class="footer">
     <div class="footer-in">
-      <div>© 2026 MHUTU — Manajemen Haji &amp; Umrah Terpadu · data sintetis, bukan data jamaah sungguhan</div>
+      <div class="footer-brand"><img src="assets/logo-mhutu.png" alt="Logo MHUTU" width="42" height="42" /><span>© 2026 MHUTU — Manajemen Haji &amp; Umrah Terpadu · data sintetis, bukan data jamaah sungguhan · Zero Risk &amp; Zero Complain</span></div>
       <div><a href="demo.html">Demo</a> · <a href="https://github.com/gunaracorp/mhutu">GitHub</a> · Tidak menggantikan SISKOHAT/Siskopatuh/Nusuk</div>
     </div>
   </footer>

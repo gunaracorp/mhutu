@@ -272,3 +272,15 @@ table.tbl { width: 100%; text-align: left; border-collapse: collapse; font-size:
   .slip-print, .slip-print * { visibility: visible; }
   .slip-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; }
 }
+
+/* ===== Batch 12 — Branding Resmi & Grand Luxe ===== */
+.logo-img { width: 34px; height: 34px; border-radius: 10px; object-fit: contain; background: linear-gradient(160deg,#fffdf6,#f8eccf); box-shadow: 0 0 0 1px rgba(201,154,46,.55), 0 6px 14px -8px rgba(201,154,46,.6); padding: 2px; }
+.side-brand { gap: 10px; }
+.side-brand .logo-img { background: #fff; }
+.hero-logo { width: 84px; height: 84px; border-radius: 20px; object-fit: contain; padding: 6px; background: linear-gradient(160deg,#fffdf6,#f8eccf); box-shadow: 0 0 0 1px rgba(233,200,120,.5), 0 18px 40px -18px rgba(233,200,120,.55), 0 0 40px rgba(233,200,120,.18); margin-bottom: 18px; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.hero-stats > div { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 10px 18px; backdrop-filter: blur(6px); }
+.hero-stats b { display: block; font-size: 22px; font-weight: 800; color: var(--gold-300); letter-spacing: -.02em; }
+.hero-stats span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #b7c6e0; }
+.footer-brand { display: flex; align-items: center; gap: 12px; }
+.footer-brand img { width: 42px; height: 42px; border-radius: 12px; object-fit: contain; padding: 3px; background: linear-gradient(160deg,#fffdf6,#f8eccf); box-shadow: 0 0 0 1px rgba(201,154,46,.45); }
