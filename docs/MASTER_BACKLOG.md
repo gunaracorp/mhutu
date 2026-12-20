@@ -270,3 +270,48 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
 - Invoice langganan platform + webhook pembayaran nyata (menunggu penyedia); studi harga
   independen (F053 tetap DESIGNED); MFA produksi; porting Laravel (BLOCKED — PHP sandbox);
   integrasi partner resmi (BLOCKED eksternal).
+
+## Ditutup di Batch 11 (Keamanan Kredensial & Arsip Audit — ADR-047..048, god mode tier max)
+
+- B11-001 MFA TOTP untuk peran berprivileged (ADR-047, P23 lanjutan): implementasi RFC 4226/6238
+  murni Node crypto (HMAC-SHA-1, langkah 30 dtk, jendela ±1, 6 digit) — TANPA dependensi baru;
+  secret per pengguna terenkripsi AES-256-GCM (kunci OTP_SECRET), provisioning QR otpauth
+  server-side; verifikasi server dengan proteksi REPLAY (langkah+kode terakhir tersimpan,
+  kode sama ditolak); kode cadangan 8 buah format XXXX-XXXX sekali-pakai (DB hash-only
+  sha256(backup|salt|kode), usedAt append-only); matikan-MFA fail-closed (TOTP valid atau kode
+  cadangan); audit penuh: MFA_SETUP_STARTED/ENABLED/DISABLED/BACKUP_REGENERATED/LOGIN_GAGAL/
+  STATE_RUSAK + LOGIN_MFA_TOTP/LOGIN_MFA_BACKUP. Halaman /app/keamanan (semua peran bisa ganti
+  sandi; provisioning MFA hanya DIREKTUR/FINANCE — deny-by-default di UI dan server action).
+  Vektor resmi RFC 4226 Appendix D (10/10) membuktikan kripto benar. — DONE & VERIFIED
+- B11-002 Kebijakan kata sandi P23 (ADR-047): scrypt + salt per pengguna (tidak pernah plaintext);
+  ≥ 10 char, wajib besar+kecil+angka, maks 128, bukan email/nama (case-insensitive), anti
+  pakai-ulang (aktif + 3 riwayat terakhir via PasswordHistory append-only); mustChangePassword
+  memblokir semua halaman kecuali /app/keamanan (requireUser guard); seed sandi demo scrypt
+  (ditampilkan terbuka di /masuk karena data sintetis). — DONE & VERIFIED
+- B11-003 Login produksi-shaped (ADR-047): email+sandi (+kode MFA bila aktif) dengan pesan
+  gagal generik (tanpa bocor), rate limit 8/5 menit per email (+jendela MFA terpisah), audit
+  LOGIN_PASSWORD/LOGIN_MFA_TOTP/LOGIN_MFA_BACKUP/LOGIN_GAGAL; halaman /masuk menampilkan sandi
+  demo + form kode MFA dua langkah. — DONE & VERIFIED
+- B11-004 Arsip audit bundel terpisah (ADR-048): snapshot berversi rentang rantai ke
+  AuditArchive (label unik per tenant, firstEntryNo/lastEntryNo/eventCount/lastHash/payloadSha256);
+  AuditEvent TETAP tidak tersentuh (ADR-045); verifikasi mandiri di luar DB hidup
+  (payloadArsip + sha256 + jangkar); server action DIREKTUR/KEPATUHAN (FINANCE baca);
+  ekspor CSV jenis=arsip_audit (RBAC audit) + bundel mhutu-export-v1 68→69 entitas.
+  Uji skala: rantai 5.200 event nyata UTUH, verifikasi rekomputasi penuh < 0,1 detik,
+  tamper satu baris terdeteksi tepat pada entryNo-nya + pulih (re-runnable); arsip 2.000
+  event terverifikasi; payload diubah 1 char → verifikasi GAGAL. — DONE & VERIFIED
+- B11-005 Utang lintas batch: seed rantai audit demo dilengkapi (audit sintetis kini
+  ber-hash + arsip seed-2026-12); cleanup suite HTTP TIDAK PERNAH menghapus baris audit
+  (append-only — menghapus di tengah rantai merusak hash chain); batch10-http memuat .env
+  (pola batch6) agar CRON_SECRET uji = server; verify-batch10 S1/S2 disinkron (≥77 model /
+  ≥78 tabel). — DONE
+- B11-006 Verifikasi Batch 11: verify-batch11.mjs 39/39 (DB) + verify-batch11-http.mjs
+  38/38 (HTTP) — total proyek **469 PASS (DB 237 + HTTP 232)**, 80 model + 81 tabel MySQL,
+  bundel 69 entitas; kedua suite re-runnable (email uji unik per run; state demo dipulihkan).
+  — DONE
+
+## Sisa Batch 11+ (bukan demo, butuh infrastruktur/pemilik)
+- MFA produksi: rate limit terdistribusi per-IP, kunci enkripsi di HSM/KMS, sesi
+  signed-token (bukan id) + rotasi; invoice langganan platform + webhook pembayaran nyata
+  (menunggu penyedia); porting Laravel (BLOCKED — PHP sandbox); integrasi partner resmi
+  (BLOCKED eksternal).

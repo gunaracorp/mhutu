@@ -628,3 +628,81 @@ Format: ADR ringkas. Status: ACCEPTED / PROPOSED / UNVERIFIED.
   (row lock + innodb_lock_wait_timeout).
 - **Konsekuensi**: utang teknis Batch 1 #1 (concurrency anti-oversell) & #2 (uji
   negatif IDOR otomatis) RESMI DITUTUP; klaim keamanan kini berbukti eksekusi.
+
+
+---
+
+## ADR-047 — MFA TOTP & Kebijakan Kata Sandi (P23) untuk Kredensial Produksi-Shaped (Batch 11)
+
+**Tanggal:** 20 Desember 2026 · **Status:** Diterima & terverifikasi
+
+**Konteks.** Sebelum Batch 11 autentikasi back office adalah mode demo (pilih akun tanpa
+sandi). Catatan Batch 4.5 dan halaman masuk menandai "produksi: kredensial + MFA untuk
+peran berprivileged" sebagai kebutuhan eksplisit (blueprint §10, P23). Kebutuhan: kekuatan
+kripto nyata, TANPA dependensi eksternal (hosting tak tersedia), tanpa menyulitkan
+peninjauan demo.
+
+**Keputusan.**
+1. **TOTP RFC 4226/6238 murni Node crypto** (`src/lib/mfa.ts`): HMAC-SHA-1, langkah 30 detik,
+   6 digit, jendela ±1, base32 RFC 4648 tanpa padding. Vektor resmi RFC 4226 Appendix D
+   dipakai sebagai uji kebenaran (10/10).
+2. **Secret TOTP terenkripsi at-rest** (AES-256-GCM, kunci turunan OTP_SECRET via scrypt —
+   pola kripto.ts ADR-028). Tidak pernah plaintext di DB; QR dibuat server-side (qrcode,
+   dependensi lama).
+3. **Anti-replay**: langkah + kode yang berhasil disimpan; kombinasi sama ditolak.
+4. **Kode cadangan** 8 buah sekali-pakai; DB hash-only `sha256(backup|salt|kode)`;
+   regenerasi menonaktifkan seluruh kode lama.
+5. **Kebijakan sandi P23**: scrypt + salt per pengguna; ≥10 char + besar + kecil + angka;
+   bukan email/nama; anti pakai-ulang aktif + 3 riwayat (PasswordHistory append-only);
+   `mustChangePassword` memblokir semua halaman kecuali /app/keamanan.
+6. **MFA opt-in** untuk DIREKTUR/FINANCE (peran berprivileged); peran lain tetap sandi-P23.
+   Provisioning dilarang di UI *dan* server action untuk peran lain (deny-by-default ganda).
+7. **Demo tetap mudah ditinjau**: /masuk menampilkan sandi demo terbuka (data sintetis) dan
+   kartu satu-klik mengirim sandi lewat jalur verifikasi nyata.
+8. Rate limit 8 percobaan/5 menit per email (+jendela MFA terpisah); pesan gagal generik.
+
+**Alternatif yang ditolak.** (a) Dependensi `otpauth`/`speakeasy` — melanggar batas
+"tanpa dependensi hosting"; (b) TOTP disimpan plaintext — risiko dump DB; (c) MFA wajib
+otomatis untuk semua akun demo — mempersulit peninjauan; (d) SMS OTP — butuh kredensial
+penyedia nyata.
+
+**Konsekuensi.** Login back office kini produksi-shaped dan sepenuhnya teraudit
+(3 faktor tercatat). Suite verifikasi membuktikan vektor RFC, anti-replay, sekali-pakai,
+dan provisioning e2e via server action nyata (38 uji HTTP). Sesi demo tetap cookie-id
+(dokumentasi jujur; upgrade signed-token tercatat di sisa backlog).
+
+---
+
+## ADR-048 — Arsip Audit Bundel Terpisah: Snapshot Berversi, Bukan Penghapusan (Batch 11)
+
+**Tanggal:** 20 Desember 2026 · **Status:** Diterima & terverifikasi
+
+**Konteks.** ADR-045 menetapkan AuditEvent append-only dan purge HANYA untuk data siklus
+pendek. Kebutuhan tata kelola lanjutan: auditor/regulator perlu bukti keutuhan rantai
+pada satu titik waktu yang bisa dibawa keluar sistem (portabilitas), tanpa melanggar
+immunitas audit, dan tanpa merusak rantai hidup.
+
+**Keputusan.**
+1. **Arsip = SNAPSHOT, bukan pemindahan**: tabel `AuditArchive` menyimpan rentang
+   entryNo (first/last), jumlah event, jangkar hash ujung (lastHash), dan sha256 dari
+   payload JSON kanonik seluruh event rentang. AuditEvent tidak pernah disentuh.
+2. **Verifikasi mandiri**: `verifikasiArsip()` merekomputasi sha256 + mencocokkan
+   rentang + jangkar — arsip bisa diperiksa TANPA database hidup (berkas bundel cukup).
+3. **Label unik per tenant** (mis. "Q4-2026"); duplikat ditolak DB (P2002 teruji).
+4. **Kewenangan**: membuat arsip = DIREKTUR & KEPATUHAN (pemilik tata kelola jejak);
+   FINANCE membaca; SALES/OPERASIONAL ditolak (deny-by-default, teruji).
+5. **Uji skala**: rantai 5.200 event dibangun nyata (hash per baris), verifikasi
+   rekomputasi penuh < 0,1 detik, tamper satu baris terdeteksi tepat pada entryNo-nya,
+   pulih setelah restore (re-runnable) — bukti O(n) praktis untuk produksi.
+6. **Portabilitas**: arsip ikut bundel `mhutu-export-v1` (68→69 entitas) + CSV
+   `jenis=arsip_audit` (RBAC audit).
+7. **Disiplin suite**: cleanup verifikasi HTTP TIDAK PERNAH menghapus baris audit —
+   menghapus di tengah rantai merusak hash chain (ditemukan & diperbaiki saat Batch 11).
+
+**Alternatif yang ditolak.** (a) Menghapus event lama setelah diarsipkan — melanggar
+ADR-045; (b) ekspor berkas tanpa baris DB — tidak bisa diaudit/di-hitung ulang dari
+aplikasi; (c) menyimpan payload di DB — menggandakan data besar tanpa kebutuhan.
+
+**Konsekuensi.** Bukti integritas kini portabel dan dapat diverifikasi ulang kapan pun;
+halaman audit menampilkan status UTUH/PUTUS per arsip; sisa: alamat kustodi eksternal
+(WORM storage) saat produksi.

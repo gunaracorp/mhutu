@@ -38,6 +38,7 @@ const SEMUA_NAV: (NavItem & { page: string })[] = [
   { key: "pengaturan", page: "pengaturan", href: "/app/pengaturan", label: "Pengaturan", icon: "pengaturan" },
   { key: "notifikasi", page: "notifikasi", href: "/app/notifikasi", label: "Notifikasi", icon: "bell" },
   { key: "audit", page: "audit", href: "/app/audit", label: "Audit & Outbox", icon: "audit" },
+  { key: "keamanan", page: "keamanan", href: "/app/keamanan", label: "Keamanan Akun (MFA)", icon: "perisai" },
 ];
 
 const LABEL_ROLE: Record<Role, string> = {

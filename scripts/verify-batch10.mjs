@@ -103,10 +103,10 @@ async function main() {
   // ============ S. Skema & lib ============
   const schema = fs.readFileSync("prisma/schema.prisma", "utf8");
   const modelCount = (schema.match(/^model /gm) ?? []).length;
-  uji("S1 schema.prisma 77 model (74 + 3 Batch 10)", modelCount === 77 && schema.includes("model SubscriptionPlan") && schema.includes("model TenantSubscription") && schema.includes("model RetentionRun"), `model=${modelCount}`);
+  uji("S1 schema.prisma ≥77 model (74 + 3 Batch 10; 80 setelah Batch 11)", modelCount >= 77 && schema.includes("model SubscriptionPlan") && schema.includes("model TenantSubscription") && schema.includes("model RetentionRun"), `model=${modelCount}`);
   const sql = fs.readFileSync("sql/mhutu_core_schema_mysql.sql", "utf8");
   const tableCount = (sql.match(/CREATE TABLE/g) ?? []).length;
-  uji("S2 MySQL baseline 78 tabel (+3 Batch 10) + CHECK", tableCount === 78 && sql.includes("subscription_plans") && sql.includes("tenant_subscriptions") && sql.includes("retention_runs") && sql.includes("chk_subplan_quota") && sql.includes("chk_ret_counts"), `tabel=${tableCount}`);
+  uji("S2 MySQL baseline ≥78 tabel (+3 Batch 10; 81 setelah Batch 11) + CHECK", tableCount >= 78 && sql.includes("subscription_plans") && sql.includes("tenant_subscriptions") && sql.includes("retention_runs") && sql.includes("chk_subplan_quota") && sql.includes("chk_ret_counts"), `tabel=${tableCount}`);
   const libL = fs.readFileSync("src/lib/langganan.ts", "utf8");
   uji("S3 lib langganan: kuota eksplisit + guard + berversi", libL.includes("bolehBooking") && libL.includes("langgananEfektif") && libL.includes("pemakaianVsKuota") && libL.includes("80") && libL.includes("TERBUKA"));
   const libR = fs.readFileSync("src/lib/retensi.ts", "utf8");

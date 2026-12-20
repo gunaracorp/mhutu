@@ -43,10 +43,23 @@ CREATE TABLE IF NOT EXISTS `users` (
   `email`      VARCHAR(190) NOT NULL,
   `role`       ENUM('DIREKTUR','FINANCE','SALES','OPERASIONAL','KEPATUHAN') NOT NULL,
   `tenant_id`  BIGINT UNSIGNED NOT NULL,
+  -- Batch 11 (ADR-047, P23) — kredensial & MFA (mirrors Prisma schema)
+  `password_hash`         VARCHAR(64)  NULL,
+  `password_salt`         VARCHAR(64)  NULL,
+  `password_algo`         VARCHAR(20)  NOT NULL DEFAULT 'scrypt',
+  `password_updated_at`   DATETIME(3)  NULL,
+  `must_change_password`  BOOLEAN      NOT NULL DEFAULT FALSE,
+  `mfa_secret_encrypted`  TEXT         NULL,
+  `mfa_enabled`           BOOLEAN      NOT NULL DEFAULT FALSE,
+  `mfa_confirmed_at`      DATETIME(3)  NULL,
+  `mfa_last_step_used`    INT          NULL,
+  `mfa_last_code_used`    CHAR(6)      NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_user_public_id` (`public_id`),
   UNIQUE KEY `uq_user_email` (`email`),
   KEY `fk_user_tenant` (`tenant_id`),
+  CONSTRAINT `chk_user_password` CHECK (`password_hash` IS NULL OR CHAR_LENGTH(`password_hash`) = 64),
+  CONSTRAINT `chk_user_mfa_step` CHECK (`mfa_last_step_used` IS NULL OR `mfa_last_step_used` >= 0),
   CONSTRAINT `fk_user_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1633,4 +1646,56 @@ CREATE TABLE IF NOT EXISTS `retention_runs` (
   KEY `ix_ret_tenant_ranat` (`tenant_id`, `ran_at`),
   CONSTRAINT `chk_ret_counts` CHECK (`outbox_deleted` >= 0 AND `otp_deleted` >= 0 AND `notification_deleted` >= 0),
   CONSTRAINT `fk_ret_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------------
+-- Batch 11 — Keamanan kredensial & arsip audit (ADR-047, ADR-048)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `mfa_backup_codes` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`  BIGINT UNSIGNED NOT NULL,
+  `user_id`    BIGINT UNSIGNED NOT NULL,
+  `salt`       VARCHAR(64)  NOT NULL,
+  `code_hash`  CHAR(64)     NOT NULL,
+  `used_at`    DATETIME(3)  NULL,
+  `created_at` DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `ix_mfabackup_tenant_user` (`tenant_id`, `user_id`),
+  CONSTRAINT `chk_mfabackup_hash` CHECK (CHAR_LENGTH(`code_hash`) = 64),
+  CONSTRAINT `fk_mfabackup_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_mfabackup_user`   FOREIGN KEY (`user_id`)   REFERENCES `users`   (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `password_histories` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`      BIGINT UNSIGNED NOT NULL,
+  `user_id`        BIGINT UNSIGNED NOT NULL,
+  `password_hash`  CHAR(64)     NOT NULL,
+  `password_salt`  VARCHAR(64)  NOT NULL,
+  `password_algo`  VARCHAR(20)  NOT NULL DEFAULT 'scrypt',
+  `changed_at`     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `ix_pwdhist_tenant_user_changed` (`tenant_id`, `user_id`, `changed_at`),
+  CONSTRAINT `chk_pwdhist_hash` CHECK (CHAR_LENGTH(`password_hash`) = 64),
+  CONSTRAINT `fk_pwdhist_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_pwdhist_user`   FOREIGN KEY (`user_id`)   REFERENCES `users`   (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `audit_archives` (
+  `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`       BIGINT UNSIGNED NOT NULL,
+  `label`           VARCHAR(40)  NOT NULL,
+  `first_entry_no`  INT          NOT NULL,
+  `last_entry_no`   INT          NOT NULL,
+  `event_count`     INT          NOT NULL,
+  `last_hash`       CHAR(64)     NOT NULL,
+  `payload_sha256`  CHAR(64)     NOT NULL DEFAULT '',
+  `created_by`      VARCHAR(150) NOT NULL,
+  `created_at`      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_arch_tenant_label` (`tenant_id`, `label`),
+  KEY `ix_arch_tenant_last` (`tenant_id`, `last_entry_no`),
+  CONSTRAINT `chk_arch_range` CHECK (`first_entry_no` >= 1 AND `last_entry_no` >= `first_entry_no` AND `event_count` >= 0),
+  CONSTRAINT `chk_arch_sha` CHECK (CHAR_LENGTH(`payload_sha256`) = 64 AND CHAR_LENGTH(`last_hash`) = 64),
+  CONSTRAINT `fk_arch_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

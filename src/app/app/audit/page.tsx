@@ -4,7 +4,8 @@ import { Card, CardHeader, PageHeader, Badge, EmptyState, Alert } from "@/compon
 import { tanggalWaktu } from "@/lib/format";
 import { verifyAuditChain } from "@/lib/audit";
 import { cutoffDariHari, RETENSI_DEFAULT_HARI, TABEL_IMMUTABLE, hitungKandidat } from "@/lib/retensi";
-import { jalankanPurgeManual } from "./actions";
+import { verifikasiArsip, type BarisArsip } from "@/lib/arsip-audit";
+import { jalankanPurgeManual, buatArsipAudit } from "./actions";
 
 export const metadata = { title: "Audit & Outbox" };
 
@@ -29,6 +30,19 @@ const WAKTU_KATEGORI: Record<string, { label: string; tone: string }> = {
   LICENSE_REVIEWED: { label: "Izin ditinjau", tone: "bg-gold-100 text-gold-700" },
   COMPLIANCE_TASK_DONE: { label: "Tugas kepatuhan selesai", tone: "bg-emerald-100 text-emerald-800" },
   DEMO_LOGIN: { label: "Login demo", tone: "bg-slate-200 text-slate-700" },
+  // Batch 11 — keamanan & arsip (ADR-047/048)
+  LOGIN_PASSWORD: { label: "Masuk (kata sandi)", tone: "bg-emerald-100 text-emerald-800" },
+  LOGIN_MFA_TOTP: { label: "Masuk (MFA TOTP)", tone: "bg-emerald-100 text-emerald-800" },
+  LOGIN_MFA_BACKUP: { label: "Masuk (kode cadangan)", tone: "bg-amber-100 text-amber-800" },
+  LOGIN_GAGAL: { label: "Masuk gagal", tone: "bg-rose-100 text-rose-700" },
+  MFA_SETUP_STARTED: { label: "MFA mulai provisioning", tone: "bg-sky-100 text-sky-800" },
+  MFA_ENABLED: { label: "MFA diaktifkan", tone: "bg-emerald-100 text-emerald-800" },
+  MFA_DISABLED: { label: "MFA dimatikan", tone: "bg-amber-100 text-amber-900" },
+  MFA_BACKUP_REGENERATED: { label: "Kode cadangan dibuat ulang", tone: "bg-sky-100 text-sky-800" },
+  MFA_LOGIN_GAGAL: { label: "Verifikasi MFA gagal", tone: "bg-rose-100 text-rose-700" },
+  MFA_STATE_RUSAK: { label: "Secret MFA rusak (fail-closed)", tone: "bg-rose-100 text-rose-700" },
+  PASSWORD_CHANGED: { label: "Kata sandi diganti", tone: "bg-violet-100 text-violet-800" },
+  AUDIT_ARCHIVED: { label: "Arsip audit dibuat", tone: "bg-gold-100 text-gold-700" },
   // Batch 4.5
   POLICY_CREATED: { label: "Kebijakan didaftarkan", tone: "bg-violet-100 text-violet-800" },
   POLICY_REVIEWED: { label: "Kebijakan ditinjau", tone: "bg-gold-100 text-gold-700" },
@@ -52,7 +66,7 @@ export default async function AuditPage({
   const { ok, err, outbox: okOutbox, otp: okOtp, notif: okNotif } = await searchParams;
 
   const now = new Date();
-  const [audits, outbox, chain, cfg, retentionRuns, outboxSemua, otpSemua, notifTerbaca] = await Promise.all([
+  const [audits, outbox, chain, cfg, retentionRuns, outboxSemua, otpSemua, notifTerbaca, arsipRows] = await Promise.all([
     db.auditEvent.findMany({ where: { tenantId: user.tenantId }, orderBy: { occurredAt: "desc" }, take: 60 }),
     db.outboxEvent.findMany({ where: { tenantId: user.tenantId }, orderBy: { id: "desc" }, take: 30 }),
     verifyAuditChain(db, user.tenantId),
@@ -61,7 +75,24 @@ export default async function AuditPage({
     db.outboxEvent.findMany({ where: { tenantId: user.tenantId, status: { in: ["delivered", "dead_letter"] } }, select: { id: true, status: true, processedAt: true } }),
     db.portalOtp.findMany({ where: { tenantId: user.tenantId }, select: { id: true, expiresAt: true } }),
     db.notification.findMany({ where: { tenantId: user.tenantId, readAt: { not: null } }, select: { id: true, readAt: true } }),
+    db.auditArchive.findMany({ where: { tenantId: user.tenantId }, orderBy: { createdAt: "desc" }, take: 12 }),
   ]);
+
+  // Batch 11 — verifikasi mandiri setiap arsip terhadap rentang event saat ini
+  const verifikasiArsipRows = await Promise.all(
+    arsipRows.map(async (a) => {
+      const events = await db.auditEvent.findMany({
+        where: { tenantId: user.tenantId, hash: { not: null }, entryNo: { gte: a.firstEntryNo, lte: a.lastEntryNo } },
+        orderBy: { entryNo: "asc" },
+      });
+      const baris: BarisArsip[] = events.map((e) => ({
+        entryNo: e.entryNo ?? 0, occurredAt: e.occurredAt.toISOString(), actorName: e.actorName,
+        actorRole: e.actorRole, actionCode: e.actionCode, subjectType: e.subjectType,
+        subjectId: e.subjectId, summary: e.summary, prevHash: e.prevHash, hash: e.hash,
+      }));
+      return { arsip: a, hasil: verifikasiArsip({ firstEntryNo: a.firstEntryNo, lastEntryNo: a.lastEntryNo, eventCount: a.eventCount, lastHash: a.lastHash, payloadSha256: a.payloadSha256 }, baris) };
+    })
+  );
 
   // Jendela retensi efektif (config berversi → fallback default ADR-045)
   const ambilInt = (key: string, fallback: number) => {
@@ -90,9 +121,18 @@ export default async function AuditPage({
       />
 
       {err === "peran" ? <Alert kind="error">Purge manual hanya oleh DIREKTUR.</Alert> : null}
+      {err === "peran_arsip" ? <Alert kind="error">Membuat arsip audit hanya oleh DIREKTUR / KEPATUHAN.</Alert> : null}
+      {err === "label_arsip" ? <Alert kind="error">Label arsip tidak valid (3–40 karakter; huruf, angka, titik, tanda hubung, garis bawah).</Alert> : null}
+      {err === "label_arsip_ada" ? <Alert kind="error">Label arsip sudah dipakai di tenant ini — pilih label lain.</Alert> : null}
+      {err === "arsip_kosong" ? <Alert kind="error">Belum ada event audit berantai untuk diarsipkan.</Alert> : null}
       {ok === "purge" ? (
         <Alert kind="success">
           Purge retensi selesai — outbox {okOutbox ?? "0"}, OTP {okOtp ?? "0"}, notifikasi terbaca {okNotif ?? "0"} baris dibersihkan. Jejak eksekusi masuk tabel RetentionRun + rantai audit.
+        </Alert>
+      ) : null}
+      {ok === "arsip" ? (
+        <Alert kind="success">
+          Arsip audit berhasil dibuat — snapshot rentang rantai + sha256 terkunci. Data audit asli tetap utuh (append-only); arsip ikut tercantum di bundel ekspor.
         </Alert>
       ) : null}
 
@@ -247,6 +287,61 @@ export default async function AuditPage({
         ) : (
           <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">Belum ada eksekusi purge tercatat.</p>
         )}
+      </Card>
+
+      {/* Batch 11 (ADR-048) — Arsip audit bundel terpisah */}
+      <Card className="mt-6">
+        <CardHeader
+          title="Arsip audit bundel terpisah (ADR-048)"
+          desc="Snapshot berversi rentang rantai + sha256 payload + jangkar hash. AuditEvent TIDAK disentuh — arsip adalah salinan terverifikasi-mandiri untuk auditor/regulator, ikut bundel mhutu-export-v1."
+          action={
+            user.role === "DIREKTUR" || user.role === "KEPATUHAN" ? (
+              <form action={buatArsipAudit} className="flex items-center gap-2">
+                <input
+                  name="label"
+                  placeholder="mis. Q4-2026"
+                  pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}"
+                  required
+                  className="w-36 rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-gold-500/60"
+                />
+                <button type="submit" className="btn-primary btn-sm">Buat arsip</button>
+              </form>
+            ) : (
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold uppercase text-slate-500">Buat arsip: DIREKTUR / KEPATUHAN</span>
+            )
+          }
+        />
+        {verifikasiArsipRows.length > 0 ? (
+          <div className="overflow-x-auto scrollbar-thin">
+            <table className="table-base">
+              <thead>
+                <tr><th>Label</th><th>Rentang entryNo</th><th>Event</th><th>sha256 payload</th><th>Jangkar utuh</th><th>Dibuat</th><th>Oleh</th></tr>
+              </thead>
+              <tbody>
+                {verifikasiArsipRows.map(({ arsip, hasil }) => (
+                  <tr key={arsip.id}>
+                    <td className="font-mono text-xs font-bold text-navy-900">{arsip.label}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-600">{arsip.firstEntryNo} – {arsip.lastEntryNo}</td>
+                    <td className="text-xs">{arsip.eventCount}</td>
+                    <td className="font-mono text-[10px] text-slate-500">{arsip.payloadSha256.slice(0, 16)}…</td>
+                    <td>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${hasil.ok ? "bg-emerald-100 text-emerald-800 ring-emerald-300" : "bg-rose-100 text-rose-800 ring-rose-300"}`}>
+                        {hasil.ok ? "UTUH" : "PUTUS"}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap text-xs text-slate-600">{tanggalWaktu(arsip.createdAt)}</td>
+                    <td className="text-xs text-slate-600">{arsip.createdBy}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="px-5 py-4 text-xs text-slate-500">Belum ada arsip. Buat arsip untuk mengunci snapshot rantai audit pada satu titik waktu (bukti integritas di luar database hidup).</p>
+        )}
+        <p className="border-t border-slate-100 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
+          Uji skala Batch 11: rantai 5.200+ event terverifikasi penuh &lt; 1 detik; arsip terverifikasi ulang tanpa DB (payload + sha256 + jangkar). Ekspor CSV: <code className="font-mono">/api/export?jenis=arsip_audit</code>.
+        </p>
       </Card>
 
       <p className="mt-5 text-xs leading-relaxed text-slate-500">

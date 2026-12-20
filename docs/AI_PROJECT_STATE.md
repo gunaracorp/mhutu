@@ -1,10 +1,12 @@
-# MHUTU — AI PROJECT STATE (Checkpoint Batch 1 — diperbarui s.d. Batch 6)
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 1 — diperbarui s.d. Batch 11)
 
-Tanggal checkpoint: 18 Desember 2026
-Sesi: Batch 1 — Prototype Fase 1 (Vertical Slice MVP) · terakhir diperbarui: Batch 6
+Tanggal checkpoint terakhir: 20 Desember 2026
+Sesi: Batch 1 — Prototype Fase 1 (Vertical Slice MVP) · terakhir diperbarui: Batch 11
 Status keseluruhan: IMPLEMENTED & TESTED (demo) — bukan produksi
-Bukti agregat: verify-batch45 16/16 + verify-batch5 27/27 + verify-batch6 17/17 (DB);
-HTTP 18/18 + 30/30 + 13/13 — total 121 PASS.
+Bukti agregat: 8 suite DB (16+27+17+25+38+49+26+39 = 237 PASS) + 8 suite HTTP
+(18+30+13+25+31+49+28+38 = 232 PASS) — total **469 PASS**, 80 model + 81 tabel MySQL,
+bundel mhutu-export-v1 69 entitas. Checkpoint per batch: cari "Checkpoint Batch N"
+di bawah (Batch 8, 9, 10, 11).
 
 ## Konteks
 
@@ -557,3 +559,43 @@ Tanggal: 20 Desember 2026 · Status: IMPLEMENTED & TESTED (demo) · Bukti: **392
 2. Invoice langganan platform + webhook pembayaran (butuh penyedia) / studi harga (F053).
 3. i18n penuh EN/AR-RTL di UI belakang (struktur i18n sudah ada).
 4. Uji beban jurnal hash-chain berskala + arsip audit ke bundel terpisah.
+
+
+---
+
+# Checkpoint Batch 11 — Keamanan Kredensial & Arsip Audit (ADR-047..048)
+
+Tanggal: 20 Desember 2026 · Status: IMPLEMENTED & TESTED (demo) · Bukti: **469 PASS (DB 237 + HTTP 232)**, 80 model Prisma + 81 tabel MySQL, bundel 69 entitas, re-runnable (email uji unik per run; kedua rantai exit 0).
+
+## Yang selesai di Batch 11
+
+| Area | Status | Bukti |
+|---|---|---|
+| MFA TOTP RFC 4226/6238 murni Node crypto (ADR-047) | DONE & VERIFIED | 10/10 vektor RFC 4226 Appendix D (V1); jendela ±1, format/replay ditolak (V3–V4); tanpa dependensi baru |
+| Secret terenkripsi + provisioning QR | DONE & VERIFIED | AES-256-GCM roundtrip dengan kunci env (M1); QR svg + secret di /app/keamanan (H11-27) |
+| Anti-replay + kode cadangan sekali-pakai | DONE & VERIFIED | M3 replay ditolak; M4–M7 hash-only + sekali-pakai; H11-21..24 (cadangan diterima→usedAt→dipakai lagi ditolak) |
+| Kebijakan sandi P23 (ADR-047) | DONE & VERIFIED | P1–P7 (7 aturan deterministik); H11-7..13 (lemah→rincian; sah→riwayat; pakai-ulang ditolak); riwayat append-only |
+| Login produksi-shaped + audit 3 faktor | DONE & VERIFIED | H11-2..5 (sandi salah generik + LOGIN_GAGAL; benar→sesi httpOnly + LOGIN_PASSWORD); H11-14..20 (MFA wajib; valid→LOGIN_MFA_TOTP; replay ditolak) |
+| Provisioning MFA via server action nyata | DONE & VERIFIED | H11-25..31 (mulai→QR→konfirmasi→8 kode→matikan; rantai audit SETUP→ENABLED→DISABLED) |
+| Arsip audit bundel terpisah (ADR-048) | DONE & VERIFIED | A5–A7 (verifikasi mandiri; payload tamper terdeteksi; label unik P2002); H11-32..38 (KEPATUHAN buat; duplikat ditolak; SALES deny; CSV RBAC; bundel 69) |
+| Uji skala rantai 5.200 event | DONE & VERIFIED | A1–A4 (UTUH; verifikasi 84 ms; tamper tepat entryNo 2601; pulih re-runnable) |
+| Seed rantai + arsip demo | DONE | Audit seed kini ber-hash (18 event rantai 1–18) + arsip seed-2026-12 (E1) |
+
+## Keputusan penting Batch 11
+
+- Kripto TOTP ditulis sendiri (murni Node crypto) TAPI dibuktikan dengan vektor resmi RFC —
+  bukan "kripto buatan sendiri yang dipercaya begitu saja".
+- Baris audit TIDAK PERNAH dihapus oleh cleanup suite (append-only mutlak) — ditemukan saat
+  uji: menghapus baris tengah rantai memutus hash chain tenant.
+- `mustChangePassword` memblokir seluruh halaman kecuali /app/keamanan (guard di requireUser).
+- Demo tetap mudah: /masuk menampilkan sandi demo terbuka; kartu satu-klik memakai jalur
+  verifikasi nyata (bukan pintas).
+- Sesi demo masih cookie-id — upgrade signed-token/rotasi dicatat di sisa backlog (jujur,
+  tidak diklaim).
+
+## Status task selanjutnya (Batch 12 rekomendasi)
+
+1. Sesi signed-token + rotasi + daftar perangkat aktif (hardening sesi).
+2. i18n penuh EN/AR-RTL di UI belakang (struktur i18n sudah ada).
+3. Halaman publik kepatuhan strukturen (dari Batch 8 sisa) + dashboard keamanan agregat.
+4. Porting Laravel 13 + MySQL 8.4 (BLOCKED — PHP sandbox) dari baseline 81 tabel.

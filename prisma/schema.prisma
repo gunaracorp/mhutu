@@ -83,6 +83,10 @@ model Tenant {
   // Batch 10 — SaaS tenant ops & hardening (ADR-044..046)
   subscriptions            TenantSubscription[]
   retentionRuns            RetentionRun[]
+  // Batch 11 (ADR-047/048) — keamanan kredensial + arsip audit
+  mfaBackupCodes           MfaBackupCode[]
+  passwordHistories        PasswordHistory[]
+  auditArchives            AuditArchive[]
 }
 
 model User {
@@ -95,6 +99,20 @@ model User {
   tenant   Tenant    @relation(fields: [tenantId], references: [id])
   leads    Lead[]    @relation("LeadAssignee")
   bookings Booking[] @relation("BookingCreator")
+  // Batch 11 (ADR-047, P23) — kredensial & MFA. Sandi: scrypt + salt per-user
+  // (TIDAK pernah plaintext / plain-sha256). MFA TOTP: secret terenkripsi AES-256-GCM.
+  passwordHash        String?
+  passwordSalt        String?
+  passwordAlgo        String  @default("scrypt") // scrypt
+  passwordUpdatedAt   DateTime?
+  mustChangePassword  Boolean @default(false)
+  mfaSecretEncrypted  String? // "v1.<iv>.<tag>.<cipher>" — secret base32 terenkripsi
+  mfaEnabled          Boolean @default(false)
+  mfaConfirmedAt      DateTime?
+  mfaLastStepUsed     Int?    // proteksi replay: langkah TOTP terakhir yang berhasil
+  mfaLastCodeUsed     String? // kode terakhir yang berhasil pada langkah itu
+  mfaBackupCodes      MfaBackupCode[]
+  passwordHistories   PasswordHistory[]
 }
 
 model Lead {
@@ -1544,4 +1562,62 @@ model RetentionRun {
   notificationDeleted Int      @default(0)
   retentionNote       String   // jendela efektif saat eksekusi (mis. "outbox 180d, otp 90d, notif 365d")
   actorName           String   @default("cron-purge")
+}
+
+// ============================================================
+// Batch 11 — Keamanan kredensial & arsip audit (ADR-047, ADR-048)
+// ============================================================
+
+// ADR-047 — Kode cadangan MFA sekali-pakai. Kode asli HANYA ditampilkan satu kali
+// saat dihasilkan; DB menyimpan sha256(salt|kode) — bukan kode itu sendiri.
+// usedAt append-only: sekali dipakai tak bisa dipakai lagi (anti-replay login).
+model MfaBackupCode {
+  id        Int       @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id])
+  salt      String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([tenantId, userId])
+}
+
+// P23 — Riwayat sandi: saat pengguna mengganti sandi, hash LAMA dipindah ke sini
+// (append-only). Kebijakan: sandi baru tidak boleh cocok dengan 3 hash terakhir.
+model PasswordHistory {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  passwordHash   String // hash scrypt sandi lama
+  passwordSalt   String
+  passwordAlgo   String @default("scrypt")
+  changedAt DateTime @default(now()) // kapan sandi ini digantikan
+
+  @@index([tenantId, userId, changedAt])
+}
+
+// ADR-048 — Arsip audit bundel terpisah. AuditEvent TETAP TIDAK DISENTUH
+// (immutable per ADR-045); arsip = SNAPSHOT berversi rentang entryNo dalam
+// bundel mhutu-export-v1, dengan sha256 payload + jangkar rantai (first/last
+// hash) sehingga keutuhan rentang terverifikasi mandiri tanpa DB hidup.
+model AuditArchive {
+  id             Int      @id @default(autoincrement())
+  tenantId       Int
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  label          String // mis. "Q4-2026", "pralunas-2026-12"
+  firstEntryNo   Int
+  lastEntryNo    Int
+  eventCount     Int
+  lastHash       String // jangkar rantai: hash ujung rentang
+  payloadSha256  String   @default("") // sha256(JSON events rentang, urut entryNo)
+  createdBy      String
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, label])
+  @@index([tenantId, lastEntryNo])
 }

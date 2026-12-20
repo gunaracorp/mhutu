@@ -10,6 +10,25 @@ const BASE = process.env.MHUTU_URL ?? "http://localhost:3000";
 const hasil = [];
 let gagal = 0;
 
+// Batch 11 — baca .env proyek (pola batch6-http): rahasia uji = rahasia server
+// tanpa hardcode. File .env menang atas process.env (CI menyuntikkan via env).
+import fs from "fs";
+function bacaEnv() {
+  try {
+    const isi = fs.readFileSync(".env", "utf8");
+    const keluar = {};
+    for (const baris of isi.split("\n")) {
+      const m = baris.match(/^\s*([A-Z0-9_]+)\s*=\s*"([^"]*)"\s*$/);
+      if (m) keluar[m[1]] = m[2];
+    }
+    return keluar;
+  } catch { return {}; }
+}
+const ENV = { ...bacaEnv() };
+for (const [k, v] of Object.entries(process.env)) {
+  if (!(k in ENV) && v != null) ENV[k] = v;
+}
+
 function uji(nama, ok, detail = "") {
   if (!ok) gagal++;
   hasil.push(`[${ok ? "PASS" : "FAIL"}] ${nama}${detail ? ` — ${detail}` : ""}`);
@@ -95,7 +114,7 @@ async function main() {
   // Pilgrim uji sisa (nama unik per run) dibersihkan bila belum terpakai booking.
   await db.pilgrim.deleteMany({ where: { tenantId, fullName: { startsWith: "UjiKonkurensi-" } } });
 
-  const CRON = process.env.CRON_SECRET ?? "ci-cron-secret-demo-9876543210";
+  const CRON = ENV.CRON_SECRET ?? "ci-cron-secret-demo-9876543210";
 
   // ---- RBAC halaman langganan ----
   const r0 = await cek("/app/langganan", null);

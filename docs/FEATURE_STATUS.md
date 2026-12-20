@@ -133,3 +133,16 @@ Lihat `docs/project/` — 12 dokumen wajib tersedia (kondisi awal, berversi).
 **Bukti agregat Batch 9:** `scripts/verify-batch9.mjs` (DB) **49/49 PASS**, `scripts/verify-batch9-http.mjs` (HTTP/RBAC/e2e + snapshot-restore) **49/49 PASS** — total proyek **338 PASS (DB 172 + HTTP 166)**, 74 model + 75 tabel MySQL.
 
 *Terakhir diperbarui: 20 Desember 2026 — Batch 9 (CRM/ERP full power: AR/AP aging, aset & penyusutan, pengadaan 3-way match, multi-gudang & opname, HRIS privacy-first, CRM aktivitas & 360, rencana PESTEL — 338 PASS total proyek: DB 172 + HTTP 166).*
+
+## Ditutup di Batch 11 — Keamanan Kredensial & Arsip Audit (ADR-047..048)
+
+| F | Domain | Fitur | Status | Lokasi | Bukti |
+|---|---|---|---|---|---|
+| F060 | Security | MFA TOTP untuk DIREKTUR/FINANCE (provisioning QR, anti-replay, kode cadangan sekali-pakai) | DONE & VERIFIED | `/app/keamanan` (ADR-047) | V1–V5 PASS (10 vektor RFC 4226); H11-14..24 (mfa_perlu/salah/valid/replay/cadangan); H11-25..31 (provisioning e2e via server action) |
+| F061 | Security | Kebijakan kata sandi P23 + riwayat append-only | DONE & VERIFIED | `/app/keamanan` (ADR-047) | P1–P7 PASS (7 aturan); H11-7..13 (lemah→rincian; sah→riwayat 1 baris; pakai-ulang ditolak) |
+| F062 | Governance | Arsip audit bundel terpisah (snapshot rentang + sha256 + jangkar) | DONE & VERIFIED | `/app/audit` + `/api/export?jenis=arsip_audit` (ADR-048) | A5–A7 PASS; H11-32..38 (buat/duplikat/SALES-deny/CSV/bundel 69) |
+| F063 | Governance | Uji skala rantai audit 5.200 event + tamper-detection tepat entryNo | DONE & VERIFIED | `scripts/verify-batch11.mjs` (ADR-048) | A1–A4 PASS (verifikasi penuh < 0,1 dtk; restore re-runnable) |
+
+**Bukti agregat Batch 11:** `scripts/verify-batch11.mjs` (DB) **39/39 PASS**, `scripts/verify-batch11-http.mjs` (HTTP/e2e) **38/38 PASS** — total proyek **469 PASS (DB 237 + HTTP 232)**, 80 model + 81 tabel MySQL, bundel 69 entitas.
+
+*Terakhir diperbarui: 20 Desember 2026 — Batch 11 (MFA TOTP RFC 6238, kebijakan sandi P23, arsip audit bundel terpisah, uji skala 5.200 event — 469 PASS total proyek).*

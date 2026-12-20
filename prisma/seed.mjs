@@ -88,6 +88,10 @@ async function main() {
   await db.pilgrim.deleteMany();
   await db.complianceItem.deleteMany();
   await db.portalOtp.deleteMany(); // FIX BUG re-seed: OTP portal ber-FK ke tenant — dibuat suite HTTP verifikasi
+  // Batch 11 — keamanan kredensial & arsip audit (children dulu, FK-safe)
+  await db.mfaBackupCode.deleteMany();
+  await db.passwordHistory.deleteMany();
+  await db.auditArchive.deleteMany();
   await db.license.deleteMany();
   await db.user.deleteMany();
   await db.tenant.deleteMany();
@@ -108,6 +112,28 @@ async function main() {
     { name: "Dra. Halimah Zahra", email: "compliance@demo.mhutu.id", role: "KEPATUHAN" },
   ].map((u) => db.user.create({ data: { ...u, tenantId: tenant.id } })));
   const [direktur, finance, sales, ops, kepatuhan] = users;
+
+  // Batch 11 (P23) — sandi demo scrypt + salt per-user (TIDAK plaintext).
+  // Mirror hashKataSandi() src/lib/mfa.ts — sandi asli hanya ditampilkan di /masuk (demo).
+  const { scryptSync, randomBytes } = await import("crypto");
+  const hashSandi = (sandi, salt) => scryptSync(sandi, `mhutu-sandi|${salt}`, 32).toString("hex");
+  const SANDI_DEMO = {
+    DIREKTUR: "Direktur#2026",
+    FINANCE: "Finance#2026",
+    SALES: "Sales#2026",
+    OPERASIONAL: "Operasional#2026",
+    KEPATUHAN: "Kepatuhan#2026",
+  };
+  for (const u of users) {
+    const salt = randomBytes(16).toString("hex");
+    await db.user.update({ where: { id: u.id }, data: {
+      passwordHash: hashSandi(SANDI_DEMO[u.role], salt),
+      passwordSalt: salt,
+      passwordAlgo: "scrypt",
+      passwordUpdatedAt: new Date(),
+      mustChangePassword: false,
+    } });
+  }
 
   const agents = await Promise.all([
     db.agent.create({ data: { tenantId: tenant.id, code: "AG-001", displayName: "Agen Cahaya Madinah", phone: "+62 812-3300-1101", commissionMode: "rate_bps", commissionRateBps: 250, annualTargetAmount: M(500), taxBps: 200 } }),
@@ -964,6 +990,46 @@ async function main() {
     changedByName: "H. Ridwan Abdullah", changedByRole: "DIREKTUR",
   } });
   void planBasic;
+
+  // Batch 11 — rantai hash untuk seluruh audit seed (sebelumnya legacy tanpa hash):
+  // entryNo + prevHash + hash dihitung ulang urut waktu — halaman audit demo kini
+  // menampilkan rantai UTUH, dan arsip seed-2026-12 mengunci snapshotnya.
+  {
+    const { createHash } = await import("crypto");
+    const semua = await db.auditEvent.findMany({ where: { tenantId: tenant.id }, orderBy: [{ occurredAt: "asc" }, { id: "asc" }] });
+    let prevHash = "GENESIS";
+    let entryNo = 0;
+    for (const e of semua) {
+      entryNo += 1;
+      const kanonik = [
+        "mhutu-audit-v1", tenant.id, entryNo, prevHash,
+        e.actorName, e.actorRole, e.actionCode, e.subjectType,
+        e.subjectId ?? "", e.summary, e.correlationId,
+        e.occurredAt.toISOString(), e.meta ?? "",
+      ].join("|");
+      const hash = createHash("sha256").update(kanonik).digest("hex");
+      await db.auditEvent.update({ where: { id: e.id }, data: { entryNo, prevHash, hash } });
+      prevHash = hash;
+    }
+  }
+
+  // Batch 11 (ADR-048) — arsip audit demo: SNAPSHOT rantai seed tenant demo ke
+  // AuditArchive (audit events sendiri TIDAK disentuh). Payload + sha256 + jangkar
+  // rantai membuat keutuhan rentang terverifikasi mandiri di luar DB hidup.
+  const seedEvents = await db.auditEvent.findMany({ where: { tenantId: tenant.id, hash: { not: null } }, orderBy: { entryNo: "asc" } });
+  if (seedEvents.length > 0) {
+    const payload = seedEvents.map((e) => ({ entryNo: e.entryNo, occurredAt: e.occurredAt.toISOString(), actorName: e.actorName, actorRole: e.actorRole, actionCode: e.actionCode, subjectType: e.subjectType, subjectId: e.subjectId, summary: e.summary, prevHash: e.prevHash, hash: e.hash }));
+    await db.auditArchive.create({ data: {
+      tenantId: tenant.id,
+      label: "seed-2026-12",
+      firstEntryNo: seedEvents[0].entryNo ?? 1,
+      lastEntryNo: seedEvents[seedEvents.length - 1].entryNo ?? seedEvents.length,
+      eventCount: seedEvents.length,
+      lastHash: seedEvents[seedEvents.length - 1].hash ?? "",
+      payloadSha256: createHash("sha256").update(JSON.stringify(payload)).digest("hex"),
+      createdBy: "seed",
+    } });
+  }
 
   console.log("Seed selesai:", {
     users: users.length, leads: leads.length, pilgrims: pilgrims.length,
