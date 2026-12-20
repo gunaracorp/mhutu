@@ -55,12 +55,12 @@ export default async function TanyaPage({
               <div key={d.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-navy-950 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">{d.ruleCode}</span>
+                    <span className="rounded bg-pine-950 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">{d.ruleCode}</span>
                     <Badge s={d.status} />
                     <span className="text-[11px] text-slate-400">diusulkan {tanggal(d.proposedAt)}</span>
                     {d.decidedByName ? <span className="text-[11px] text-slate-400">· diputuskan {d.decidedByName} {d.decidedAt ? tanggal(d.decidedAt) : ""}</span> : null}
                   </div>
-                  <p className="mt-1 text-sm font-bold text-navy-950">{d.title}</p>
+                  <p className="mt-1 text-sm font-bold text-pine-950">{d.title}</p>
                   <p className="mt-0.5 text-xs text-slate-500">{d.rationale}</p>
                   {d.executedNote ? <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">hasil eksekusi: {d.executedNote}</p> : null}
                 </div>

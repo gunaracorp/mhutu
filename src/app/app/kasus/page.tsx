@@ -47,10 +47,10 @@ export default async function KasusPage({
       {err ? <div className="mb-5"><Alert kind="error">{ERR[err] ?? "Permintaan tidak sah."}</Alert></div> : null}
 
       <div className="mb-4 flex items-center gap-2 text-xs">
-        <a href="/app/kasus" className={`rounded-full px-3 py-1 font-semibold ring-1 ring-inset ${filterAktif ? "bg-navy-900 text-white ring-navy-900" : "bg-white text-slate-600 ring-slate-200"}`}>
+        <a href="/app/kasus" className={`rounded-full px-3 py-1 font-semibold ring-1 ring-inset ${filterAktif ? "bg-pine-900 text-white ring-pine-900" : "bg-white text-slate-600 ring-slate-200"}`}>
           Aktif ({totalTerbuka})
         </a>
-        <a href="/app/kasus?f=semua" className={`rounded-full px-3 py-1 font-semibold ring-1 ring-inset ${!filterAktif ? "bg-navy-900 text-white ring-navy-900" : "bg-white text-slate-600 ring-slate-200"}`}>
+        <a href="/app/kasus?f=semua" className={`rounded-full px-3 py-1 font-semibold ring-1 ring-inset ${!filterAktif ? "bg-pine-900 text-white ring-pine-900" : "bg-white text-slate-600 ring-slate-200"}`}>
           Semua kasus
         </a>
       </div>
@@ -76,7 +76,7 @@ export default async function KasusPage({
                     desc={`Dibuka ${tanggalWaktu(k.openedAt)} · pemilik: ${k.ownerRole ?? "—"}${k.refType ? ` · rujukan: ${k.refType}` : ""}`}
                   />
                   <div className="px-5 py-4">
-                    <p className="text-sm font-bold text-navy-950">{k.title}</p>
+                    <p className="text-sm font-bold text-pine-950">{k.title}</p>
                     {k.resolution ? (
                       <p className="mt-1 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200">resolusi: {k.resolution}</p>
                     ) : null}

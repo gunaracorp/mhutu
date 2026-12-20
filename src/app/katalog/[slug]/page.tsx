@@ -35,10 +35,10 @@ export default async function KatalogPage({
 
   return (
     <div className="min-h-screen bg-slate-100">
-      <div className="bg-navy-950 px-4 py-10 text-center sm:py-14">
-        <p className="text-xs font-bold uppercase tracking-widest text-gold-300">Katalog resmi</p>
+      <div className="bg-pine-950 px-4 py-10 text-center sm:py-14">
+        <p className="text-xs font-bold uppercase tracking-widest text-zamrud-300">Katalog resmi</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{tenant.name}</h1>
-        <p className="mt-2 text-sm text-navy-200">
+        <p className="mt-2 text-sm text-pine-200">
           Perjalanan ibadah & wisata halal — jadwal dan kuota dari sistem internal tenant, diperbarui otomatis.
         </p>
       </div>
@@ -58,7 +58,7 @@ export default async function KatalogPage({
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
                   <div>
                     <p className="font-mono text-[10px] font-bold uppercase text-slate-400">{p.code}</p>
-                    <h2 className="text-lg font-bold text-navy-950">{p.name}</h2>
+                    <h2 className="text-lg font-bold text-pine-950">{p.name}</h2>
                     <p className="mt-0.5 text-xs text-slate-500">{p.description ?? `${p.durationDays} hari — ${p.type}`}</p>
                   </div>
                   <div className="text-right">
@@ -73,7 +73,7 @@ export default async function KatalogPage({
                     p.departures.slice(0, 3).map((d) => (
                       <div key={d.id} className="flex items-center justify-between gap-3 px-5 py-3">
                         <div>
-                          <p className="font-mono text-xs font-bold text-navy-900">{d.code}</p>
+                          <p className="font-mono text-xs font-bold text-pine-900">{d.code}</p>
                           <p className="text-xs text-slate-500">berangkat {tanggal(d.departureDate)}{d.returnDate ? ` · pulang ${tanggal(d.returnDate)}` : ""}</p>
                         </div>
                         <div className="text-right">
@@ -96,7 +96,7 @@ export default async function KatalogPage({
         )}
 
         <div className="mt-8 rounded-2xl bg-white p-5 text-sm text-slate-600 ring-1 ring-slate-200">
-          <p className="font-bold text-navy-950">Cara mendaftar</p>
+          <p className="font-bold text-pine-950">Cara mendaftar</p>
           <p className="mt-1">
             Pendaftaran dilayani langsung oleh kantor {tenant.name} dan jaringan agennya — hubungi kantor untuk
             kuota terkini, dokumen persyaratan, dan skema pembayaran resmi. Halaman ini dibuat dari katalog internal
@@ -108,7 +108,7 @@ export default async function KatalogPage({
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-400">
-          <Link href="/" className="font-semibold text-navy-900 hover:underline">← Kembali ke situs utama MHUTU</Link>
+          <Link href="/" className="font-semibold text-pine-900 hover:underline">← Kembali ke situs utama MHUTU</Link>
         </p>
       </div>
     </div>

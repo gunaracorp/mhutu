@@ -33,22 +33,22 @@ export default async function CetakSpt23Page({
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-4 flex items-center justify-between print:hidden">
-        <a href="/app/pajak" className="text-xs font-semibold text-navy-600 underline decoration-dotted">
+        <a href="/app/pajak" className="text-xs font-semibold text-pine-600 underline decoration-dotted">
           ← Kembali ke Pajak
         </a>
         <PrintButton />
       </div>
 
       <div className="slip-print rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="flex items-start justify-between border-b-2 border-navy-900 pb-4">
+        <div className="flex items-start justify-between border-b-2 border-pine-900 pb-4">
           <div>
-            <p className="text-lg font-extrabold tracking-tight text-navy-950">REKAP SPT MASA PPh 23</p>
+            <p className="text-lg font-extrabold tracking-tight text-pine-950">REKAP SPT MASA PPh 23</p>
             <p className="mt-0.5 text-sm text-slate-600">
               Masa {BULAN[masaNum - 1]} {tahun} — format umum internal MHUTU
             </p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold text-navy-950">{user.tenantName}</p>
+            <p className="text-sm font-bold text-pine-950">{user.tenantName}</p>
             <p className="text-[11px] text-slate-500">Dicetak: {tanggal(new Date())}</p>
             <p className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
               FORMAT UMUM — BUKAN FORMAT RESMI DJP
@@ -81,7 +81,7 @@ export default async function CetakSpt23Page({
                   <td className="text-right">{r.pph.toLocaleString("id-ID")}</td>
                 </tr>
               ))}
-              <tr className="border-t-2 border-navy-900 font-bold">
+              <tr className="border-t-2 border-pine-900 font-bold">
                 <td colSpan={2} className="py-2.5">TOTAL</td>
                 <td className="text-center">{totalBukti}</td>
                 <td className="text-right">{totalBruto.toLocaleString("id-ID")}</td>

@@ -83,7 +83,7 @@ export default async function PemasokPage({
                     <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-bold text-navy-950">{s.displayName}</p>
+                          <p className="text-sm font-bold text-pine-950">{s.displayName}</p>
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500">{s.category}</span>
                           <Badge s={s.status === "aktif" ? "aktif" : "terbuka"} />
                           {per.slaScore !== null ? (
@@ -127,7 +127,7 @@ export default async function PemasokPage({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-navy-900">{o.number}</span>
+                            <span className="font-mono text-xs font-bold text-pine-900">{o.number}</span>
                             <Badge s={o.status} />
                             {o.departure ? <span className="text-[11px] text-slate-500">untuk {o.departure.code}</span> : null}
                           </div>
@@ -207,14 +207,14 @@ export default async function PemasokPage({
         {/* Kolom kanan */}
         <div className="space-y-5">
           {simSupplier && simHasil ? (
-            <Card className="ring-2 ring-gold-300">
+            <Card className="ring-2 ring-zamrud-300">
               <CardHeader title="Simulasi keterlambatan (read-only)" desc={`Jika ${simSupplier.displayName} terlambat ${hari} hari, apa yang jadi kritis?`} />
               <div className="divide-y divide-slate-100">
                 {simHasil.length === 0 ? (
                   <p className="px-5 py-4 text-xs text-slate-500">Tidak ada pesanan aktif untuk pemasok ini.</p>
                 ) : simHasil.map((h) => (
                   <div key={h.number} className="px-5 py-3 text-xs">
-                    <p className="font-mono font-bold text-navy-900">{h.number}{h.departureCode ? ` → ${h.departureCode}` : ""}</p>
+                    <p className="font-mono font-bold text-pine-900">{h.number}{h.departureCode ? ` → ${h.departureCode}` : ""}</p>
                     <p className="mt-0.5 text-slate-600">pemenuhan tertunda: {h.tanggalBaru ? tanggal(h.tanggalBaru) : "—"}</p>
                     <p className={`mt-0.5 font-semibold ${h.kritis ? "text-rose-700" : "text-emerald-700"}`}>
                       {h.kritis ? "KRITIS — " : ""}{h.alasan}
@@ -234,7 +234,7 @@ export default async function PemasokPage({
                 {konsentrasi.map((k) => (
                   <div key={k.supplier.id}>
                     <div className="flex justify-between text-xs">
-                      <span className="font-semibold text-navy-900">{k.supplier.displayName}</span>
+                      <span className="font-semibold text-pine-900">{k.supplier.displayName}</span>
                       <span className="text-slate-500">{k.pangsaPct.toFixed(0)}% · {rupiahShort(k.nilaiIdr)}</span>
                     </div>
                     <div className="mt-1 h-1.5 rounded-full bg-slate-100">

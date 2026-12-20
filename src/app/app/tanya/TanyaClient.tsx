@@ -45,7 +45,7 @@ export default function TanyaClient() {
             <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
               {h.ditolakPeran ? "Ditolak oleh kontrol peran" : h.intent === null ? "Tidak yakin — abstain" : `Intent: ${h.intent} · jawaban deterministik (aturan tetap, bukan LLM)`}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-navy-950">{h.jawaban}</p>
+            <p className="mt-1 text-sm leading-relaxed text-pine-950">{h.jawaban}</p>
           </div>
 
           {h.angka.length > 0 ? (
@@ -53,7 +53,7 @@ export default function TanyaClient() {
               {h.angka.map((a) => (
                 <div key={a.label} className="rounded-lg bg-slate-50 px-3 py-2">
                   <dt className="text-[11px] font-semibold uppercase text-slate-500">{a.label}</dt>
-                  <dd className="mt-0.5 text-sm font-bold text-navy-950">{a.nilai}</dd>
+                  <dd className="mt-0.5 text-sm font-bold text-pine-950">{a.nilai}</dd>
                 </div>
               ))}
             </dl>
@@ -78,7 +78,7 @@ export default function TanyaClient() {
 
       <div className="card">
         <div className="px-5 py-4">
-          <h2 className="text-sm font-bold text-navy-900">Tata kelola Tanya Data</h2>
+          <h2 className="text-sm font-bold text-pine-900">Tata kelola Tanya Data</h2>
           <ul className="mt-2 space-y-2 text-xs leading-relaxed text-slate-600">
             <li>• <b>Read-only</b> — Tanya Data tidak pernah mengubah record; eksekusi mutasi hanya lewat alur persetujuan manusia (Phase 23).</li>
             <li>• <b>Tenant-scoped</b> — semua query dipagari tenantId Anda; tidak ada data lintas tenant.</li>

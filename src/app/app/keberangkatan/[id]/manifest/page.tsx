@@ -121,8 +121,8 @@ export default async function ManifestPage({
                       }[]).map((r) => (
                         <tr key={r.no}>
                           <td className="text-xs text-slate-400">{r.no}</td>
-                          <td className="font-mono text-xs font-bold text-navy-700">{r.bookingCode}</td>
-                          <td className="text-sm font-semibold text-navy-950">{r.pilgrimName}</td>
+                          <td className="font-mono text-xs font-bold text-pine-700">{r.bookingCode}</td>
+                          <td className="text-sm font-semibold text-pine-950">{r.pilgrimName}</td>
                           <td className="text-xs">{r.gender === "L" ? "Laki-laki" : r.gender === "P" ? "Perempuan" : "—"}</td>
                           <td className="font-mono text-xs">{r.passportMasked ?? "—"}</td>
                           <td className={`text-xs font-bold ${r.docTotal > 0 && r.docVerified < r.docTotal ? "text-amber-700" : "text-emerald-700"}`}>{r.docVerified}/{r.docTotal}</td>
@@ -151,7 +151,7 @@ export default async function ManifestPage({
               action={
                 <form action={cetakBagasi}>
                   <input type="hidden" name="departureId" value={dep.id} />
-                  <button type="submit" className="btn-gold btn-sm">Cetak tag</button>
+                  <button type="submit" className="btn-zamrud btn-sm">Cetak tag</button>
                 </form>
               }
             />
@@ -173,8 +173,8 @@ export default async function ManifestPage({
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-mono text-xs font-bold text-navy-900">{t.code}</p>
-                        <p className="truncate text-sm font-semibold text-navy-950">{t.pilgrim.fullName}</p>
+                        <p className="font-mono text-xs font-bold text-pine-900">{t.code}</p>
+                        <p className="truncate text-sm font-semibold text-pine-950">{t.pilgrim.fullName}</p>
                         <p className="text-[11px] text-slate-500">{t.scans.length} scan · {label(t.status)}</p>
                         <div className="mt-1 flex gap-1">
                           {URUTAN_KUSTODI.map((s, i) => (

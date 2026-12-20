@@ -615,3 +615,29 @@ SISKOHAT/Siskopatuh/Nusuk dipertahankan di semua titik klaim.
 2. i18n penuh EN/AR-RTL di UI belakang (struktur i18n sudah ada).
 3. Halaman publik kepatuhan strukturen (dari Batch 8 sisa) + dashboard keamanan agregat.
 4. Porting Laravel 13 + MySQL 8.4 (BLOCKED — PHP sandbox) dari baseline 81 tabel.
+
+## Checkpoint Batch 13 — Rebrand "Zamrud Haji Luxe" (ADR-050)
+
+**Tanggal:** 20 Desember 2026 · **Pemicu:** arahan pemilik — jangan pakai logo
+transparan; pakai logo resmi berlatar putih; perbaiki & brandkan SEMUA pewarnaan
+dengan logo.
+
+| Area | Status | Bukti |
+|---|---|---|
+| Ekstraksi warna logo numerik | DONE | PIL full-sampling: zamrud #00984B (25,6%), hijau hutan #114D34, putih 50,9% |
+| Palet + design tokens | DONE | pine-*/zamrud-* di @theme (globals.css) + :root --mhutu-*; rename 59 file nol sisa navy/gold |
+| Uji kontras WCAG 2.2 | DONE | 21/21 kombinasi kunci LULUS AA (skrip numerik; placeholder dinaikkan slate-500) |
+| Aset dari logo resmi | DONE | logo-mhutu.jpg 38 KB; PWA icon 192/512 rounded; favicon.ico; OG 1200x630 gradient zamrud; PNG transparan dihapus |
+| Landing + app ter-brand | DONE | logo-chip putih cincin zamrud; hero-pattern/pattern-arabesque/zamrud-hairline/gradient teks; semua tombol+form+tabel+badge |
+| Demo Pages sinkron | DONE | var palet baru; chip putih; hero zamrud; btn-zamrud 5,05:1; kartu Batch 13 + koreksi deskripsi logo |
+| Dokumen | DONE | ADR-050; checkpoint ini; angka 469 PASS / 80 model / 81 tabel / 45→46 ADR tidak berubah fungsional |
+
+Keputusan kunci: warna CTA kecil wajib zamrud-600 #008040 (putih 5,05:1);
+#00984B murni hanya untuk aksen/teks besar; emas dihapus total dari sistem.
+
+## Status task selanjutnya (Batch 14 rekomendasi)
+
+1. Sesi signed-token + rotasi + daftar perangkat aktif (hardening sesi).
+2. i18n penuh EN/AR-RTL di UI belakang (struktur i18n sudah ada).
+3. Halaman publik kepatuhan strukturen (dari Batch 8 sisa) + dashboard keamanan agregat.
+4. Porting Laravel 13 + MySQL 8.4 (BLOCKED — PHP sandbox) dari baseline 81 tabel.

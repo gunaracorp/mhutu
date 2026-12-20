@@ -93,7 +93,7 @@ export default async function LanggananPage({
             {metering.map((m) => (
               <div key={m.key}>
                 <div className="mb-1.5 flex items-baseline justify-between">
-                  <p className="text-xs font-bold text-navy-900">{m.label}</p>
+                  <p className="text-xs font-bold text-pine-900">{m.label}</p>
                   <p className="text-xs font-semibold text-slate-500">
                     {m.terpakai.toLocaleString("id-ID")} / {m.kuota.toLocaleString("id-ID")}
                   </p>
@@ -123,17 +123,17 @@ export default async function LanggananPage({
                 key={p.code}
                 className={`rounded-2xl border p-5 transition ${
                   isAktif
-                    ? "border-gold-300 bg-gradient-to-b from-gold-50 to-white shadow-[0_12px_30px_-18px_rgba(212,175,55,0.55)] ring-1 ring-gold-300"
-                    : "border-slate-200 bg-white hover:border-navy-200"
+                    ? "border-zamrud-300 bg-gradient-to-b from-zamrud-50 to-white shadow-[0_12px_30px_-18px_rgba(0,152,75,0.55)] ring-1 ring-zamrud-300"
+                    : "border-slate-200 bg-white hover:border-pine-200"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-extrabold text-navy-950">{p.name}</p>
+                  <p className="text-sm font-extrabold text-pine-950">{p.name}</p>
                   {isAktif ? (
-                    <span className="rounded-full bg-gold-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-gold-700 ring-1 ring-gold-300">Paket ini</span>
+                    <span className="rounded-full bg-zamrud-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-zamrud-700 ring-1 ring-zamrud-300">Paket ini</span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-lg font-extrabold text-navy-950">
+                <p className="mt-1 text-lg font-extrabold text-pine-950">
                   {rupiah(p.monthlyPriceAmount)}<span className="text-xs font-semibold text-slate-400"> / bulan</span>
                 </p>
                 <ul className="mt-3 space-y-1 text-xs text-slate-600">
@@ -180,8 +180,8 @@ export default async function LanggananPage({
               {subs.map((s) => {
                 const st = LABEL_STATUS_SUB[s.status] ?? { label: s.status, cls: "bg-slate-100 text-slate-700 ring-slate-200" };
                 return (
-                  <tr key={s.id} className={s.endedAt == null ? "bg-gold-50/40" : ""}>
-                    <td className="text-xs font-bold text-navy-950">{s.plan.name} <span className="font-mono text-[10px] font-normal text-slate-400">({s.planCode})</span></td>
+                  <tr key={s.id} className={s.endedAt == null ? "bg-zamrud-50/40" : ""}>
+                    <td className="text-xs font-bold text-pine-950">{s.plan.name} <span className="font-mono text-[10px] font-normal text-slate-400">({s.planCode})</span></td>
                     <td><span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ring-1 ring-inset ${st.cls}`}>{st.label}</span></td>
                     <td className="whitespace-nowrap text-xs text-slate-600">{tanggalWaktu(s.startedAt)}</td>
                     <td className="whitespace-nowrap text-xs text-slate-600">{tanggal(s.periodEndAt)}</td>

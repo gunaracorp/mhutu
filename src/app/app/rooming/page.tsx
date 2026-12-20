@@ -70,7 +70,7 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
             key={d.id}
             href={`/app/rooming?departure=${d.id}`}
             className={`rounded-xl px-3.5 py-2 text-sm font-bold transition ${
-              d.id === departureId ? "bg-navy-900 text-white" : "bg-white text-navy-800 ring-1 ring-slate-200 hover:bg-slate-50"
+              d.id === departureId ? "bg-pine-900 text-white" : "bg-white text-pine-800 ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {d.code} · {tanggal(d.departureDate)}
@@ -122,7 +122,7 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
                   <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Hotel (opsional)</span>
                   <input name="hotelName" placeholder="mis. Anwar Al Madinah 2" className="w-full rounded-xl border-slate-300 text-sm" />
                 </label>
-                <button type="submit" className="sm:col-span-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-navy-800">
+                <button type="submit" className="sm:col-span-2 rounded-xl bg-pine-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-pine-800">
                   Tempatkan / pindahkan kamar
                 </button>
               </form>
@@ -159,7 +159,7 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
                   <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Sopir (opsional)</span>
                   <input name="driverName" placeholder="Nama sopir" className="w-full rounded-xl border-slate-300 text-sm" />
                 </label>
-                <button type="submit" className="sm:col-span-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-navy-800">
+                <button type="submit" className="sm:col-span-2 rounded-xl bg-pine-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-pine-800">
                   Tugaskan / pindahkan kursi
                 </button>
               </form>
@@ -188,7 +188,7 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
                   <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Hotel (opsional)</span>
                   <input name="hotelName" placeholder="mis. Anwar Al Madinah 2" className="w-full rounded-xl border-slate-300 text-sm" />
                 </label>
-                <button type="submit" className="sm:col-span-2 rounded-xl bg-gold-500 px-4 py-2.5 text-sm font-bold text-navy-950 hover:bg-gold-400">
+                <button type="submit" className="sm:col-span-2 rounded-xl bg-zamrud-500 px-4 py-2.5 text-sm font-bold text-pine-950 hover:bg-zamrud-400">
                   Jalankan auto-assign ({ring.belumKamar} belum berkamar)
                 </button>
               </form>
@@ -211,7 +211,7 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
                   <input name="sertakanBus" type="checkbox" value="1" defaultChecked className="h-4 w-4 rounded border-slate-300" />
                   <span className="text-sm text-slate-600">Sertakan penugasan bus & kursi</span>
                 </label>
-                <button type="submit" className="sm:col-span-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-navy-800">
+                <button type="submit" className="sm:col-span-2 rounded-xl bg-pine-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-pine-800">
                   Duplikasi ke {aktif.code}
                 </button>
               </form>
@@ -234,7 +234,7 @@ export default async function RoomingPage({ searchParams }: { searchParams: Prom
                         <td className="text-right">{k.terisi}/{k.kapasitas}</td>
                         <td>
                           <div className="h-2 w-40 rounded-full bg-slate-200">
-                            <div className={`h-2 rounded-full ${k.terisi >= k.kapasitas ? "bg-emerald-500" : "bg-gold-500"}`} style={{ width: `${Math.min(100, (k.terisi / Math.max(k.kapasitas, 1)) * 100)}%` }} />
+                            <div className={`h-2 rounded-full ${k.terisi >= k.kapasitas ? "bg-emerald-500" : "bg-zamrud-500"}`} style={{ width: `${Math.min(100, (k.terisi / Math.max(k.kapasitas, 1)) * 100)}%` }} />
                           </div>
                         </td>
                       </tr>

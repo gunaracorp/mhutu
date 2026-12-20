@@ -125,7 +125,7 @@ export default async function StrukturPage({ searchParams }: { searchParams: Pro
             <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Catatan (opsional)</span>
             <input name="note" placeholder="mis. kesepakatan 2026" className="w-full rounded-xl border-slate-300 text-sm" />
           </label>
-          <button type="submit" className="sm:col-span-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-navy-800">
+          <button type="submit" className="sm:col-span-2 rounded-xl bg-pine-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-pine-800">
             Simpan struktur
           </button>
         </form>
@@ -198,7 +198,7 @@ export default async function StrukturPage({ searchParams }: { searchParams: Pro
             <span className="mb-1 block text-xs font-bold uppercase text-slate-500">Catatan usulan</span>
             <input name="note" placeholder="mis. usulan kesepakatan 2027" className="w-full rounded-xl border-slate-300 text-sm" />
           </label>
-          <button type="submit" className="sm:col-span-2 rounded-xl bg-gold-500 px-4 py-2.5 text-sm font-bold text-navy-950 hover:bg-gold-400">
+          <button type="submit" className="sm:col-span-2 rounded-xl bg-zamrud-500 px-4 py-2.5 text-sm font-bold text-pine-950 hover:bg-zamrud-400">
             Kirim usulan ke DIREKTUR
           </button>
         </form>

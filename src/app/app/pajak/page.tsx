@@ -71,7 +71,7 @@ export default async function PajakPage() {
               <tbody>
                 {[...perBulan.entries()].sort((a, b) => a[0] - b[0]).map(([b, v]) => (
                   <tr key={b}>
-                    <td className="text-xs font-bold text-navy-900">{BULAN[b]} {tahun}</td>
+                    <td className="text-xs font-bold text-pine-900">{BULAN[b]} {tahun}</td>
                     <td className="text-right text-xs">{rupiah(v.bruto)}</td>
                     <td className="text-right text-xs font-bold text-rose-700">{rupiah(v.pajak)}</td>
                     <td className="text-right text-xs font-semibold text-emerald-700">{rupiah(v.bruto - v.pajak)}</td>
@@ -149,11 +149,11 @@ export default async function PajakPage() {
                 {bukti.map((k) => (
                   <tr key={k.id}>
                     <td>
-                      <p className="font-mono text-xs font-bold text-navy-900">{k.number}</p>
+                      <p className="font-mono text-xs font-bold text-pine-900">{k.number}</p>
                       <p className="text-[10px] text-slate-400">jurnal {k.journalRef ?? "—"}</p>
                     </td>
                     <td>
-                      <p className="text-xs font-bold text-navy-900">{k.agent.displayName}</p>
+                      <p className="text-xs font-bold text-pine-900">{k.agent.displayName}</p>
                       <p className="font-mono text-[11px] text-slate-400">{k.agent.code}</p>
                     </td>
                     <td className="font-mono text-xs">{k.booking.code}</td>

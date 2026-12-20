@@ -13,7 +13,7 @@ const AKUN = [
     peran: "Direktur / Pemilik Travel",
     sandi: "Direktur#2026",
     lihat: "Semua modul — KPI bisnis, keuangan, kesiapan, kepatuhan, audit",
-    warna: "bg-navy-900",
+    warna: "bg-pine-900",
   },
   {
     email: "finance@demo.mhutu.id",
@@ -29,7 +29,7 @@ const AKUN = [
     peran: "Sales / CRM",
     sandi: "Sales#2026",
     lihat: "Pipeline lead, jamaah, paket, keberangkatan, booking — tanpa angka keuangan",
-    warna: "bg-gold-600",
+    warna: "bg-zamrud-600",
   },
   {
     email: "ops@demo.mhutu.id",
@@ -73,15 +73,15 @@ export default async function MasukPage({
         className="pattern-arabesque absolute inset-0 opacity-[0.06] [mask-image:radial-gradient(75%_70%_at_50%_45%,black,transparent)]"
         aria-hidden="true"
       />
-      <div className="aurora drift left-[-120px] top-[12%] h-72 w-72 bg-gold-500/20" aria-hidden="true" />
+      <div className="aurora drift left-[-120px] top-[12%] h-72 w-72 bg-zamrud-500/20" aria-hidden="true" />
       <div className="aurora drift right-[-100px] bottom-[-60px] h-80 w-80 bg-emerald-500/10 [animation-delay:2.4s]" aria-hidden="true" />
       <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8 sm:px-6">
         <Link href="/" className="rise flex items-center gap-2.5 self-start">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 text-navy-950 shadow-[0_0_24px_rgba(212,175,55,0.35)] ring-1 ring-gold-300/60">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-zamrud-300 via-zamrud-500 to-zamrud-700 text-pine-950 shadow-[0_0_24px_rgba(0,152,75,0.35)] ring-1 ring-zamrud-300/60">
             <Icon name="kaaba" className="h-5 w-5" />
           </span>
           <span className="text-lg font-extrabold tracking-tight text-white">
-            MHUTU<span className="text-gold-400">.</span>
+            MHUTU<span className="text-zamrud-400">.</span>
           </span>
         </Link>
 
@@ -92,8 +92,8 @@ export default async function MasukPage({
               <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                 Masuk ke Back Office Demo
               </h1>
-              <div className="gold-hairline mx-auto mt-3 w-24" aria-hidden="true" />
-              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-navy-100">
+              <div className="zamrud-hairline mx-auto mt-3 w-24" aria-hidden="true" />
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-pine-100">
                 Autentikasi produksi-shaped: <b className="text-white">kata sandi scrypt</b> +{" "}
                 <b className="text-white">MFA TOTP</b> untuk peran berprivileged yang mengaktifkannya
                 (aktifkan lewat menu <b className="text-white">Keamanan</b>). Setiap peran hanya melihat
@@ -114,7 +114,7 @@ export default async function MasukPage({
             {err === "mfa_perlu" && email ? (
               <form action={masuk} className="rise rise-d2 card mx-auto mt-6 w-full max-w-md p-5">
                 <input type="hidden" name="email" value={email} />
-                <p className="text-sm font-bold text-navy-950">Kode MFA untuk {email}</p>
+                <p className="text-sm font-bold text-pine-950">Kode MFA untuk {email}</p>
                 <p className="mt-1 text-xs text-slate-500">
                   Buka aplikasi autentikator (Google Authenticator, Aegis, dst.) dan masukkan kode 6 digit.
                 </p>
@@ -123,11 +123,11 @@ export default async function MasukPage({
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder="123456 atau XXXX-XXXX"
-                  className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm tracking-widest outline-none focus:ring-2 focus:ring-gold-500/60"
+                  className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm tracking-widest outline-none focus:ring-2 focus:ring-zamrud-500/60"
                 />
                 <button
                   type="submit"
-                  className="mt-3 w-full rounded-xl bg-gradient-to-br from-gold-400 via-gold-500 to-gold-700 px-4 py-2.5 text-sm font-extrabold text-navy-950 shadow-md transition hover:brightness-110"
+                  className="mt-3 w-full rounded-xl bg-gradient-to-br from-zamrud-400 via-zamrud-500 to-zamrud-700 px-4 py-2.5 text-sm font-extrabold text-pine-950 shadow-md transition hover:brightness-110"
                 >
                   Verifikasi &amp; Masuk
                 </button>
@@ -141,7 +141,7 @@ export default async function MasukPage({
                   <input type="hidden" name="password" value={a.sandi} />
                   <button
                     type="submit"
-                    className={`card w-full p-4 text-left transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_44px_-18px_rgba(212,175,55,0.45)] hover:ring-1 hover:ring-gold-400/50 ${i === 0 ? "sm:col-span-2" : ""}`}
+                    className={`card w-full p-4 text-left transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_44px_-18px_rgba(0,152,75,0.45)] hover:ring-1 hover:ring-zamrud-400/50 ${i === 0 ? "sm:col-span-2" : ""}`}
                   >
                     <div className="flex items-center gap-3">
                       <span
@@ -150,7 +150,7 @@ export default async function MasukPage({
                         {a.nama.split(" ").map((w) => w[0]).slice(0, 2).join("")}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-navy-950">{a.nama}</p>
+                        <p className="truncate text-sm font-bold text-pine-950">{a.nama}</p>
                         <p className="truncate text-xs text-slate-500">{a.email}</p>
                       </div>
                       <span className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5">
@@ -158,8 +158,8 @@ export default async function MasukPage({
                       </span>
                     </div>
                     <div className="mt-3 border-t border-slate-100 pt-2.5">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gold-700">
-                        <span className="h-1 w-1 rounded-full bg-gold-500" aria-hidden="true" />
+                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zamrud-700">
+                        <span className="h-1 w-1 rounded-full bg-zamrud-500" aria-hidden="true" />
                         {a.peran}
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-slate-500">{a.lihat}</p>
@@ -172,7 +172,7 @@ export default async function MasukPage({
               ))}
             </div>
 
-            <p className="rise rise-d5 mx-auto mt-8 max-w-2xl text-center text-[11px] leading-relaxed text-navy-200">
+            <p className="rise rise-d5 mx-auto mt-8 max-w-2xl text-center text-[11px] leading-relaxed text-pine-200">
               Catatan produksi: masuk memakai kredensial (scrypt + salt per pengguna) + MFA TOTP untuk
               peran berprivileged, rate limiting, proteksi replay kode, audit akses append-only —
               ADR-047. Kode cadangan sekali-pakai tersedia di menu Keamanan. Sandi demo ditampilkan

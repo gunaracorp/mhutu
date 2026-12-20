@@ -56,13 +56,13 @@ export default async function KepatuhanPage({
                     <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-navy-900">{p.code}</span>
+                          <span className="font-mono text-xs font-bold text-pine-900">{p.code}</span>
                           <Badge s={ef.code} />
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500">{labelJurisdiksi(p.jurisdiction)}</span>
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500">{labelKategori(p.category)}</span>
                           <span className="text-[10px] font-semibold text-slate-400">{p.version}</span>
                         </div>
-                        <p className="mt-1 text-sm font-bold text-navy-950">{p.title}</p>
+                        <p className="mt-1 text-sm font-bold text-pine-950">{p.title}</p>
                         <p className="mt-0.5 text-xs text-slate-500">
                           penerbit: {p.issuer} · efektif {tanggal(p.effectiveFrom)}{p.effectiveUntil ? ` s.d. ${tanggal(p.effectiveUntil)}` : ""}
                           {reviewHari !== null ? ` · review ${reviewHari <= 0 ? "JATUH TEMPO" : `${reviewHari} hari lagi`}` : ""}
@@ -86,7 +86,7 @@ export default async function KepatuhanPage({
               </div>
             )}
             <details className="border-t border-slate-100 bg-slate-50/50">
-              <summary className="cursor-pointer px-5 py-3 text-xs font-bold text-navy-900">+ Daftarkan kebijakan baru</summary>
+              <summary className="cursor-pointer px-5 py-3 text-xs font-bold text-pine-900">+ Daftarkan kebijakan baru</summary>
               <form action={tambahKebijakan} className="grid gap-3 px-5 py-4 sm:grid-cols-3">
                 <div className="sm:col-span-3"><label className="label" htmlFor="p-title">Judul kebijakan</label><input id="p-title" name="title" className="input" placeholder="cth. Ketentuan masa berlaku paspor untuk keberangkatan Umrah" /></div>
                 <div><label className="label" htmlFor="p-jur">Yurisdiksi</label><select id="p-jur" name="jurisdiction" className="input"><option value="id">Indonesia</option><option value="sa">Arab Saudi</option><option value="global">Global</option></select></div>
@@ -118,7 +118,7 @@ export default async function KepatuhanPage({
                     <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-bold text-navy-950">{l.licenseType}</p>
+                          <p className="text-sm font-bold text-pine-950">{l.licenseType}</p>
                           <Badge s={l.status} />
                           {kritis && hari !== null && hari > 0 ? (
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-inset ring-amber-200">
@@ -150,7 +150,7 @@ export default async function KepatuhanPage({
               {items.map((i) => (
                 <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-bold ${i.status === "selesai" ? "text-slate-400 line-through" : "text-navy-950"}`}>{i.title}</p>
+                    <p className={`text-sm font-bold ${i.status === "selesai" ? "text-slate-400 line-through" : "text-pine-950"}`}>{i.title}</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">
                       <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold uppercase text-slate-500">{i.category}</span>
                       {" · "}pemilik: {i.ownerRole ?? "—"}

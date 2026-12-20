@@ -132,7 +132,7 @@ export default async function ArApPage({
           {arRingkas.map((b) => (
             <div key={b.bucket} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{b.bucket === "d1_30" ? "1–30 hari" : b.bucket === "d31_60" ? "31–60 hari" : b.bucket === "d61_90" ? "61–90 hari" : b.bucket === "d90_lebih" ? "> 90 hari" : "Belum jatuh tempo"}</p>
-              <p className="mt-1 text-sm font-extrabold text-navy-950">{rupiah(b.total)}</p>
+              <p className="mt-1 text-sm font-extrabold text-pine-950">{rupiah(b.total)}</p>
               <p className="text-[11px] text-slate-500">{b.jumlah} dokumen</p>
             </div>
           ))}
@@ -145,7 +145,7 @@ export default async function ArApPage({
             <tbody>
               {arRows.filter((r) => r.outstanding > 0).map((r) => (
                 <tr key={r.key}>
-                  <td className="font-mono text-xs font-bold text-navy-950">{r.number}</td>
+                  <td className="font-mono text-xs font-bold text-pine-950">{r.number}</td>
                   <td className="text-sm">{r.nama}</td>
                   <td className="text-xs text-slate-600">{tanggal(r.jatuhTempo)}</td>
                   <td><Badge s={r.bucket === "belum_jatuh_tempo" ? "selesai" : r.bucket === "d90_lebih" ? "ditolak" : "terbuka"} /></td>
@@ -175,7 +175,7 @@ export default async function ArApPage({
           {apRingkas.map((b) => (
             <div key={b.bucket} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{b.bucket === "d1_30" ? "1–30 hari" : b.bucket === "d31_60" ? "31–60 hari" : b.bucket === "d61_90" ? "61–90 hari" : b.bucket === "d90_lebih" ? "> 90 hari" : "Belum jatuh tempo"}</p>
-              <p className="mt-1 text-sm font-extrabold text-navy-950">{rupiah(b.total)}</p>
+              <p className="mt-1 text-sm font-extrabold text-pine-950">{rupiah(b.total)}</p>
               <p className="text-[11px] text-slate-500">{b.jumlah} dokumen</p>
             </div>
           ))}
@@ -188,7 +188,7 @@ export default async function ArApPage({
             <tbody>
               {apRows.map((r) => (
                 <tr key={r.key}>
-                  <td className="font-mono text-xs font-bold text-navy-950">{r.number}</td>
+                  <td className="font-mono text-xs font-bold text-pine-950">{r.number}</td>
                   <td className="text-sm">{r.nama}</td>
                   <td><Badge s={r.matchStatus === "match" ? "selesai" : r.matchStatus === "mismatch" ? "ditolak" : "terbuka"} /></td>
                   <td className="text-xs text-slate-600">{tanggal(r.jatuhTempo)}</td>

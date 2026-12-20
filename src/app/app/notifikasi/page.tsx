@@ -94,7 +94,7 @@ export default async function NotifikasiPage({
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-bold text-navy-950">{b.title}</p>
+                    <p className="text-sm font-bold text-pine-950">{b.title}</p>
                     <Badge s={b.status} />
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500">{b.channel}</span>
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500">{AUDIENS_LABEL[b.audience] ?? b.audience}</span>
@@ -137,9 +137,9 @@ export default async function NotifikasiPage({
                   <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${n.readAt ? "bg-slate-300" : sev.dot}`} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-navy-950">{n.title}</p>
+                      <p className="text-sm font-bold text-pine-950">{n.title}</p>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">{sev.label}</span>
-                      {!n.readAt ? <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold-700">Baru</span> : null}
+                      {!n.readAt ? <span className="rounded-full bg-zamrud-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zamrud-700">Baru</span> : null}
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600">{n.body}</p>
                     <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">

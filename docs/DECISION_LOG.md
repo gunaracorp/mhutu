@@ -747,3 +747,42 @@ angka lebih besar dari bukti — melanggar prinsip Section 7.
 **Konsekuensi.** Identitas visual MHUTU kini konsisten app + Pages + PWA + share preview;
 landing memamerkan bukti kuantitatif sejak scroll pertama; sisa: foto/hero image
 produksi bila pemilik menyediakan aset resmi.
+
+## ADR-050 — Rebrand Total "Zamrud Haji Luxe" dari Logo Resmi (Batch 13)
+
+- Status: ACCEPTED
+- Tanggal: 20 Desember 2026
+- Konteks: Tema "Midnight Ka'bah Luxe" (navy #040b1c + emas #d4af37) tidak selaras
+  dengan logo resmi MHUTU (bintang segi delapan hijau + pita hijau-putih); pemilik
+  menolak versi logo transparan dan meminta seluruh pewarnaan diturunkan dari logo
+  resmi berlatar putih (logo mhutu ok big jpg.jpg, 1022x1256).
+- Ekstraksi warna numerik (PIL, sampling penuh): zamrud bintang #00984B
+  (25,6% piksel), hijau hutan pita #114D34 (rata-rata klaster #124D35), putih
+  #FFFFFF (50,9%).
+- Keputusan palet "Zamrud Haji Luxe":
+  - Pine (hijau hutan, dari pita): pine-950 #061B12 … pine-800 #114D34 … pine-50 #EEF7F2
+    — identitas utama, hero, navbar, footer, sidebar.
+  - Zamrud (emerald, dari bintang): zamrud-500 #00984B (aksen brand eksak),
+    zamrud-600 #008040 (CTA teks putih), zamrud-300 #66D5A2 (aksen di latar gelap).
+  - Netral slate dipertahankan untuk teks isi; latar halaman #FAFDFB→#F1F7F3
+    (putih kehijauan gading).
+- Uji kontras numerik (skrip WCAG 2.2): 21/21 kombinasi kunci LULUS AA setelah
+  CTA dinaikkan ke #008040 (5,05:1), gradien CTA puncak #028645 (4,67:1), placeholder
+  slate-400→slate-500 (4,76:1). Catatan: putih di atas #00984B hanya 3,75:1 —
+  hanya untuk teks besar; CTA teks kecil wajib zamrud-600.
+- Implementasi:
+  - Token: @theme pine-*/zamrud-* menggantikan navy-*/gold-* (rename mekanis
+    59 file, nol sisa); :root --mhutu-* design tokens.
+  - Aset dari logo resmi (bukan transparan): public/logo-mhutu.jpg (38 KB, latar
+    putih, di dalam .logo-chip putih ber-cincin zamrud), ikon PWA 192/512 rounded
+    app-style, favicon.ico, og-mhutu.jpg 1200x630 gradient zamrud + logo + wordmark,
+    docs/assets/logo-mhutu.jpg — PNG transparan lama dihapus.
+  - Demo Pages: nilai var pine/zamrud baru, chip logo putih, hero gradient zamrud,
+    btn-zamrud #008040+putih, kartu fitur Batch 13 + koreksi deskripsi logo
+    (bukan "Ka'bah" — bintang-8 + pita MHUTU).
+  - manifest theme_color #114D34 / background #061B12; layout themeColor #061B12.
+- Alternatif yang ditolak: (a) tetap navy+emas — kontradiksi identitas logo;
+  (b) logo transparan hasil cutout — kualitas buruk (ditolak pemilik); (c) emas
+  sebagai aksen sekunder — tidak ada dalam logo, melanggar prinsip 100% turunan logo.
+- Konsekuensi: satu sumber kebenaran warna (logo) di app + Pages + PWA + OG share;
+  dokumentasi ini + checkpoint Batch 13 disinkron; angka verifikasi 469 tidak berubah.

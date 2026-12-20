@@ -109,7 +109,7 @@ export default async function VaultPage({
             </div>
             <div>
               <label className="label" htmlFor="v-file">Berkas</label>
-              <input id="v-file" type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" className="input file:mr-2 file:rounded-lg file:border-0 file:bg-navy-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" />
+              <input id="v-file" type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg" className="input file:mr-2 file:rounded-lg file:border-0 file:bg-pine-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" />
             </div>
             <div className="sm:col-span-2 xl:col-span-4 flex justify-end">
               <button type="submit" className="btn-primary btn-sm">Unggah ke brankas</button>
@@ -135,7 +135,7 @@ export default async function VaultPage({
                 {files.map((f) => (
                   <tr key={f.id} className={f.status === "diblokir" ? "bg-rose-50/40" : undefined}>
                     <td>
-                      <p className="text-sm font-bold text-navy-900">{f.title}</p>
+                      <p className="text-sm font-bold text-pine-900">{f.title}</p>
                       <p className="mt-0.5 font-mono text-[11px] text-slate-400">{f.fileName} · {tanggalWaktu(f.createdAt)} · oleh {f.uploadedBy}</p>
                     </td>
                     <td className="text-xs">{DOC_TYPES.find((d) => d.v === f.docType)?.l ?? f.docType}</td>

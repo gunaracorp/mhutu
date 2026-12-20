@@ -78,13 +78,13 @@ export default async function BookingPage({
                     </span>
                   }
                   desc={`${b.departure.package.name} · keberangkatan ${b.departure.code} (${tanggal(b.departure.departureDate)})${b.agent ? ` · agen: ${b.agent.displayName}` : ""}${b.leadId ? ` · dari lead #${b.leadId}` : ""}`}
-                  action={uang ? <span className="text-sm font-extrabold text-navy-900">{rupiah(b.netAmount)}</span> : undefined}
+                  action={uang ? <span className="text-sm font-extrabold text-pine-900">{rupiah(b.netAmount)}</span> : undefined}
                 />
                 <div className="grid gap-4 px-5 py-4 lg:grid-cols-3">
                   <div className="lg:col-span-2">
                     <div className="flex flex-wrap gap-1.5">
                       {b.pilgrims.map((bp) => (
-                        <Link key={bp.id} href={`/app/jamaah/${bp.pilgrimId}`} className="rounded-full bg-navy-50 px-2.5 py-1 text-[11px] font-semibold text-navy-700 ring-1 ring-inset ring-navy-100 hover:bg-navy-100">
+                        <Link key={bp.id} href={`/app/jamaah/${bp.pilgrimId}`} className="rounded-full bg-pine-50 px-2.5 py-1 text-[11px] font-semibold text-pine-700 ring-1 ring-inset ring-pine-100 hover:bg-pine-100">
                           {bp.pilgrim.fullName} · {rupiah(bp.priceAmount)}
                         </Link>
                       ))}
@@ -127,7 +127,7 @@ export default async function BookingPage({
                 </div>
                 {invoiceAktif ? (
                   <div className="border-t border-slate-100 px-5 py-3 text-[11px] text-slate-500">
-                    Invoice <span className="font-mono font-bold text-navy-700">{invoiceAktif.number}</span> ·
+                    Invoice <span className="font-mono font-bold text-pine-700">{invoiceAktif.number}</span> ·
                     total {uang ? rupiah(invoiceAktif.totalAmount) : "—"} · jatuh tempo {tanggal(invoiceAktif.dueAt)} ·
                     bukti pembayaran: {invoiceAktif.receipts.length > 0 ? invoiceAktif.receipts.map((r) => `${r.number} (${label(r.verificationStatus)})`).join(", ") : "belum ada"}
                     {uang === false ? "" : ""}

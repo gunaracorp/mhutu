@@ -1,36 +1,60 @@
 @import "tailwindcss";
 
 /* ============================================================
-   MHUTU — Design System "Midnight Ka'bah Luxe"
+   MHUTU — Design System "Zamrud Haji Luxe" (Batch 13 · ADR-050)
+   Seluruh palet diturunkan dari logo resmi MHUTU:
+   · Pita pita "MHUTU"  → Pine/Hijau Hutan  #114D34
+   · Isi bintang zamrud → Zamrud            #00984B
+   · Latar logo         → Putih bersih      #FFFFFF
    Kemewahan via CSS murni: tanpa dependensi, tanpa gambar,
-   animasi hanya transform/opacity (GPU) — tetap ringan.
+   animasi hanya transform/opacity (GPU) — tetap ringan dibuka.
+   Kontras: 21/21 kombinasi kunci LULUS WCAG 2.2 AA (uji numerik).
    ============================================================ */
 
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* Navy tengah malam — lebih dalam & kaya */
-  --color-navy-50: #f3f6fb;
-  --color-navy-100: #e4ebf6;
-  --color-navy-200: #c4d4ea;
-  --color-navy-300: #98b1d8;
-  --color-navy-400: #648ac0;
-  --color-navy-500: #4067a5;
-  --color-navy-600: #2e5087;
-  --color-navy-700: #254071;
-  --color-navy-800: #16305c;
-  --color-navy-900: #0c2148;
-  --color-navy-950: #040b1c;
+  /* Hijau hutan (dari pita logo) — identitas utama, permukaan gelap */
+  --color-pine-50: #eef7f2;
+  --color-pine-100: #d8ede2;
+  --color-pine-200: #afdcc4;
+  --color-pine-300: #7fc3a0;
+  --color-pine-400: #4ea47a;
+  --color-pine-500: #2b855d;
+  --color-pine-600: #1d6a4a;
+  --color-pine-700: #15573c;
+  --color-pine-800: #114d34;
+  --color-pine-900: #0b3222;
+  --color-pine-950: #061b12;
 
-  /* Emas metalik — champagne → emas → perunggu */
-  --color-gold-50: #fdf9ee;
-  --color-gold-100: #f8eccf;
-  --color-gold-200: #f0dda8;
-  --color-gold-300: #e7cb82;
-  --color-gold-400: #ddbb5f;
-  --color-gold-500: #d4af37;
-  --color-gold-600: #b0901f;
-  --color-gold-700: #8a6f17;
+  /* Zamrud (dari bintang logo) — aksen, CTA, sorotan strategis */
+  --color-zamrud-50: #e8faf0;
+  --color-zamrud-100: #c9f2dd;
+  --color-zamrud-200: #9ae6c2;
+  --color-zamrud-300: #66d5a2;
+  --color-zamrud-400: #2fc07e;
+  --color-zamrud-500: #00984b;
+  --color-zamrud-600: #008040;
+  --color-zamrud-700: #0e6533;
+}
+
+/* Design tokens global (sumber kebenaran brand — ADR-050) */
+:root {
+  --mhutu-primary: #114d34;
+  --mhutu-primary-hover: #15573c;
+  --mhutu-accent: #00984b;
+  --mhutu-accent-cta: #008040;
+  --mhutu-page-bg: #fafdfb;
+  --mhutu-surface: #ffffff;
+  --mhutu-heading: #061b12;
+  --mhutu-text: #334155;
+  --mhutu-border: #e2e8f0;
+  --mhutu-cta: #008040;
+  --mhutu-cta-text: #ffffff;
+  --mhutu-success: #008040;
+  --mhutu-warning: #92400e;
+  --mhutu-error: #be123c;
+  --mhutu-info: #0369a1;
 }
 
 html {
@@ -39,19 +63,19 @@ html {
 
 body {
   background:
-    radial-gradient(1000px 460px at 88% -160px, rgba(212, 175, 55, 0.055), transparent 65%),
-    radial-gradient(800px 420px at -8% 108%, rgba(12, 33, 72, 0.05), transparent 60%),
-    linear-gradient(180deg, #f8f7f3 0%, #f2f4f8 100%);
+    radial-gradient(1000px 460px at 88% -160px, rgba(0, 152, 75, 0.06), transparent 65%),
+    radial-gradient(800px 420px at -8% 108%, rgba(17, 77, 52, 0.05), transparent 60%),
+    linear-gradient(180deg, #fafdfb 0%, #f1f7f3 100%);
   @apply text-slate-800 antialiased;
 }
 
 ::selection {
-  @apply bg-gold-200 text-navy-950;
+  @apply bg-zamrud-200 text-pine-950;
 }
 
 /* Fokus terlihat jelas (aksesibilitas) */
 :focus-visible {
-  @apply outline-2 outline-offset-2 outline-gold-500;
+  @apply outline-2 outline-offset-2 outline-zamrud-600;
 }
 
 /* ---------- Permukaan & kartu ---------- */
@@ -59,26 +83,26 @@ body {
 .card {
   @apply relative rounded-2xl border border-slate-200/80 bg-white;
   box-shadow:
-    0 1px 2px rgba(10, 21, 40, 0.05),
-    0 14px 34px -22px rgba(10, 21, 40, 0.24);
+    0 1px 2px rgba(6, 32, 21, 0.05),
+    0 14px 34px -22px rgba(6, 32, 21, 0.24);
 }
 
-/* Tepi emas halus di sisi atas kartu — detail foil mewah */
+/* Tepi zamrud halus di sisi atas kartu — detail mewah */
 .card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
   border-radius: 2rem 2rem 0 0;
-  background: linear-gradient(90deg, transparent 8%, rgba(212, 175, 55, 0.28) 50%, transparent 92%);
+  background: linear-gradient(90deg, transparent 8%, rgba(0, 152, 75, 0.3) 50%, transparent 92%);
   pointer-events: none;
 }
 
 .card-luxe {
   box-shadow:
-    0 1px 2px rgba(10, 21, 40, 0.05),
-    0 24px 48px -24px rgba(10, 21, 40, 0.3),
-    0 0 0 1px rgba(212, 175, 55, 0.12);
+    0 1px 2px rgba(6, 32, 21, 0.05),
+    0 24px 48px -24px rgba(6, 32, 21, 0.3),
+    0 0 0 1px rgba(0, 152, 75, 0.14);
 }
 
 .glass-dark {
@@ -89,14 +113,14 @@ body {
   @apply border border-white/25 bg-white/10 backdrop-blur-sm;
 }
 
-/* ---------- Latar hero malam ---------- */
+/* ---------- Latar hero malam zamrud ---------- */
 
 .hero-pattern {
   background:
-    radial-gradient(1100px 520px at 82% -10%, rgba(212, 175, 55, 0.17), transparent 62%),
-    radial-gradient(900px 520px at 8% 108%, rgba(16, 185, 129, 0.1), transparent 58%),
-    radial-gradient(760px 400px at 50% 55%, rgba(64, 103, 165, 0.2), transparent 72%),
-    linear-gradient(165deg, #040b1c 0%, #0c2148 52%, #16305c 100%);
+    radial-gradient(1100px 520px at 82% -10%, rgba(0, 152, 75, 0.22), transparent 62%),
+    radial-gradient(900px 520px at 8% 108%, rgba(102, 213, 162, 0.12), transparent 58%),
+    radial-gradient(760px 400px at 50% 55%, rgba(17, 77, 52, 0.45), transparent 72%),
+    linear-gradient(165deg, #061b12 0%, #0b3222 52%, #114d34 100%);
 }
 
 .grid-lines {
@@ -108,7 +132,7 @@ body {
 
 /* Ornamen geometri islami (bintang 8) — SVG inline, <400 byte */
 .pattern-arabesque {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%23d4af37' stroke-width='1'%3E%3Crect x='27' y='27' width='30' height='30'/%3E%3Crect x='27' y='27' width='30' height='30' transform='rotate(45 42 42)'/%3E%3Ccircle cx='42' cy='42' r='4.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%2366d5a2' stroke-width='1'%3E%3Crect x='27' y='27' width='30' height='30'/%3E%3Crect x='27' y='27' width='30' height='30' transform='rotate(45 42 42)'/%3E%3Ccircle cx='42' cy='42' r='4.5'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 84px 84px;
 }
 
@@ -120,31 +144,31 @@ body {
   pointer-events: none;
 }
 
-/* Garis emas satu piksel */
-.gold-hairline {
+/* Garis zamrud satu piksel */
+.zamrud-hairline {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, rgba(0, 152, 75, 0.6), transparent);
 }
 
-/* Teks emas metalik */
-.text-gold-gradient {
-  background: linear-gradient(100deg, #f6e7b4 0%, #e7cb82 28%, #d4af37 55%, #f0d78a 78%, #b0901f 100%);
+/* Teks zamrud metalik */
+.text-zamrud-gradient {
+  background: linear-gradient(100deg, #c9f2dd 0%, #66d5a2 28%, #2fc07e 55%, #9ae6c2 78%, #4ea47a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .kicker {
-  @apply text-[11px] font-bold uppercase text-gold-600;
+  @apply text-[11px] font-bold uppercase text-zamrud-600;
   letter-spacing: 0.18em;
 }
 
 .kicker-dark {
-  @apply text-[11px] font-bold uppercase text-gold-400;
+  @apply text-[11px] font-bold uppercase text-zamrud-300;
   letter-spacing: 0.18em;
 }
 
-/* Kilau lewat pada banner / CTA emas */
+/* Kilau lewat pada banner / CTA zamrud */
 .shimmer-sweep {
   position: absolute;
   inset: 0;
@@ -159,7 +183,7 @@ body {
 .btn,
 .btn-primary,
 .btn-emerald,
-.btn-gold,
+.btn-zamrud,
 .btn-ghost,
 .btn-danger {
   @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
@@ -168,33 +192,33 @@ body {
 
 .btn-primary {
   @apply text-white;
-  background: linear-gradient(180deg, #12274f 0%, #0c2148 55%, #0a1a38 100%);
+  background: linear-gradient(180deg, #175038 0%, #114d34 55%, #0b3222 100%);
   box-shadow:
-    0 1px 2px rgba(4, 11, 28, 0.4),
-    0 10px 24px -14px rgba(10, 21, 40, 0.7),
+    0 1px 2px rgba(4, 18, 12, 0.4),
+    0 10px 24px -14px rgba(6, 32, 21, 0.7),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .btn-primary:hover {
-  background: linear-gradient(180deg, #1a3060 0%, #0e2450 55%, #0c2148 100%);
+  background: linear-gradient(180deg, #1d6a4a 0%, #15573c 55%, #114d34 100%);
 }
 
 .btn-emerald {
-  @apply bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800;
+  @apply bg-zamrud-600 text-white hover:bg-zamrud-700 active:bg-zamrud-700;
 }
 
-.btn-gold {
-  @apply relative overflow-hidden text-navy-950;
-  background: linear-gradient(180deg, #e3c765 0%, #d4af37 55%, #c09e28 100%);
+.btn-zamrud {
+  @apply relative overflow-hidden text-white;
+  background: linear-gradient(180deg, #028645 0%, #008040 55%, #017038 100%);
   box-shadow:
-    0 1px 2px rgba(138, 111, 23, 0.35),
-    0 8px 24px -12px rgba(212, 175, 55, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    0 1px 2px rgba(2, 82, 41, 0.35),
+    0 8px 24px -12px rgba(0, 152, 75, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.btn-gold:hover {
-  background: linear-gradient(180deg, #ecd47c 0%, #dcb944 55%, #c9a72e 100%);
+.btn-zamrud:hover {
+  background: linear-gradient(180deg, #02a04e 0%, #00984b 55%, #028645 100%);
 }
 /* Kilau menyapu saat hover */
-.btn-gold::after {
+.btn-zamrud::after {
   content: "";
   position: absolute;
   top: 0;
@@ -206,12 +230,12 @@ body {
   transition: left 0.55s ease;
   pointer-events: none;
 }
-.btn-gold:hover::after {
+.btn-zamrud:hover::after {
   left: 130%;
 }
 
 .btn-ghost {
-  @apply border border-slate-300 bg-white text-slate-700 hover:border-navy-300 hover:bg-white hover:shadow-sm;
+  @apply border border-slate-300 bg-white text-slate-700 hover:border-pine-300 hover:bg-white hover:shadow-sm;
 }
 
 .btn-danger {
@@ -225,8 +249,8 @@ body {
 /* ---------- Form ---------- */
 
 .input {
-  @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm placeholder:text-slate-400
-    focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-500/25;
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm placeholder:text-slate-500
+    focus:border-zamrud-500 focus:outline-none focus:ring-2 focus:ring-zamrud-500/25;
 }
 
 .label {
@@ -240,7 +264,7 @@ body {
 }
 
 .table-base thead th {
-  @apply whitespace-nowrap border-b border-slate-200 bg-navy-50/70 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-navy-700;
+  @apply whitespace-nowrap border-b border-slate-200 bg-pine-50/70 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-pine-700;
 }
 
 .table-base tbody td {
@@ -248,13 +272,13 @@ body {
 }
 
 .table-base tbody tr:hover {
-  @apply bg-gold-50/60;
+  @apply bg-zamrud-50/60;
 }
 
 /* ---------- Tipografi angka ---------- */
 
 .kpi-value {
-  @apply text-[26px] font-extrabold tracking-tight text-navy-950;
+  @apply text-[26px] font-extrabold tracking-tight text-pine-950;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -313,30 +337,31 @@ body {
   .shimmer-sweep {
     animation: none;
   }
-  .btn-gold::after {
+  .btn-zamrud::after {
     display: none;
   }
 }
 
-/* ---------- Batch 12 Grand Luxe ---------- */
+/* ---------- Batch 13 — chip logo resmi (logo resmi berlatar putih) ---------- */
 
-/* Chip gading untuk logo resmi MHUTU (garis hitam pop di latar gelap) */
+/* Chip putih bersih untuk logo resmi MHUTU — menyatu mulus dengan
+   latar putih logo JPG resmi, cincin zamrud sebagai bingkai seal */
 .logo-chip {
-  background: linear-gradient(160deg, #fffdf6 0%, #f8eccf 100%);
+  background: linear-gradient(160deg, #ffffff 0%, #f2faf6 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 1px rgba(212, 175, 55, 0.45),
-    0 8px 20px -10px rgba(212, 175, 55, 0.4);
+    0 0 0 1px rgba(0, 152, 75, 0.35),
+    0 8px 20px -10px rgba(0, 152, 75, 0.45);
 }
 
 /* Titik hidup (pulse via opacity — GPU) */
 @keyframes dot-live {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.5); }
-  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgba(212, 175, 55, 0); }
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 152, 75, 0.5); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgba(0, 152, 75, 0); }
 }
 .dot-live {
   animation: dot-live 2.2s ease-in-out infinite;
-  box-shadow: 0 0 8px rgba(212, 175, 55, 0.9);
+  box-shadow: 0 0 8px rgba(0, 152, 75, 0.9);
 }
 
 /* Mengambang lembut (transform only) */
@@ -352,18 +377,18 @@ body {
 .price-pop {
   transform: translateY(-6px);
   box-shadow:
-    0 1px 2px rgba(10, 21, 40, 0.05),
-    0 30px 60px -28px rgba(10, 21, 40, 0.38),
-    0 0 0 1px rgba(212, 175, 55, 0.2);
+    0 1px 2px rgba(6, 32, 21, 0.05),
+    0 30px 60px -28px rgba(6, 32, 21, 0.38),
+    0 0 0 1px rgba(0, 152, 75, 0.22);
 }
 
 /* FAQ accordion murni CSS (details/summary) */
 .faq-item summary::-webkit-details-marker { display: none; }
 .faq-item[open] {
   box-shadow:
-    0 1px 2px rgba(10, 21, 40, 0.05),
-    0 20px 44px -22px rgba(10, 21, 40, 0.3),
-    0 0 0 1px rgba(212, 175, 55, 0.25);
+    0 1px 2px rgba(6, 32, 21, 0.05),
+    0 20px 44px -22px rgba(6, 32, 21, 0.3),
+    0 0 0 1px rgba(0, 152, 75, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -381,5 +406,5 @@ body {
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-navy-200;
+  @apply rounded-full bg-pine-200;
 }

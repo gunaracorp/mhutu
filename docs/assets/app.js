@@ -378,13 +378,13 @@
         ${state.packages.map((p) => `
           <div class="card" style="padding:20px">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-              <div><h3 style="font-size:15px;color:var(--navy-950)">${p.name}</h3><div class="mut mono" style="margin-top:2px">${p.code} · ${p.days} hari</div></div>
+              <div><h3 style="font-size:15px;color:var(--pine-950)">${p.name}</h3><div class="mut mono" style="margin-top:2px">${p.code} · ${p.days} hari</div></div>
               ${badge(p.status)}
             </div>
             <p class="mut" style="margin-top:8px">${p.desc}</p>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
               <div class="cell-strong" style="font-size:17px">${money(p.price)}</div>
-              <span class="badge b-navy">${p.type.replace("_", " ").toUpperCase()}</span>
+              <span class="badge b-pine">${p.type.replace("_", " ").toUpperCase()}</span>
             </div>
           </div>`).join("")}
       </div>`;
@@ -549,7 +549,7 @@
         <td><div class="cell-strong">${a.name}</div><div class="cell-sub mono">${a.code}${a.status !== "aktif" ? " · nonaktif" : ""}</div></td>
         <td class="mut">${a.mode === "rate_bps" ? (a.rateBps / 100).toLocaleString("id-ID") + "% dari nilai terekonsiliasi" : a.mode === "fixed" ? "Nominal tetap per jamaah" : "Tingkatan bertingkat (kumulatif penjualan)"}${a.mode === "tiered" && t ? ` <span class="badge b-violet">${t.name} · ${(t.rateBps / 100).toLocaleString("id-ID")}%</span>` : ""}</td>
         <td class="r cell-strong">${money(kum)}</td>
-        <td>${a.target ? `<div style="min-width:150px"><div class="mut" style="font-size:11px">${pct}% dari ${money(a.target)}</div><div style="height:7px;border-radius:99px;background:var(--slate-200);margin-top:4px"><div style="height:7px;border-radius:99px;background:${kum >= a.target ? "var(--emerald-500)" : "var(--navy-500)"};width:${pct}%"></div></div></div>` : '<span class="mut">tanpa target</span>'}</td>
+        <td>${a.target ? `<div style="min-width:150px"><div class="mut" style="font-size:11px">${pct}% dari ${money(a.target)}</div><div style="height:7px;border-radius:99px;background:var(--slate-200);margin-top:4px"><div style="height:7px;border-radius:99px;background:${kum >= a.target ? "var(--emerald-500)" : "var(--pine-500)"};width:${pct}%"></div></div></div>` : '<span class="mut">tanpa target</span>'}</td>
         <td class="r" style="color:var(--amber-800);font-weight:700">${money(ks.filter((k) => k.status === "accrued").reduce((s, k) => s + k.amount, 0))}</td>
         <td class="r" style="color:var(--emerald-700);font-weight:700">${money(ks.filter((k) => k.status === "paid").reduce((s, k) => s + k.amount, 0))}</td>
       </tr>`;
@@ -684,7 +684,7 @@
           <div class="card-head"><div><h3>Penerimaan terekonsiliasi — 6 bulan terakhir</h3><p>Dari receipt berstatus terekonsiliasi (kas masuk terverifikasi).</p></div></div>
           <div style="padding:18px 20px">
             <div style="display:flex;align-items:flex-end;gap:12px;height:150px">
-              ${perBulan.map((b) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0"><span class="mut" style="font-size:10px;font-weight:700">${b.total > 0 ? money(b.total) : "—"}</span><div style="width:100%;max-width:56px;display:flex;align-items:flex-end;justify-content:center"><div style="width:100%;height:${Math.max(4, Math.round((b.total / maxB) * 110))}px;border-radius:8px 8px 0 0;background:linear-gradient(to top,var(--navy-700),var(--navy-500))" title="${b.label}"></div></div><span class="mut" style="font-size:10px">${b.label}</span></div>`).join("")}
+              ${perBulan.map((b) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0"><span class="mut" style="font-size:10px;font-weight:700">${b.total > 0 ? money(b.total) : "—"}</span><div style="width:100%;max-width:56px;display:flex;align-items:flex-end;justify-content:center"><div style="width:100%;height:${Math.max(4, Math.round((b.total / maxB) * 110))}px;border-radius:8px 8px 0 0;background:linear-gradient(to top,var(--pine-700),var(--pine-500))" title="${b.label}"></div></div><span class="mut" style="font-size:10px">${b.label}</span></div>`).join("")}
             </div>
           </div>
         </div>
@@ -1276,7 +1276,7 @@
       const ov = document.createElement("div");
       ov.className = "slip-overlay";
       ov.innerHTML = `<div class="slip-print">
-        <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--navy-900);padding-bottom:12px">
+        <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--pine-900);padding-bottom:12px">
           <div><h2>SLIP KOMISI AGEN</h2><div class="mono mut" style="font-size:12px">SLIP/${k.number.replace("KMS-", "KMS/")}</div></div>
           <div style="text-align:right"><b>${state.tenant.name}</b><div class="mut" style="font-size:12px">Diterbitkan: 18 Des 2026</div><div class="badge b-amber">DATA DEMO SINTETIS</div></div>
         </div>
@@ -1288,7 +1288,7 @@
           <tr><td class="mut">Rate</td><td>${k.rateBps ? (k.rateBps / 100).toLocaleString("id-ID") + "%" + (k.tierName ? " (tingkatan " + k.tierName + ")" : "") : "Nominal tetap"}</td></tr>
           <tr style="background:var(--slate-50)"><td><b>Komisi bruto</b></td><td><b>${rupiah(k.amount)}</b></td></tr>
           <tr><td class="mut">Potongan PPh 23 (${(a.taxBps / 100).toLocaleString("id-ID")}%)</td><td style="color:var(--rose-700)">− ${rupiah(pajak)}</td></tr>
-          <tr style="border-top:2px solid var(--navy-900)"><td><b>Netto diterima agen</b></td><td><b>${rupiah(k.amount - pajak)}</b></td></tr>
+          <tr style="border-top:2px solid var(--pine-900)"><td><b>Netto diterima agen</b></td><td><b>${rupiah(k.amount - pajak)}</b></td></tr>
           <tr><td class="mut">Status</td><td>${LABEL[k.status]}${k.payoutRef ? " · " + k.payoutRef : ""}${k.journalRef ? " · jurnal " + k.journalRef : ""}</td></tr>
         </table>
         <div class="mut" style="font-size:10.5px;margin-top:12px">PPh 23 dipotong oleh penyelenggara dan disetorkan ke kas negara — bukti potong tersedia pada modul Pajak. Slip dibuat otomatis dari akrual komisi bersumber penerimaan terekonsiliasi (double-entry, append-only) oleh ${u2.name}.</div>
@@ -1427,7 +1427,7 @@
       return `<a href="#/${p}" data-page="${p}" class="${route === p ? "active" : ""}">${icon(pg.icon)}<span>${label}</span></a>`;
     }).join("");
     $("#sidebar").innerHTML = `
-      <div class="side-brand"><img class="logo-img" src="assets/logo-mhutu.png" alt="Logo MHUTU" width="34" height="34" /><span style="color:#fff;font-weight:800;font-size:15px">MHUTU</span></div>
+      <div class="side-brand"><img class="logo-img" src="assets/logo-mhutu.jpg" alt="Logo MHUTU" width="34" height="34" /><span style="color:#fff;font-weight:800;font-size:15px">MHUTU</span></div>
       <div class="side-tenant"><b>${state.tenant.name}</b><span>Tenant aktif · ${state.tenant.slug}</span></div>
       <nav class="side-nav">${items}</nav>
       <div class="side-foot">

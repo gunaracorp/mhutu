@@ -96,7 +96,7 @@ export default async function HrisPage({
             <tbody>
               {employees.map((e) => (
                 <tr key={e.id}>
-                  <td className="font-mono text-xs font-bold text-navy-950">{e.employeeNo}</td>
+                  <td className="font-mono text-xs font-bold text-pine-950">{e.employeeNo}</td>
                   <td className="text-sm font-semibold">{e.fullName}</td>
                   <td className="text-xs text-slate-600">{e.position}</td>
                   <td className="text-xs text-slate-600">{e.department}</td>
@@ -130,7 +130,7 @@ export default async function HrisPage({
           </table>
         </div>
         <details className="border-t border-slate-100 px-5 py-4">
-          <summary className="cursor-pointer text-sm font-bold text-navy-900">+ Daftarkan karyawan</summary>
+          <summary className="cursor-pointer text-sm font-bold text-pine-900">+ Daftarkan karyawan</summary>
           <form action={tambahKaryawan} className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <input name="employeeNo" className="input text-xs" placeholder="No. karyawan (KRY-001) *" required />
             <input name="fullName" className="input text-xs" placeholder="Nama lengkap *" required />
@@ -229,7 +229,7 @@ export default async function HrisPage({
             <div className="flex flex-wrap items-end gap-3">
               {aktif.slice(0, 8).map((e) => (
                 <div key={e.id} className="rounded-lg border border-slate-200 px-3 py-2">
-                  <p className="text-[11px] font-bold text-navy-950">{e.employeeNo} {e.fullName}</p>
+                  <p className="text-[11px] font-bold text-pine-950">{e.employeeNo} {e.fullName}</p>
                   <p className="text-[10px] text-slate-500">pokok {rupiah(e.baseSalaryAmount)} · TER {e.pph21TerBps} bps</p>
                   <div className="mt-1 flex gap-1">
                     <input name={`allow_${e.id}`} type="number" min={0} defaultValue={0} className="input !w-24 !px-2 !py-1 text-[11px]" aria-label={`Tunjangan ${e.fullName}`} />
@@ -296,7 +296,7 @@ export default async function HrisPage({
                   <td>
                     {c.screeningScore != null ? (
                       <details>
-                        <summary className="cursor-pointer list-none"><span className="rounded-full bg-navy-900 px-2 py-0.5 text-[11px] font-bold text-white">{c.screeningScore}/100</span> <span className="text-[10px] text-slate-400">faktor?</span></summary>
+                        <summary className="cursor-pointer list-none"><span className="rounded-full bg-pine-900 px-2 py-0.5 text-[11px] font-bold text-white">{c.screeningScore}/100</span> <span className="text-[10px] text-slate-400">faktor?</span></summary>
                         <p className="mt-1 max-w-md rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-slate-600">{c.screeningDetail}</p>
                       </details>
                     ) : "—"}

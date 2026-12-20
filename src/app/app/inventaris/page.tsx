@@ -130,8 +130,8 @@ export default async function InventarisPage({
               <tbody>
                 {items.map((it) => (
                   <tr key={it.id}>
-                    <td className="font-mono text-xs font-bold text-navy-900">{it.sku}</td>
-                    <td><p className="text-sm font-semibold text-navy-950">{it.name}</p><p className="text-[11px] text-slate-400">{it.unit}</p></td>
+                    <td className="font-mono text-xs font-bold text-pine-900">{it.sku}</td>
+                    <td><p className="text-sm font-semibold text-pine-950">{it.name}</p><p className="text-[11px] text-slate-400">{it.unit}</p></td>
                     <td className="text-right">
                       <span className={`text-sm font-bold ${it.qtyOnHand <= it.reorderPoint ? "text-rose-700" : "text-emerald-700"}`}>{it.qtyOnHand}</span>
                     </td>
@@ -162,7 +162,7 @@ export default async function InventarisPage({
           </div>
         )}
         <details className="border-t border-slate-100 bg-slate-50/50">
-          <summary className="cursor-pointer px-5 py-3 text-xs font-bold text-navy-900">+ Daftarkan item baru</summary>
+          <summary className="cursor-pointer px-5 py-3 text-xs font-bold text-pine-900">+ Daftarkan item baru</summary>
           <form action={tambahItem} className="grid gap-3 px-5 py-4 sm:grid-cols-6">
             <input name="sku" className="input" placeholder="SKU cth. KIT-UMR" />
             <input name="name" className="input sm:col-span-2" placeholder="Nama item cth. Koper 25kg" />
@@ -184,8 +184,8 @@ export default async function InventarisPage({
         <div className="grid gap-4 px-5 pb-4 sm:grid-cols-2 lg:grid-cols-3">
           {saldoPerGudang.map(({ gudang, total }) => (
             <div key={gudang.id} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <p className="text-sm font-bold text-navy-950">{gudang.code} — {gudang.name}</p>
-              <p className="mt-1 text-xs text-slate-500">Total unit (Σ semua item): <b className="text-navy-950">{total}</b></p>
+              <p className="text-sm font-bold text-pine-950">{gudang.code} — {gudang.name}</p>
+              <p className="mt-1 text-xs text-slate-500">Total unit (Σ semua item): <b className="text-pine-950">{total}</b></p>
               <p className="text-[11px] text-slate-500">
                 {items.filter((it) => (saldoPerGudang.find((s) => s.gudang.id === gudang.id)?.perItem.get(it.id) ?? 0) > 0).slice(0, 4).map((it) => {
                   const sal = saldoPerGudang.find((s) => s.gudang.id === gudang.id)!.perItem.get(it.id) ?? 0;
@@ -236,7 +236,7 @@ export default async function InventarisPage({
 
         {/* Stock opname */}
         <details className="border-t border-slate-100 px-5 py-4">
-          <summary className="cursor-pointer text-sm font-bold text-navy-900">+ Stock opname (hitung fisik → penyesuaian append-only)</summary>
+          <summary className="cursor-pointer text-sm font-bold text-pine-900">+ Stock opname (hitung fisik → penyesuaian append-only)</summary>
           <form action={postingOpname} className="mt-4 grid gap-3">
             <div className="flex flex-wrap items-end gap-3">
               <div>
@@ -305,7 +305,7 @@ export default async function InventarisPage({
                 <tbody>
                   {r.rows.map((row) => (
                     <tr key={row.itemId}>
-                      <td><span className="font-mono text-xs font-bold text-navy-900">{row.sku}</span> <span className="text-sm">{row.name}</span></td>
+                      <td><span className="font-mono text-xs font-bold text-pine-900">{row.sku}</span> <span className="text-sm">{row.name}</span></td>
                       <td className="text-right text-sm">{row.qtyOnHand}</td>
                       <td className="text-right text-sm">{row.dibutuhkan}</td>
                       <td className={`text-right text-sm font-bold ${row.siap ? "text-emerald-700" : "text-rose-700"}`}>{row.selisih >= 0 ? `+${row.selisih}` : row.selisih}</td>
@@ -317,7 +317,7 @@ export default async function InventarisPage({
             </div>
           )}
           <details className="border-t border-slate-100 bg-slate-50/50">
-            <summary className="cursor-pointer px-5 py-3 text-xs font-bold text-navy-900">+ Atur kebutuhan kit per jamaah</summary>
+            <summary className="cursor-pointer px-5 py-3 text-xs font-bold text-pine-900">+ Atur kebutuhan kit per jamaah</summary>
             <form action={simpanKit} className="grid gap-3 px-5 py-4 sm:grid-cols-5">
               <input type="hidden" name="departureId" value={r.departure.id} />
               <select name="itemId" className="input sm:col-span-2">

@@ -136,7 +136,7 @@ export default async function PengadaanPage({
 
             {/* Aksi: baris baru + GR */}
             <details className="border-t border-slate-100 px-5 py-4">
-              <summary className="cursor-pointer text-sm font-bold text-navy-900">Aksi: tambah baris PO / posting GR</summary>
+              <summary className="cursor-pointer text-sm font-bold text-pine-900">Aksi: tambah baris PO / posting GR</summary>
               <div className="mt-4 grid gap-6 lg:grid-cols-2">
                 <form action={tambahBarisPo} className="grid gap-3 sm:grid-cols-2 rounded-xl border border-slate-200 p-4">
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-500 sm:col-span-2">Baris baru ke PO</p>
@@ -263,7 +263,7 @@ export default async function PengadaanPage({
             <tbody>
               {faktur.map((f) => (
                 <tr key={f.id}>
-                  <td className="font-mono text-xs font-bold text-navy-950">{f.number}</td>
+                  <td className="font-mono text-xs font-bold text-pine-950">{f.number}</td>
                   <td className="font-mono text-[10px] text-slate-500">{f.note?.match(/Terdaftar sistem ([\w-]+)/)?.[1] ?? "—"}</td>
                   <td className="text-sm">{f.supplier.displayName}</td>
                   <td className="text-right text-sm font-bold">{rupiah(f.amount)}</td>

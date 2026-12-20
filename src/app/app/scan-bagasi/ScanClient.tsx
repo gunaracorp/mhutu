@@ -94,7 +94,7 @@ export default function ScanClient() {
           statusKamera === "hidup" ? (
             <button type="button" onClick={matikanKamera} className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-500">Matikan kamera</button>
           ) : (
-            <button type="button" onClick={hidupkanKamera} className="rounded-xl bg-navy-900 px-4 py-2 text-sm font-bold text-white hover:bg-navy-800">Hidupkan kamera</button>
+            <button type="button" onClick={hidupkanKamera} className="rounded-xl bg-pine-900 px-4 py-2 text-sm font-bold text-white hover:bg-pine-800">Hidupkan kamera</button>
           )
         ) : kameraTersedia === false ? (
           <span className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200">

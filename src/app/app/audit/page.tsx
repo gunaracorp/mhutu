@@ -10,7 +10,7 @@ import { jalankanPurgeManual, buatArsipAudit } from "./actions";
 export const metadata = { title: "Audit & Outbox" };
 
 const WAKTU_KATEGORI: Record<string, { label: string; tone: string }> = {
-  BOOKING_CREATED: { label: "Booking dibuat", tone: "bg-navy-100 text-navy-800" },
+  BOOKING_CREATED: { label: "Booking dibuat", tone: "bg-pine-100 text-pine-800" },
   BOOKING_CONFIRMED: { label: "Booking dikonfirmasi", tone: "bg-emerald-100 text-emerald-800" },
   BOOKING_CANCELLED: { label: "Booking dibatalkan", tone: "bg-rose-100 text-rose-700" },
   BOOKING_COMPLETED: { label: "Booking selesai", tone: "bg-emerald-100 text-emerald-800" },
@@ -24,10 +24,10 @@ const WAKTU_KATEGORI: Record<string, { label: string; tone: string }> = {
   DOCUMENT_SUBMITTED: { label: "Dokumen diajukan", tone: "bg-amber-100 text-amber-800" },
   READINESS_UPDATED: { label: "Readiness diperbarui", tone: "bg-violet-100 text-violet-800" },
   DEPARTURE_STATUS_CHANGED: { label: "Status keberangkatan", tone: "bg-violet-100 text-violet-800" },
-  LEAD_CREATED: { label: "Lead dibuat", tone: "bg-navy-100 text-navy-800" },
+  LEAD_CREATED: { label: "Lead dibuat", tone: "bg-pine-100 text-pine-800" },
   LEAD_STATUS_CHANGED: { label: "Status lead", tone: "bg-sky-100 text-sky-800" },
   LEAD_CONVERTED: { label: "Lead dikonversi", tone: "bg-emerald-100 text-emerald-800" },
-  LICENSE_REVIEWED: { label: "Izin ditinjau", tone: "bg-gold-100 text-gold-700" },
+  LICENSE_REVIEWED: { label: "Izin ditinjau", tone: "bg-zamrud-100 text-zamrud-700" },
   COMPLIANCE_TASK_DONE: { label: "Tugas kepatuhan selesai", tone: "bg-emerald-100 text-emerald-800" },
   DEMO_LOGIN: { label: "Login demo", tone: "bg-slate-200 text-slate-700" },
   // Batch 11 — keamanan & arsip (ADR-047/048)
@@ -42,12 +42,12 @@ const WAKTU_KATEGORI: Record<string, { label: string; tone: string }> = {
   MFA_LOGIN_GAGAL: { label: "Verifikasi MFA gagal", tone: "bg-rose-100 text-rose-700" },
   MFA_STATE_RUSAK: { label: "Secret MFA rusak (fail-closed)", tone: "bg-rose-100 text-rose-700" },
   PASSWORD_CHANGED: { label: "Kata sandi diganti", tone: "bg-violet-100 text-violet-800" },
-  AUDIT_ARCHIVED: { label: "Arsip audit dibuat", tone: "bg-gold-100 text-gold-700" },
+  AUDIT_ARCHIVED: { label: "Arsip audit dibuat", tone: "bg-zamrud-100 text-zamrud-700" },
   // Batch 4.5
   POLICY_CREATED: { label: "Kebijakan didaftarkan", tone: "bg-violet-100 text-violet-800" },
-  POLICY_REVIEWED: { label: "Kebijakan ditinjau", tone: "bg-gold-100 text-gold-700" },
+  POLICY_REVIEWED: { label: "Kebijakan ditinjau", tone: "bg-zamrud-100 text-zamrud-700" },
   SUPPLIER_CREATED: { label: "Pemasok didaftarkan", tone: "bg-sky-100 text-sky-800" },
-  SUPPLIER_ORDER_CREATED: { label: "PO pemasok dibuat", tone: "bg-navy-100 text-navy-800" },
+  SUPPLIER_ORDER_CREATED: { label: "PO pemasok dibuat", tone: "bg-pine-100 text-pine-800" },
   SUPPLIER_ORDER_STATUS: { label: "Status PO pemasok", tone: "bg-indigo-100 text-indigo-800" },
   CASE_OPENED: { label: "Kasus dibuka", tone: "bg-rose-100 text-rose-700" },
   CASE_UPDATED: { label: "Kasus diperbarui", tone: "bg-amber-100 text-amber-800" },
@@ -148,9 +148,9 @@ export default async function AuditPage({
           }
         />
         <dl className="grid gap-3 px-5 py-4 sm:grid-cols-3">
-          <div><dt className="text-[11px] font-bold uppercase text-slate-400">Event berantai</dt><dd className="mt-0.5 text-sm font-extrabold text-navy-950">{chain.checked}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase text-slate-400">Event berantai</dt><dd className="mt-0.5 text-sm font-extrabold text-pine-950">{chain.checked}</dd></div>
           <div><dt className="text-[11px] font-bold uppercase text-slate-400">Legacy (pra-rantai)</dt><dd className="mt-0.5 text-sm font-extrabold text-slate-500">{chain.legacy}</dd></div>
-          <div><dt className="text-[11px] font-bold uppercase text-slate-400">Status</dt><dd className="mt-0.5 text-sm font-extrabold text-navy-950">{chain.reason}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase text-slate-400">Status</dt><dd className="mt-0.5 text-sm font-extrabold text-pine-950">{chain.reason}</dd></div>
         </dl>
         <p className="border-t border-slate-100 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
           Produksi: tabel audit hanya diberi hak INSERT/SELECT (tanpa UPDATE/DELETE) dan verifikasi rantai dijadwalkan berkala — hasil diverifikasi juga masuk rantai.
@@ -177,7 +177,7 @@ export default async function AuditPage({
                       <td className="text-[11px] font-bold text-slate-400">{a.entryNo ?? "—"}</td>
                       <td className="whitespace-nowrap text-xs text-slate-600">{tanggalWaktu(a.occurredAt)}</td>
                       <td>
-                        <p className="text-xs font-bold text-navy-950">{a.actorName}</p>
+                        <p className="text-xs font-bold text-pine-950">{a.actorName}</p>
                         <p className="text-[10px] font-semibold uppercase text-slate-400">{a.actorRole}</p>
                       </td>
                       <td>
@@ -216,7 +216,7 @@ export default async function AuditPage({
               <tbody>
                 {outbox.map((o) => (
                   <tr key={o.id}>
-                    <td className="font-mono text-xs font-bold text-navy-900">{o.eventType}</td>
+                    <td className="font-mono text-xs font-bold text-pine-900">{o.eventType}</td>
                     <td className="text-xs text-slate-600">{o.aggregateType} · {o.aggregateId}</td>
                     <td className="max-w-xs truncate font-mono text-[10px] text-slate-500">{o.payload}</td>
                     <td><Badge s={o.status} /></td>
@@ -249,15 +249,15 @@ export default async function AuditPage({
         <dl className="grid gap-3 px-5 py-4 sm:grid-cols-3">
           <div>
             <dt className="text-[11px] font-bold uppercase text-slate-400">Outbox selesai (≤ {jendela.outbox} hari)</dt>
-            <dd className="mt-0.5 text-sm font-extrabold text-navy-950">{kandidat.outbox} kandidat</dd>
+            <dd className="mt-0.5 text-sm font-extrabold text-pine-950">{kandidat.outbox} kandidat</dd>
           </div>
           <div>
             <dt className="text-[11px] font-bold uppercase text-slate-400">OTP kedaluwarsa (≤ {jendela.otp} hari)</dt>
-            <dd className="mt-0.5 text-sm font-extrabold text-navy-950">{kandidat.otp} kandidat</dd>
+            <dd className="mt-0.5 text-sm font-extrabold text-pine-950">{kandidat.otp} kandidat</dd>
           </div>
           <div>
             <dt className="text-[11px] font-bold uppercase text-slate-400">Notifikasi terbaca (≤ {jendela.notif} hari)</dt>
-            <dd className="mt-0.5 text-sm font-extrabold text-navy-950">{kandidat.notif} kandidat</dd>
+            <dd className="mt-0.5 text-sm font-extrabold text-pine-950">{kandidat.notif} kandidat</dd>
           </div>
         </dl>
         <p className="border-t border-slate-100 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
@@ -273,7 +273,7 @@ export default async function AuditPage({
                 {retentionRuns.map((r) => (
                   <tr key={r.id}>
                     <td className="whitespace-nowrap text-xs text-slate-600">{tanggalWaktu(r.ranAt)}</td>
-                    <td><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.mode === "cron" ? "bg-navy-100 text-navy-800" : "bg-gold-100 text-gold-700"}`}>{r.mode}</span></td>
+                    <td><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.mode === "cron" ? "bg-pine-100 text-pine-800" : "bg-zamrud-100 text-zamrud-700"}`}>{r.mode}</span></td>
                     <td className="text-xs">{r.outboxDeleted}</td>
                     <td className="text-xs">{r.otpDeleted}</td>
                     <td className="text-xs">{r.notificationDeleted}</td>
@@ -302,7 +302,7 @@ export default async function AuditPage({
                   placeholder="mis. Q4-2026"
                   pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}"
                   required
-                  className="w-36 rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-gold-500/60"
+                  className="w-36 rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-zamrud-500/60"
                 />
                 <button type="submit" className="btn-primary btn-sm">Buat arsip</button>
               </form>
@@ -320,7 +320,7 @@ export default async function AuditPage({
               <tbody>
                 {verifikasiArsipRows.map(({ arsip, hasil }) => (
                   <tr key={arsip.id}>
-                    <td className="font-mono text-xs font-bold text-navy-900">{arsip.label}</td>
+                    <td className="font-mono text-xs font-bold text-pine-900">{arsip.label}</td>
                     <td className="whitespace-nowrap text-xs text-slate-600">{arsip.firstEntryNo} – {arsip.lastEntryNo}</td>
                     <td className="text-xs">{arsip.eventCount}</td>
                     <td className="font-mono text-[10px] text-slate-500">{arsip.payloadSha256.slice(0, 16)}…</td>

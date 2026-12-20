@@ -44,14 +44,14 @@ export default async function PaketPage() {
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Harga terpublikasi</p>
                   {uang ? (
-                    <p className="mt-0.5 text-xl font-extrabold tracking-tight text-navy-950">{rupiah(pkg.publishedPriceAmount)}</p>
+                    <p className="mt-0.5 text-xl font-extrabold tracking-tight text-pine-950">{rupiah(pkg.publishedPriceAmount)}</p>
                   ) : (
                     <p className="mt-0.5 text-sm font-semibold text-slate-500">Tersembunyi untuk peran Anda</p>
                   )}
                   <p className="mt-1 text-xs text-slate-500">{pkg.durationDays} hari · {TIPE_LABEL[pkg.type] ?? pkg.type}</p>
                 </div>
-                <span className="rounded-xl bg-navy-50 px-3 py-2 text-center ring-1 ring-inset ring-navy-100">
-                  <span className="block text-lg font-extrabold text-navy-900">{pkg.departures.length}</span>
+                <span className="rounded-xl bg-pine-50 px-3 py-2 text-center ring-1 ring-inset ring-pine-100">
+                  <span className="block text-lg font-extrabold text-pine-900">{pkg.departures.length}</span>
                   <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">gelombang</span>
                 </span>
               </div>
@@ -63,8 +63,8 @@ export default async function PaketPage() {
                   {pkg.departures.map((d) => {
                     const sisa = d.capacity - d.reserved;
                     return (
-                      <Link key={d.id} href={`/app/keberangkatan/${d.id}`} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-navy-50">
-                        <span className="font-mono font-bold text-navy-800">{d.code}</span>
+                      <Link key={d.id} href={`/app/keberangkatan/${d.id}`} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-pine-50">
+                        <span className="font-mono font-bold text-pine-800">{d.code}</span>
                         <span className="text-slate-500">{tanggal(d.departureDate)}</span>
                         <span className={`font-bold ${sisa <= 3 ? "text-rose-600" : "text-emerald-700"}`}>{sisa} kursi</span>
                         <Badge s={d.status} />

@@ -62,11 +62,11 @@ export default async function JamaahPage({
             return (
               <Link key={p.id} href={`/app/jamaah/${p.id}`} className="card block p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-sm font-extrabold text-gold-400">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pine-900 text-sm font-extrabold text-zamrud-400">
                     {p.fullName.split(" ").map((w) => w[0]).slice(0, 2).join("")}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-navy-950">{p.fullName}</p>
+                    <p className="truncate text-sm font-bold text-pine-950">{p.fullName}</p>
                     <p className="text-xs text-slate-500">{p.phone ?? "—"}</p>
                   </div>
                 </div>

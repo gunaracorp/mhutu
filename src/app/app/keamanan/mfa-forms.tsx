@@ -54,7 +54,7 @@ export function KonfirmasiMfaForm() {
           inputMode="numeric"
           autoComplete="one-time-code"
           placeholder="123456"
-          className="w-40 rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm tracking-widest outline-none focus:ring-2 focus:ring-gold-500/60"
+          className="w-40 rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm tracking-widest outline-none focus:ring-2 focus:ring-zamrud-500/60"
         />
         <button
           type="submit"
@@ -88,7 +88,7 @@ export function BuatUlangKodeCadanganForm({ tersisa }: { tersisa: number }) {
           name="kode"
           inputMode="numeric"
           placeholder="123456"
-          className="w-40 rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm tracking-widest outline-none focus:ring-2 focus:ring-gold-500/60"
+          className="w-40 rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm tracking-widest outline-none focus:ring-2 focus:ring-zamrud-500/60"
         />
         <button
           type="submit"

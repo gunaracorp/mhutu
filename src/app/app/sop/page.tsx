@@ -60,7 +60,7 @@ export default async function SopPage({
                     <div key={s.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-navy-900">{s.version}</span>
+                          <span className="font-mono text-xs font-bold text-pine-900">{s.version}</span>
                           <Badge s={s.status} />
                           {s.effectiveFrom ? <span className="text-[11px] text-slate-400">efektif {tanggal(s.effectiveFrom)}</span> : null}
                           {s.supersededBy ? <span className="text-[11px] text-slate-400">digantikan oleh {s.supersededBy}</span> : null}

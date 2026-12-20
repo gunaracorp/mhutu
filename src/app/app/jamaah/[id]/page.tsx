@@ -42,7 +42,7 @@ export default async function JamaahDetailPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <Link href="/app/jamaah" className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-navy-600 hover:underline">
+      <Link href="/app/jamaah" className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-pine-600 hover:underline">
         ← Kembali ke daftar jamaah
       </Link>
 
@@ -54,13 +54,13 @@ export default async function JamaahDetailPage({ params }: { params: Promise<{ i
           <Card>
             <CardHeader title="Identitas" desc="Prinsip minimalisasi data: demo hanya menyimpan versi ter-mask. Produksi menyimpan ciphertext + HMAC fingerprint." />
             <dl className="grid gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-2">
-              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Nama panggilan</dt><dd className="text-sm font-semibold text-navy-950">{p.preferredName ?? "—"}</dd></div>
-              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Jenis kelamin</dt><dd className="text-sm font-semibold text-navy-950">{p.gender === "L" ? "Laki-laki" : p.gender === "P" ? "Perempuan" : "—"}</dd></div>
-              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Telepon</dt><dd className="text-sm font-semibold text-navy-950">{p.phone ?? "—"}</dd></div>
-              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Email</dt><dd className="text-sm font-semibold text-navy-950">{p.email ?? "—"}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Nama panggilan</dt><dd className="text-sm font-semibold text-pine-950">{p.preferredName ?? "—"}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Jenis kelamin</dt><dd className="text-sm font-semibold text-pine-950">{p.gender === "L" ? "Laki-laki" : p.gender === "P" ? "Perempuan" : "—"}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Telepon</dt><dd className="text-sm font-semibold text-pine-950">{p.phone ?? "—"}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Email</dt><dd className="text-sm font-semibold text-pine-950">{p.email ?? "—"}</dd></div>
               <div>
                 <dt className="text-[11px] font-bold uppercase text-slate-400">Paspor (ter-mask)</dt>
-                <dd className="text-sm font-semibold text-navy-950">
+                <dd className="text-sm font-semibold text-pine-950">
                   <span className="font-mono">{p.passportMasked ?? "belum dicatat"}</span>
                   {p.passportExpiry ? (
                     <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${pasporHari !== null && pasporHari < 240 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
@@ -69,7 +69,7 @@ export default async function JamaahDetailPage({ params }: { params: Promise<{ i
                   ) : null}
                 </dd>
               </div>
-              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Kontak darurat</dt><dd className="text-sm font-semibold text-navy-950">{p.emergencyContact ?? "—"}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase text-slate-400">Kontak darurat</dt><dd className="text-sm font-semibold text-pine-950">{p.emergencyContact ?? "—"}</dd></div>
             </dl>
           </Card>
 
@@ -87,7 +87,7 @@ export default async function JamaahDetailPage({ params }: { params: Promise<{ i
                   <tbody>
                     {p.bookingPilgrims.map((bp) => (
                       <tr key={bp.id}>
-                        <td><Link href="/app/booking" className="font-mono text-xs font-bold text-navy-700 hover:underline">{bp.booking.code}</Link></td>
+                        <td><Link href="/app/booking" className="font-mono text-xs font-bold text-pine-700 hover:underline">{bp.booking.code}</Link></td>
                         <td className="text-xs">{bp.booking.departure.package.name}</td>
                         <td className="text-xs">{tanggal(bp.booking.departure.departureDate)} · <span className="font-mono text-[11px]">{bp.booking.departure.code}</span></td>
                         <td><Badge s={bp.passengerType} /></td>
@@ -116,7 +116,7 @@ export default async function JamaahDetailPage({ params }: { params: Promise<{ i
                 return (
                   <div key={tipe} className="flex items-center justify-between gap-2 px-5 py-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-navy-950">{DOK_LABEL[tipe]}</p>
+                      <p className="text-sm font-bold text-pine-950">{DOK_LABEL[tipe]}</p>
                       {doc?.expiryDate ? <p className="text-[11px] text-slate-500">kedaluwarsa {tanggal(doc.expiryDate)}</p> : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -169,7 +169,7 @@ export default async function JamaahDetailPage({ params }: { params: Promise<{ i
                 p.consents.map((c) => (
                   <div key={c.id} className="flex items-center justify-between gap-2 px-5 py-3">
                     <div>
-                      <p className="text-sm font-bold text-navy-950">{c.purposeCode}</p>
+                      <p className="text-sm font-bold text-pine-950">{c.purposeCode}</p>
                       <p className="text-[11px] text-slate-500">
                         {c.policyVersion} · {tanggal(c.capturedAt)} · via {c.channel}
                       </p>

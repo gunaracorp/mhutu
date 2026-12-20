@@ -65,7 +65,7 @@ export default async function PerencanaanPage({
 
       {/* Buat rencana */}
       <details className="card mb-6 overflow-hidden">
-        <summary className="cursor-pointer select-none px-5 py-4 text-sm font-bold text-navy-900 hover:bg-slate-50">+ Rencana tahun baru</summary>
+        <summary className="cursor-pointer select-none px-5 py-4 text-sm font-bold text-pine-900 hover:bg-slate-50">+ Rencana tahun baru</summary>
         <form action={buatRencana} className="grid gap-3 border-t border-slate-100 px-5 py-5 sm:grid-cols-3">
           <input name="year" type="number" min={2020} max={2100} className="input" placeholder={`Tahun (cth. ${tahunSekarang + 1})`} required />
           <input name="title" className="input sm:col-span-2" placeholder="Judul rencana — cth. Ekspansi Umrah Plus & Wisata Halal" required />
@@ -124,7 +124,7 @@ export default async function PerencanaanPage({
 
             {/* Editor target */}
             <details className="border-t border-slate-100 px-5 py-4">
-              <summary className="cursor-pointer text-sm font-bold text-navy-900">Edit target bulanan × produk</summary>
+              <summary className="cursor-pointer text-sm font-bold text-pine-900">Edit target bulanan × produk</summary>
               <form action={simpanTarget} className="mt-3">
                 <input type="hidden" name="planId" value={plan.id} />
                 <div className="overflow-x-auto scrollbar-thin">
@@ -156,7 +156,7 @@ export default async function PerencanaanPage({
 
             {/* Lensa PESTEL */}
             <details className="border-t border-slate-100 px-5 py-4">
-              <summary className="cursor-pointer text-sm font-bold text-navy-900">
+              <summary className="cursor-pointer text-sm font-bold text-pine-900">
                 Lensa PESTEL (bobot terbuka) {plan.lenses.length > 0 ? `— skor lingkungan: ${lens.valid ? lens.skor.toFixed(2) : "bobot ≠ 100"}/5.00` : ""}
               </summary>
               <form action={simpanLensa} className="mt-3 grid gap-2">
@@ -165,7 +165,7 @@ export default async function PerencanaanPage({
                   const l = plan.lenses.find((x) => x.category === cat);
                   return (
                     <div key={cat} className="flex flex-wrap items-center gap-2">
-                      <span className="w-24 text-xs font-bold capitalize text-navy-950">{cat}</span>
+                      <span className="w-24 text-xs font-bold capitalize text-pine-950">{cat}</span>
                       <input name={`w_${cat}`} type="number" min={0} max={100} defaultValue={l?.weight ?? 0} className="input !w-20 !px-2 !py-1 text-xs" aria-label={`Bobot ${cat}`} />
                       <span className="text-[10px] text-slate-400">bobot</span>
                       <input name={`s_${cat}`} type="number" min={0} max={5} defaultValue={l?.score ?? 0} className="input !w-16 !px-2 !py-1 text-xs" aria-label={`Skor ${cat}`} />
@@ -185,7 +185,7 @@ export default async function PerencanaanPage({
                 <form key={s} action={ubahStatusRencana}>
                   <input type="hidden" name="planId" value={plan.id} />
                   <input type="hidden" name="status" value={s} />
-                  <button type="submit" disabled={plan.status === s} className={`btn btn-sm ${plan.status === s ? "bg-navy-900 text-white" : "btn-ghost"}`}>{s === "aktif" ? "Jadikan aktif" : s === "arsip" ? "Arsipkan" : "Jadikan draft"}</button>
+                  <button type="submit" disabled={plan.status === s} className={`btn btn-sm ${plan.status === s ? "bg-pine-900 text-white" : "btn-ghost"}`}>{s === "aktif" ? "Jadikan aktif" : s === "arsip" ? "Arsipkan" : "Jadikan draft"}</button>
                 </form>
               ))}
             </div>

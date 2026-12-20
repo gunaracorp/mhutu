@@ -39,7 +39,7 @@ export default async function PortalAgenPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Portal Agen — {agent.tenant.name}</p>
-          <h1 className="text-xl font-bold tracking-tight text-navy-950">{agent.displayName}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-pine-950">{agent.displayName}</h1>
           <p className="font-mono text-xs text-slate-400">{agent.code} · mode komisi {agent.commissionMode === "tiered" ? "bertingkat" : agent.commissionMode}</p>
         </div>
         <form action={agentLogout}>
@@ -59,9 +59,9 @@ export default async function PortalAgenPage() {
           <CardHeader
             title={`Target tahunan ${tahun}`}
             desc={`${rupiahShort(agent.annualTargetAmount)} — progress kumulatif penjualan terekonsiliasi`}
-            action={<span className="text-xs font-bold text-navy-900">{Math.min(100, Math.round((kumTahunIni / agent.annualTargetAmount) * 100))}%</span>}
+            action={<span className="text-xs font-bold text-pine-900">{Math.min(100, Math.round((kumTahunIni / agent.annualTargetAmount) * 100))}%</span>}
           />
-          <div className="px-5 py-4"><ProgressBar value={kumTahunIni} max={agent.annualTargetAmount} tone={kumTahunIni >= agent.annualTargetAmount ? "bg-emerald-500" : "bg-gold-500"} /></div>
+          <div className="px-5 py-4"><ProgressBar value={kumTahunIni} max={agent.annualTargetAmount} tone={kumTahunIni >= agent.annualTargetAmount ? "bg-emerald-500" : "bg-zamrud-500"} /></div>
         </Card>
       ) : null}
 
@@ -78,7 +78,7 @@ export default async function PortalAgenPage() {
               <tbody>
                 {agent.commissions.slice(0, 12).map((c) => (
                   <tr key={c.id}>
-                    <td className="font-mono text-xs font-bold text-navy-900">{c.number}</td>
+                    <td className="font-mono text-xs font-bold text-pine-900">{c.number}</td>
                     <td className="text-xs">{c.booking.code}<p className="text-[10px] text-slate-400">{c.booking.departure.package.name}</p></td>
                     <td className="text-right text-xs">{rupiah(c.basisAmount)}</td>
                     <td className="text-right text-sm font-bold text-emerald-700">{rupiah(c.amount)}</td>

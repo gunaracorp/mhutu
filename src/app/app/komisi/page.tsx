@@ -90,7 +90,7 @@ export default async function KomisiPage({
                 return (
                   <tr key={a.id}>
                     <td>
-                      <p className="text-xs font-bold text-navy-900">{a.displayName}</p>
+                      <p className="text-xs font-bold text-pine-900">{a.displayName}</p>
                       <p className="font-mono text-[11px] text-slate-400">{a.code}{a.status !== "aktif" ? " · nonaktif" : ""}</p>
                     </td>
                     <td className="text-xs text-slate-600">
@@ -106,7 +106,7 @@ export default async function KomisiPage({
                           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
                             <span>{persen(kum, a.annualTargetAmount)}% dari {rupiah(a.annualTargetAmount)}</span>
                           </div>
-                          <div className="mt-1 w-40"><ProgressBar value={kum} max={a.annualTargetAmount} tone={kum >= a.annualTargetAmount ? "bg-emerald-500" : "bg-navy-500"} /></div>
+                          <div className="mt-1 w-40"><ProgressBar value={kum} max={a.annualTargetAmount} tone={kum >= a.annualTargetAmount ? "bg-emerald-500" : "bg-pine-500"} /></div>
                         </div>
                       ) : (
                         <span className="text-[11px] text-slate-400">tanpa target</span>
@@ -140,7 +140,7 @@ export default async function KomisiPage({
                   href={t.v === "semua" ? "/app/komisi" : `/app/komisi?status=${t.v}`}
                   className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${
                     (status ?? "semua") === t.v
-                      ? "bg-navy-900 text-white ring-navy-900"
+                      ? "bg-pine-900 text-white ring-pine-900"
                       : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"
                   }`}
                 >
@@ -167,15 +167,15 @@ export default async function KomisiPage({
                 {komisiList.map((k) => (
                   <tr key={k.id}>
                     <td>
-                      <p className="font-mono text-xs font-bold text-navy-900">{k.number}</p>
+                      <p className="font-mono text-xs font-bold text-pine-900">{k.number}</p>
                       <p className="text-[11px] text-slate-400">akrual {tanggal(k.accrualAt)}{k.rateBps ? ` · ${(k.rateBps / 100).toLocaleString("id-ID")}%` : ""}{k.tierName ? ` · ${k.tierName}` : ""}</p>
                     </td>
                     <td>
-                      <p className="text-xs font-bold text-navy-900">{k.agent.displayName}</p>
+                      <p className="text-xs font-bold text-pine-900">{k.agent.displayName}</p>
                       <p className="font-mono text-[11px] text-slate-400">{k.agent.code}</p>
                     </td>
                     <td>
-                      <p className="font-mono text-xs font-bold text-navy-700">{k.booking.code}</p>
+                      <p className="font-mono text-xs font-bold text-pine-700">{k.booking.code}</p>
                       <p className="text-[11px] text-slate-500">{k.receipt ? k.receipt.number : "—"}</p>
                     </td>
                     <td className="text-right text-xs text-slate-600">{rupiah(k.basisAmount)}</td>
@@ -202,10 +202,10 @@ export default async function KomisiPage({
                             <input name="alasan" placeholder="alasan batal…" className="input !w-28 !py-1 !text-xs" aria-label={`Alasan batal ${k.number}`} />
                             <button type="submit" className="btn-danger btn-sm">Batal</button>
                           </form>
-                          <a href={`/app/komisi/${k.id}/slip`} className="text-[11px] font-semibold text-navy-600 underline decoration-dotted">Slip komisi</a>
+                          <a href={`/app/komisi/${k.id}/slip`} className="text-[11px] font-semibold text-pine-600 underline decoration-dotted">Slip komisi</a>
                         </div>
                       ) : k.status === "paid" ? (
-                        <a href={`/app/komisi/${k.id}/slip`} className="text-[11px] font-semibold text-navy-600 underline decoration-dotted">Slip komisi</a>
+                        <a href={`/app/komisi/${k.id}/slip`} className="text-[11px] font-semibold text-pine-600 underline decoration-dotted">Slip komisi</a>
                       ) : (
                         <span className="text-[11px] text-slate-400">Dibatalkan</span>
                       )}

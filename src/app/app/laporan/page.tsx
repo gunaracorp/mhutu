@@ -138,15 +138,15 @@ export default async function LaporanPage({
               <tbody>
                 {perAkun.map((a) => (
                   <tr key={a.kode}>
-                    <td className="font-mono text-xs font-bold text-navy-700">{a.kode}</td>
+                    <td className="font-mono text-xs font-bold text-pine-700">{a.kode}</td>
                     <td className="text-sm font-semibold text-slate-700">{a.nama}</td>
                     <td className="text-right text-xs font-semibold">{a.debit ? rupiah(a.debit) : "—"}</td>
                     <td className="text-right text-xs font-semibold">{a.credit ? rupiah(a.credit) : "—"}</td>
-                    <td className="text-right text-xs font-bold text-navy-900">{rupiah(a.saldo)}</td>
+                    <td className="text-right text-xs font-bold text-pine-900">{rupiah(a.saldo)}</td>
                   </tr>
                 ))}
-                <tr className="bg-navy-50/70">
-                  <td colSpan={2} className="text-xs font-extrabold uppercase tracking-wide text-navy-900">Total</td>
+                <tr className="bg-pine-50/70">
+                  <td colSpan={2} className="text-xs font-extrabold uppercase tracking-wide text-pine-900">Total</td>
                   <td className="text-right text-xs font-extrabold">{rupiah(totD)}</td>
                   <td className="text-right text-xs font-extrabold">{rupiah(totC)}</td>
                   <td className={`text-right text-xs font-extrabold ${seimbang ? "text-emerald-700" : "text-rose-700"}`}>{rupiah(totD - totC)}</td>
@@ -219,7 +219,7 @@ export default async function LaporanPage({
                   const nilai = e.lines.reduce((s, l) => s + l.debit, 0);
                   return (
                     <tr key={e.id}>
-                      <td className="font-mono text-xs font-bold text-navy-900">{e.number}</td>
+                      <td className="font-mono text-xs font-bold text-pine-900">{e.number}</td>
                       <td className="text-xs text-slate-600">{tanggal(e.entryDate)}</td>
                       <td><Badge s={e.source} /></td>
                       <td className="max-w-[340px]">
@@ -260,7 +260,7 @@ export default async function LaporanPage({
                   return (
                     <tr key={r.id}>
                       <td>
-                        <Link href={`/app/keberangkatan/${r.id}/manifest`} className="font-mono text-xs font-bold text-navy-900 hover:underline">{r.code}</Link>
+                        <Link href={`/app/keberangkatan/${r.id}/manifest`} className="font-mono text-xs font-bold text-pine-900 hover:underline">{r.code}</Link>
                         <p className="text-[11px] text-slate-400">{r.paket} · {tanggal(r.tanggal)}</p>
                       </td>
                       <td className="text-right text-sm">{r.jamaah}/{r.kapasitas}</td>

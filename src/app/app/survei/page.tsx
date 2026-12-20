@@ -153,7 +153,7 @@ export default async function SurveiPage({
                 {perDeparture.map((x) => (
                   <tr key={x.departure.id}>
                     <td>
-                      <p className="font-mono text-xs font-bold text-navy-900">{x.departure.code}</p>
+                      <p className="font-mono text-xs font-bold text-pine-900">{x.departure.code}</p>
                       <p className="text-[11px] text-slate-400">{x.departure.package.name}</p>
                     </td>
                     <td className="text-right text-sm">{x.count}</td>

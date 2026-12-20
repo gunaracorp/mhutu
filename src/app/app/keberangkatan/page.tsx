@@ -55,7 +55,7 @@ export default async function KeberangkatanPage({
               />
               <div className="flex-1 px-5 py-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-navy-950">{tanggal(d.departureDate, true)}</span>
+                  <span className="font-bold text-pine-950">{tanggal(d.departureDate, true)}</span>
                   <span className="font-semibold text-slate-500">
                     {hari !== null && hari >= 0 ? `H-${hari}` : hari !== null ? `+${Math.abs(hari)} hari lewat` : "—"}
                   </span>
@@ -63,7 +63,7 @@ export default async function KeberangkatanPage({
                 <div className="mt-3">
                   <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold">
                     <span className="text-slate-500">Kursi terisi</span>
-                    <span className={sisa <= 3 ? "text-rose-600" : "text-navy-700"}>
+                    <span className={sisa <= 3 ? "text-rose-600" : "text-pine-700"}>
                       {d.reserved}/{d.capacity} · sisa {sisa}
                     </span>
                   </div>
@@ -72,7 +72,7 @@ export default async function KeberangkatanPage({
                 <div className="mt-3">
                   <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold">
                     <span className="text-slate-500">Gate kesiapan</span>
-                    <span className="text-navy-700">{selesai}/{d.readiness.length} siap</span>
+                    <span className="text-pine-700">{selesai}/{d.readiness.length} siap</span>
                   </div>
                   <ProgressBar value={selesai} max={d.readiness.length || 1} tone={decision.code === "siap" ? "bg-emerald-500" : decision.code === "belum_siap" ? "bg-amber-500" : "bg-rose-500"} />
                 </div>

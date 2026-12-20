@@ -42,7 +42,7 @@ export default async function BookingBaruPage({
 
   return (
     <>
-      <Link href="/app/booking" className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-navy-600 hover:underline">
+      <Link href="/app/booking" className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-pine-600 hover:underline">
         ← Kembali ke daftar booking
       </Link>
 
@@ -67,7 +67,7 @@ export default async function BookingBaruPage({
                   <label
                     key={d.id}
                     className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 transition ${
-                      preselect === d.id ? "border-navy-500 bg-navy-50 ring-2 ring-navy-500/20" : "border-slate-200 hover:bg-slate-50"
+                      preselect === d.id ? "border-pine-500 bg-pine-50 ring-2 ring-pine-500/20" : "border-slate-200 hover:bg-slate-50"
                     } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
                   >
                     <span className="flex items-center gap-3">
@@ -77,10 +77,10 @@ export default async function BookingBaruPage({
                         value={d.id}
                         defaultChecked={preselect === d.id}
                         disabled={disabled}
-                        className="h-4 w-4 accent-navy-900"
+                        className="h-4 w-4 accent-pine-900"
                       />
                       <span>
-                        <span className="block text-sm font-bold text-navy-950 font-mono">{d.code}</span>
+                        <span className="block text-sm font-bold text-pine-950 font-mono">{d.code}</span>
                         <span className="block text-xs text-slate-500">{d.package.name} · {tanggal(d.departureDate)}</span>
                       </span>
                     </span>
@@ -104,7 +104,7 @@ export default async function BookingBaruPage({
                 <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm transition hover:bg-slate-50">
                   <input type="checkbox" name="pilgrimIds" value={p.id} className="h-4 w-4 accent-emerald-600" />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-navy-950">{p.fullName}</span>
+                    <span className="block truncate font-semibold text-pine-950">{p.fullName}</span>
                     <span className="block truncate text-[11px] text-slate-500">{p.passportMasked ?? "paspor belum dicatat"}</span>
                   </span>
                 </label>
@@ -139,9 +139,9 @@ export default async function BookingBaruPage({
                 <p className="mt-1 text-[11px] text-slate-500">Harga per jamaah mengikuti harga terpublikasi paket (snapshot).</p>
               </div>
               {preselected && uang ? (
-                <div className="rounded-xl bg-navy-50 p-3 ring-1 ring-inset ring-navy-100">
+                <div className="rounded-xl bg-pine-50 p-3 ring-1 ring-inset ring-pine-100">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Estimasi (keberangkatan terpilih)</p>
-                  <p className="mt-1 text-sm font-bold text-navy-950">
+                  <p className="mt-1 text-sm font-bold text-pine-950">
                     {rupiah(preselected.package.publishedPriceAmount)} × jumlah jamaah
                   </p>
                 </div>

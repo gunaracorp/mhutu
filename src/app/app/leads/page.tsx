@@ -58,14 +58,14 @@ export default async function LeadsPage({
 
       {/* Filter tahapan */}
       <div className="mb-5 flex flex-wrap gap-2">
-        <Link href="/app/leads" className={`btn btn-sm ${!status ? "bg-navy-900 text-white" : "btn-ghost"}`}>
+        <Link href="/app/leads" className={`btn btn-sm ${!status ? "bg-pine-900 text-white" : "btn-ghost"}`}>
           Semua
         </Link>
         {stageCounts.map(({ s, n }) => (
           <Link
             key={s}
             href={`/app/leads?status=${s}`}
-            className={`btn btn-sm ${status === s ? "bg-navy-900 text-white" : "btn-ghost"}`}
+            className={`btn btn-sm ${status === s ? "bg-pine-900 text-white" : "btn-ghost"}`}
           >
             {label(s)} <span className="ml-1 rounded-full bg-black/10 px-1.5 text-[10px]">{n}</span>
           </Link>
@@ -74,7 +74,7 @@ export default async function LeadsPage({
 
       {/* Form lead baru */}
       <details className="card mb-5 overflow-hidden" open={false}>
-        <summary className="cursor-pointer select-none px-5 py-4 text-sm font-bold text-navy-900 hover:bg-slate-50">
+        <summary className="cursor-pointer select-none px-5 py-4 text-sm font-bold text-pine-900 hover:bg-slate-50">
           + Tambah lead baru
         </summary>
         <form action={buatLead} className="grid gap-4 border-t border-slate-100 px-5 py-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -138,7 +138,7 @@ export default async function LeadsPage({
                 return (
                   <tr key={l.id}>
                     <td>
-                      <p className="font-bold text-navy-950">{l.name}</p>
+                      <p className="font-bold text-pine-950">{l.name}</p>
                       <p className="text-xs text-slate-500">{l.phone ?? "—"} {l.email ? `· ${l.email}` : ""}</p>
                       {l.notes ? <p className="mt-1 max-w-sm text-[11px] italic text-slate-400">{l.notes}</p> : null}
                     </td>
@@ -180,7 +180,7 @@ export default async function LeadsPage({
                             {tanggal(l.nextFollowUpAt)}
                           </span>
                           <input name="nextFollowUp" type="date" className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[11px]" defaultValue={l.nextFollowUpAt.toISOString().slice(0, 10)} aria-label={`Ubah jadwal follow-up ${l.name}`} />
-                          <button type="submit" className="text-[11px] font-bold text-navy-600 hover:underline">Set</button>
+                          <button type="submit" className="text-[11px] font-bold text-pine-600 hover:underline">Set</button>
                         </form>
                       ) : (
                         <span className="text-xs text-slate-400">—</span>
@@ -189,7 +189,7 @@ export default async function LeadsPage({
                     <td>
                       <Badge s={l.status} />
                       {l.status === "konversi" && l.convertedPilgrim ? (
-                        <Link href={`/app/jamaah/${l.convertedPilgrim.id}`} className="mt-1 block text-[11px] font-semibold text-navy-600 hover:underline">
+                        <Link href={`/app/jamaah/${l.convertedPilgrim.id}`} className="mt-1 block text-[11px] font-semibold text-pine-600 hover:underline">
                           → Profil jamaah #{l.convertedPilgrim.id}
                         </Link>
                       ) : null}

@@ -29,18 +29,18 @@ export default async function SlipKomisiPage({ params }: { params: Promise<{ id:
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex items-center justify-between print:hidden">
-        <a href="/app/komisi" className="text-xs font-semibold text-navy-600 underline decoration-dotted">← Kembali ke Komisi</a>
+        <a href="/app/komisi" className="text-xs font-semibold text-pine-600 underline decoration-dotted">← Kembali ke Komisi</a>
         <PrintButton />
       </div>
 
       <div className="slip-print rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="flex items-start justify-between border-b-2 border-navy-900 pb-4">
+        <div className="flex items-start justify-between border-b-2 border-pine-900 pb-4">
           <div>
-            <p className="text-lg font-extrabold tracking-tight text-navy-950">SLIP KOMISI AGEN</p>
+            <p className="text-lg font-extrabold tracking-tight text-pine-950">SLIP KOMISI AGEN</p>
             <p className="mt-0.5 font-mono text-xs text-slate-500">{nomor}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold text-navy-950">{user.tenantName}</p>
+            <p className="text-sm font-bold text-pine-950">{user.tenantName}</p>
             <p className="text-[11px] text-slate-500">Diterbitkan: {tanggal(new Date())}</p>
             <p className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
               DATA DEMO SINTETIS
@@ -52,12 +52,12 @@ export default async function SlipKomisiPage({ params }: { params: Promise<{ id:
         <div className="grid gap-4 py-5 sm:grid-cols-2">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Dibayar kepada</p>
-            <p className="mt-1 text-sm font-bold text-navy-950">{k.agent.displayName}</p>
+            <p className="mt-1 text-sm font-bold text-pine-950">{k.agent.displayName}</p>
             <p className="text-xs text-slate-500">Kode agen {k.agent.code}{k.agent.phone ? ` · ${k.agent.phone}` : ""}</p>
           </div>
           <div className="sm:text-right">
             <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Status slip</p>
-            <p className="mt-1 text-sm font-bold text-navy-950">{label(k.status)}</p>
+            <p className="mt-1 text-sm font-bold text-pine-950">{label(k.status)}</p>
             <p className="text-xs text-slate-500">{k.status === "paid" ? `Dibayar ${tanggal(k.paidAt)}` : "Belum diproses payout"}</p>
           </div>
         </div>
@@ -65,14 +65,14 @@ export default async function SlipKomisiPage({ params }: { params: Promise<{ id:
         {/* Rincian */}
         <table className="w-full text-sm">
           <tbody className="divide-y divide-slate-100">
-            <tr><td className="py-2 text-slate-500">Booking</td><td className="py-2 text-right font-mono font-bold text-navy-900">{k.booking.code}</td></tr>
+            <tr><td className="py-2 text-slate-500">Booking</td><td className="py-2 text-right font-mono font-bold text-pine-900">{k.booking.code}</td></tr>
             <tr><td className="py-2 text-slate-500">Paket / Keberangkatan</td><td className="py-2 text-right">{k.booking.departure.package.name} · {k.booking.departure.code}</td></tr>
             <tr><td className="py-2 text-slate-500">Receipt terekonsiliasi</td><td className="py-2 text-right font-mono">{k.receipt?.number ?? "—"}</td></tr>
             <tr><td className="py-2 text-slate-500">Basis komisi</td><td className="py-2 text-right">{rupiah(k.basisAmount)}</td></tr>
             <tr><td className="py-2 text-slate-500">Rate</td><td className="py-2 text-right">{k.rateBps ? `${(k.rateBps / 100).toLocaleString("id-ID")}%${k.tierName ? ` (tingkatan ${k.tierName})` : ""}` : "Nominal tetap"}</td></tr>
-            <tr className="bg-slate-50"><td className="py-2 font-bold text-navy-950">Komisi bruto</td><td className="py-2 text-right font-bold">{rupiah(k.amount)}</td></tr>
+            <tr className="bg-slate-50"><td className="py-2 font-bold text-pine-950">Komisi bruto</td><td className="py-2 text-right font-bold">{rupiah(k.amount)}</td></tr>
             <tr><td className="py-2 text-slate-500">Potongan PPh 23 ({(k.agent.taxBps / 100).toLocaleString("id-ID")}%)</td><td className="py-2 text-right text-rose-700">− {rupiah(pajak)}</td></tr>
-            <tr className="border-t-2 border-navy-900"><td className="py-2 font-extrabold text-navy-950">Netto diterima agen</td><td className="py-2 text-right font-extrabold">{rupiah(netto)}</td></tr>
+            <tr className="border-t-2 border-pine-900"><td className="py-2 font-extrabold text-pine-950">Netto diterima agen</td><td className="py-2 text-right font-extrabold">{rupiah(netto)}</td></tr>
           </tbody>
         </table>
 
@@ -85,11 +85,11 @@ export default async function SlipKomisiPage({ params }: { params: Promise<{ id:
         {/* Tanda tangan */}
         <div className="mt-8 grid gap-8 sm:grid-cols-2">
           <div>
-            <p className="text-xs font-bold text-navy-950">Penerima (Agen)</p>
+            <p className="text-xs font-bold text-pine-950">Penerima (Agen)</p>
             <div className="mt-14 border-t border-slate-400 pt-1 text-[11px] text-slate-500">{k.agent.displayName}</div>
           </div>
           <div>
-            <p className="text-xs font-bold text-navy-950">Mengetahui (Finance)</p>
+            <p className="text-xs font-bold text-pine-950">Mengetahui (Finance)</p>
             <div className="mt-14 border-t border-slate-400 pt-1 text-[11px] text-slate-500">{user.tenantName}</div>
           </div>
         </div>

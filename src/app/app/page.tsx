@@ -150,14 +150,14 @@ export default async function DashboardPage({
                 <p className="px-5 py-8 text-center text-sm text-slate-500">Tidak ada keberangkatan terbuka.</p>
               ) : (
                 departuresView.map(({ d, decision, selesai, total }) => (
-                  <Link key={d.id} href={`/app/keberangkatan/${d.id}`} className="flex items-center gap-4 px-5 py-4 transition hover:bg-navy-50/60">
-                    <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-navy-900 text-white">
+                  <Link key={d.id} href={`/app/keberangkatan/${d.id}`} className="flex items-center gap-4 px-5 py-4 transition hover:bg-pine-50/60">
+                    <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-pine-900 text-white">
                       <span className="text-sm font-extrabold leading-none">{new Date(d.departureDate).getDate()}</span>
                       <span className="text-[10px] font-semibold uppercase">{new Date(d.departureDate).toLocaleString("id-ID", { month: "short" })}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-bold text-navy-950">{d.code}</p>
+                        <p className="text-sm font-bold text-pine-950">{d.code}</p>
                         <Badge>{label(d.status)}</Badge>
                       </div>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
@@ -184,7 +184,7 @@ export default async function DashboardPage({
                     <span className="w-24 shrink-0 text-xs font-semibold text-slate-500">{label(s)}</span>
                     <div className="h-6 flex-1 rounded-lg bg-slate-100">
                       <div
-                        className={`flex h-6 items-center justify-end rounded-lg px-2 text-[11px] font-bold text-white ${s === "konversi" ? "bg-emerald-500" : s === "hilang" ? "bg-slate-400" : "bg-navy-600"}`}
+                        className={`flex h-6 items-center justify-end rounded-lg px-2 text-[11px] font-bold text-white ${s === "konversi" ? "bg-emerald-500" : s === "hilang" ? "bg-slate-400" : "bg-pine-600"}`}
                         style={{ width: `${Math.max(((leadCount[s] ?? 0) / maxStage) * 100, 10)}%` }}
                       >
                         {leadCount[s] ?? 0}
@@ -207,7 +207,7 @@ export default async function DashboardPage({
                 {receiptQueue.slice(0, 3).map((r) => (
                   <div key={r.id} className="px-5 py-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-navy-950">{r.number}</p>
+                      <p className="text-xs font-bold text-pine-950">{r.number}</p>
                       <Badge s={r.verificationStatus} />
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
@@ -233,7 +233,7 @@ export default async function DashboardPage({
                 licenseWarning.map(({ l, hari }) => (
                   <div key={l.id} className="px-5 py-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-navy-950">{l.licenseType}</p>
+                      <p className="text-xs font-bold text-pine-950">{l.licenseType}</p>
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
                         {hari} hari
                       </span>
@@ -252,7 +252,7 @@ export default async function DashboardPage({
               {audits.map((a) => (
                 <div key={a.id} className="px-5 py-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold text-navy-900">{a.summary}</p>
+                    <p className="text-xs font-semibold text-pine-900">{a.summary}</p>
                     <span className="shrink-0 text-[10px] text-slate-400">{tanggal(a.occurredAt)}</span>
                   </div>
                   <p className="mt-0.5 text-[11px] text-slate-500">
@@ -269,7 +269,7 @@ export default async function DashboardPage({
             <div className="grid grid-cols-3 gap-2 px-5 py-4 text-center">
               {(["pending", "processing", "delivered"] as const).map((s) => (
                 <div key={s} className="rounded-xl bg-slate-50 py-3 ring-1 ring-slate-100">
-                  <p className="text-lg font-extrabold text-navy-900">{outboxCount[s] ?? 0}</p>
+                  <p className="text-lg font-extrabold text-pine-900">{outboxCount[s] ?? 0}</p>
                   <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label(s)}</p>
                 </div>
               ))}

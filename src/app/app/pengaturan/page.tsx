@@ -57,7 +57,7 @@ export default async function PengaturanPage({
                 />
                 <div className="px-5 py-4">
                   <p className="text-sm">
-                    <span className="font-semibold text-navy-900">Nilai efektif:</span>{" "}
+                    <span className="font-semibold text-pine-900">Nilai efektif:</span>{" "}
                     <span className="font-mono text-emerald-700">{efektif?.value ?? meta?.defaultValue ?? "—"}</span>
                     {efektif ? (
                       <span className="text-xs text-slate-500">
@@ -69,13 +69,13 @@ export default async function PengaturanPage({
                   </p>
                   {riwayat.length > 0 ? (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-[11px] font-bold text-navy-900">Riwayat versi ({riwayat.length})</summary>
+                      <summary className="cursor-pointer text-[11px] font-bold text-pine-900">Riwayat versi ({riwayat.length})</summary>
                       <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-100">
                         {riwayat.map((r) => {
                           const aktif = efektif?.version === r.version;
                           return (
                             <div key={r.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-                              <span className="font-mono font-bold text-navy-900">v{r.version}</span>
+                              <span className="font-mono font-bold text-pine-900">v{r.version}</span>
                               <span className="font-mono text-slate-700">{r.value}</span>
                               <span className="text-slate-400">efektif {tanggal(r.effectiveFrom)}</span>
                               <span>{aktif ? <Badge s="aktif" /> : <span className="text-[10px] text-slate-400">riwayat</span>}</span>
@@ -87,7 +87,7 @@ export default async function PengaturanPage({
                   ) : null}
                   {/* Form versi baru */}
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-[11px] font-bold text-navy-900">+ Tambah versi baru</summary>
+                    <summary className="cursor-pointer text-[11px] font-bold text-pine-900">+ Tambah versi baru</summary>
                     <form action={tambahVersiConfig} className="mt-2 grid gap-2 sm:grid-cols-5">
                       <input type="hidden" name="key" value={key} />
                       <input type="hidden" name="valueType" value={meta?.valueType ?? "text"} />
@@ -109,14 +109,14 @@ export default async function PengaturanPage({
             <CardHeader
               title="Onboarding terstruktur (F051)"
               desc="Langkah aktivasi baku per tenant — setiap penuntasan tercatat di audit."
-              action={<span className="text-xs font-bold text-navy-900">{doneCount}/{onboarding.length}</span>}
+              action={<span className="text-xs font-bold text-pine-900">{doneCount}/{onboarding.length}</span>}
             />
             <div className="px-5 pt-4"><ProgressBar value={doneCount} max={Math.max(1, onboarding.length)} /></div>
             <div className="divide-y divide-slate-100">
               {onboarding.map((t) => (
                 <div key={t.id} className="flex items-start justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-navy-950">
+                    <p className="text-sm font-bold text-pine-950">
                       <span className="font-mono text-[10px] text-slate-400">{t.code}</span> {t.title}
                     </p>
                     <p className="text-xs text-slate-500">{t.desc}</p>

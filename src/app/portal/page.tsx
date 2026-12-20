@@ -41,11 +41,11 @@ export default async function PortalLoginPage({
       <div className="mx-auto max-w-xl">
         <div className="card p-6 sm:p-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-950 text-gold-400">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-pine-950 text-zamrud-400">
               <Icon name="portal" className="h-5.5 w-5.5" />
             </span>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-navy-950">Verifikasi OTP</h1>
+              <h1 className="text-lg font-bold tracking-tight text-pine-950">Verifikasi OTP</h1>
               <p className="text-xs text-slate-500">
                 {urusan === "AGEN" ? "Portal agen" : "Portal jamaah"} · {ref} · nomor {sah?.maskedPhone ?? "***"}
               </p>
@@ -65,9 +65,9 @@ export default async function PortalLoginPage({
           ) : null}
 
           {kodeDemo ? (
-            <div className="mt-5 rounded-xl border-2 border-dashed border-gold-400/60 bg-gold-50 px-4 py-4 text-center">
+            <div className="mt-5 rounded-xl border-2 border-dashed border-zamrud-400/60 bg-zamrud-50 px-4 py-4 text-center">
               <p className="text-[11px] font-bold uppercase tracking-widest text-amber-600">Kode demo — hanya tampil di mode demonstrasi</p>
-              <p className="mt-1 font-mono text-3xl font-bold tracking-[0.35em] text-navy-950">{kodeDemo}</p>
+              <p className="mt-1 font-mono text-3xl font-bold tracking-[0.35em] text-pine-950">{kodeDemo}</p>
               <p className="mt-1 text-[11px] text-slate-500">
                 Produksi: kode dikirim via WhatsApp/SMS/email (ADR-030) dan <b>tidak pernah</b> tampil di layar.
               </p>
@@ -124,7 +124,7 @@ export default async function PortalLoginPage({
           )}
 
           <p className="mt-4 text-center text-xs text-slate-400">
-            <a href="/portal" className="font-bold text-navy-700 hover:underline">← Kembali ke halaman masuk</a>
+            <a href="/portal" className="font-bold text-pine-700 hover:underline">← Kembali ke halaman masuk</a>
           </p>
         </div>
       </div>
@@ -136,11 +136,11 @@ export default async function PortalLoginPage({
     <div className="mx-auto max-w-xl">
       <div className="card p-6 sm:p-8">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-950 text-gold-400">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-pine-950 text-zamrud-400">
             <Icon name="portal" className="h-5.5 w-5.5" />
           </span>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-navy-950">Masuk Portal Jamaah</h1>
+            <h1 className="text-lg font-bold tracking-tight text-pine-950">Masuk Portal Jamaah</h1>
             <p className="text-xs text-slate-500">Pantau status booking, pembayaran, dokumen, dan keberangkatan Anda.</p>
           </div>
         </div>
@@ -181,14 +181,14 @@ export default async function PortalLoginPage({
         </form>
 
         <div className="mt-6 rounded-xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500">
-          <p className="font-bold text-navy-900">Akun demo</p>
+          <p className="font-bold text-pine-900">Akun demo</p>
           <p className="mt-1 font-mono">Kode booking: <b>BKG-2026-001</b> · 4 digit HP: <b>1127</b></p>
           <p className="mt-1">Langkah berikutnya menampilkan kode OTP demo di layar (data sepenuhnya sintetis — bukan data jamaah sungguhan).</p>
         </div>
 
         {/* Batch 5 — F031 portal agen (sekarang juga ber-OTP) */}
         <details className="mt-4 border-t border-slate-100 pt-4">
-          <summary className="cursor-pointer text-xs font-bold text-navy-900">Anda agen? Masuk Portal Agen</summary>
+          <summary className="cursor-pointer text-xs font-bold text-pine-900">Anda agen? Masuk Portal Agen</summary>
           <form action={mintaOtpAgen} className="mt-3 space-y-3">
             <input name="kode" placeholder="Kode agen (cth. AG-004)" className="input w-full font-mono" required />
             <input name="digit" placeholder="4 digit akhir HP agen" inputMode="numeric" pattern="\d{4}" maxLength={4} className="input w-full font-mono tracking-[0.3em]" required />
@@ -204,10 +204,10 @@ export default async function PortalLoginPage({
           { t: "Info keberangkatan", d: "Tanggal, hotel, countdown H-, dan jadwal program.", i: "kalender" },
         ].map((c) => (
           <div key={c.t} className="card p-4">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-50 text-navy-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pine-50 text-pine-700">
               <Icon name={c.i} className="h-4 w-4" />
             </span>
-            <p className="mt-2 text-sm font-bold text-navy-950">{c.t}</p>
+            <p className="mt-2 text-sm font-bold text-pine-950">{c.t}</p>
             <p className="mt-0.5 text-xs text-slate-500">{c.d}</p>
           </div>
         ))}

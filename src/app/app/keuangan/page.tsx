@@ -133,11 +133,11 @@ export default async function KeuanganPage({
                   return (
                     <tr key={i.id}>
                       <td>
-                        <p className="font-mono text-xs font-bold text-navy-900">{i.number}</p>
+                        <p className="font-mono text-xs font-bold text-pine-900">{i.number}</p>
                         <p className="text-[11px] text-slate-400">terbit {tanggal(i.issuedAt)}</p>
                       </td>
                       <td>
-                        <p className="font-mono text-xs font-bold text-navy-700">{i.booking.code}</p>
+                        <p className="font-mono text-xs font-bold text-pine-700">{i.booking.code}</p>
                         <p className="text-[11px] text-slate-500">{i.booking.departure.code}</p>
                       </td>
                       <td className={`text-xs font-semibold ${i.status === "overdue" ? "text-rose-600" : "text-slate-600"}`}>{tanggal(i.dueAt)}</td>
@@ -205,11 +205,11 @@ export default async function KeuanganPage({
                   return (
                     <tr key={r.id}>
                       <td>
-                        <p className="font-mono text-xs font-bold text-navy-900">{r.number}</p>
+                        <p className="font-mono text-xs font-bold text-pine-900">{r.number}</p>
                         {r.providerRef ? <p className="text-[10px] font-mono text-slate-400">{r.providerRef}</p> : null}
                       </td>
                       <td>
-                        <p className="font-mono text-xs font-bold text-navy-700">{r.booking.code}</p>
+                        <p className="font-mono text-xs font-bold text-pine-700">{r.booking.code}</p>
                         {r.invoice ? <p className="text-[11px] text-slate-500">{r.invoice.number}</p> : <p className="text-[11px] text-slate-400">tanpa invoice</p>}
                       </td>
                       <td className="text-xs">{label(r.channel) === r.channel ? CHANNELS.find((c) => c.v === r.channel)?.l ?? r.channel : r.channel}</td>
@@ -287,11 +287,11 @@ export default async function KeuanganPage({
                 {refunds.map((rf) => (
                   <tr key={rf.id}>
                     <td>
-                      <p className="font-mono text-xs font-bold text-navy-900">{rf.number}</p>
+                      <p className="font-mono text-xs font-bold text-pine-900">{rf.number}</p>
                       <p className="text-[11px] text-slate-400">diminta {rf.requestedBy}{rf.journalRef ? ` · jurnal ${rf.journalRef}` : ""}</p>
                     </td>
                     <td>
-                      <p className="font-mono text-xs font-bold text-navy-700">{rf.receipt.number}</p>
+                      <p className="font-mono text-xs font-bold text-pine-700">{rf.receipt.number}</p>
                       <p className="text-[11px] text-slate-500">{rf.booking.code}</p>
                     </td>
                     <td className="text-xs text-slate-600">
@@ -357,9 +357,9 @@ export default async function KeuanganPage({
           {pratinjauReval.map((r) => (
             <div key={r.currency} className="rounded-xl border border-slate-200 p-4">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-bold text-navy-950">{r.currency} → IDR</p>
+                <p className="text-sm font-bold text-pine-950">{r.currency} → IDR</p>
                 <p className="text-xs text-slate-500">
-                  kurs terbaru: <span className="font-mono font-bold text-navy-900">{r.kursTerbaru ? r.kursTerbaru.rateToIdr.toLocaleString("id-ID") : "—"}</span>
+                  kurs terbaru: <span className="font-mono font-bold text-pine-900">{r.kursTerbaru ? r.kursTerbaru.rateToIdr.toLocaleString("id-ID") : "—"}</span>
                   {r.kursTerbaru ? <span className="text-slate-400"> ({tanggal(r.kursTerbaru.asOf)})</span> : null}
                 </p>
               </div>
@@ -391,7 +391,7 @@ export default async function KeuanganPage({
           <div className="text-[11px] text-slate-500">
             {revaluationRuns.length === 0 ? "Belum ada revaluasi dijalankan." : revaluationRuns.slice(0, 3).map((rr) => (
               <p key={rr.id}>
-                <span className="font-mono font-bold text-navy-900">{rr.journalNumber}</span> — {rr.currency} {rr.exposureFx.toLocaleString("id-ID")} @{rr.ratePrev}→{rr.rateNew} · {rr.gainLossAmount > 0 ? "rugi" : "laba"} Rp {Math.abs(rr.gainLossAmount).toLocaleString("id-ID")}
+                <span className="font-mono font-bold text-pine-900">{rr.journalNumber}</span> — {rr.currency} {rr.exposureFx.toLocaleString("id-ID")} @{rr.ratePrev}→{rr.rateNew} · {rr.gainLossAmount > 0 ? "rugi" : "laba"} Rp {Math.abs(rr.gainLossAmount).toLocaleString("id-ID")}
               </p>
             ))}
           </div>
@@ -463,7 +463,7 @@ export default async function KeuanganPage({
             const simulasi = hitungFee(10_000_000, f);
             return (
               <div key={f.id} className="rounded-xl border border-slate-200 p-4">
-                <p className="text-sm font-bold text-navy-950">{label(f.channel) ?? f.channel}</p>
+                <p className="text-sm font-bold text-pine-950">{label(f.channel) ?? f.channel}</p>
                 <p className="mt-1 text-xs text-slate-500">fee {(f.feeBps / 100).toFixed(2)}% + Rp {f.fixedFeeAmount.toLocaleString("id-ID")}</p>
                 <p className="text-[11px] text-slate-400">settlement {f.settlementDays} hari · {f.active ? "aktif" : "nonaktif"}</p>
                 <p className="mt-2 text-xs">Simulasi bruto Rp 10 jt → fee <b className="text-rose-700">Rp {simulasi.feeAmount.toLocaleString("id-ID")}</b>, net <b className="text-emerald-700">Rp {simulasi.net.toLocaleString("id-ID")}</b></p>

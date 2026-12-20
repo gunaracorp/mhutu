@@ -43,10 +43,10 @@ export default async function ProyeksiPage() {
       />
 
       <div className="grid gap-5 lg:grid-cols-4">
-        <Card><div className="px-5 py-4"><p className="text-[11px] font-bold uppercase text-slate-400">Saldo awal (kas terekonsiliasi)</p><p className="mt-1 text-lg font-extrabold text-navy-950">{rupiah(saldoAwal)}</p></div></Card>
+        <Card><div className="px-5 py-4"><p className="text-[11px] font-bold uppercase text-slate-400">Saldo awal (kas terekonsiliasi)</p><p className="mt-1 text-lg font-extrabold text-pine-950">{rupiah(saldoAwal)}</p></div></Card>
         <Card><div className="px-5 py-4"><p className="text-[11px] font-bold uppercase text-slate-400">Inflow 13 minggu</p><p className="mt-1 text-lg font-extrabold text-emerald-700">{rupiahShort(totalInflow)}</p></div></Card>
         <Card><div className="px-5 py-4"><p className="text-[11px] font-bold uppercase text-slate-400">Outflow 13 minggu</p><p className="mt-1 text-lg font-extrabold text-rose-600">{rupiahShort(totalOutflow)}</p></div></Card>
-        <Card><div className="px-5 py-4"><p className="text-[11px] font-bold uppercase text-slate-400">Proyeksi akhir</p><p className={`mt-1 text-lg font-extrabold ${saldoAkhir < 0 ? "text-rose-600" : "text-navy-950"}`}>{rupiah(saldoAkhir)}</p></div></Card>
+        <Card><div className="px-5 py-4"><p className="text-[11px] font-bold uppercase text-slate-400">Proyeksi akhir</p><p className={`mt-1 text-lg font-extrabold ${saldoAkhir < 0 ? "text-rose-600" : "text-pine-950"}`}>{rupiah(saldoAkhir)}</p></div></Card>
       </div>
 
       {mingguDefisit > 0 ? (
@@ -63,10 +63,10 @@ export default async function ProyeksiPage() {
             <tbody>
               {weeks.map((w) => (
                 <tr key={w.label}>
-                  <td className="whitespace-nowrap text-xs font-semibold text-navy-900">{w.label}</td>
+                  <td className="whitespace-nowrap text-xs font-semibold text-pine-900">{w.label}</td>
                   <td className="text-xs text-emerald-700">{w.inflowIdr ? rupiahShort(w.inflowIdr) : "—"}</td>
                   <td className="text-xs text-rose-600">{w.outflowIdr ? rupiahShort(w.outflowIdr) : "—"}</td>
-                  <td className={`text-xs font-bold ${w.netIdr < 0 ? "text-rose-600" : "text-navy-950"}`}>{w.netIdr ? rupiahShort(w.netIdr) : "—"}</td>
+                  <td className={`text-xs font-bold ${w.netIdr < 0 ? "text-rose-600" : "text-pine-950"}`}>{w.netIdr ? rupiahShort(w.netIdr) : "—"}</td>
                   <td className={`text-xs font-bold ${w.cumulativeIdr < 0 ? "text-rose-600" : "text-slate-700"}`}>{rupiahShort(w.cumulativeIdr)}</td>
                   <td>
                     <div className="flex h-2 items-center gap-0.5">

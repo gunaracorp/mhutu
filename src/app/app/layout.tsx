@@ -62,33 +62,33 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen">
       {/* Cahaya emas lembut di puncak kanvas */}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(212,175,55,0.07),transparent_70%)]"
+        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(0,152,75,0.07),transparent_70%)]"
         aria-hidden="true"
       />
 
       {/* Banner demo — emas berkilau */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 px-4 py-1.5 text-center text-[11px] font-bold uppercase tracking-wide text-navy-950">
+      <div className="relative overflow-hidden bg-gradient-to-r from-zamrud-600 via-zamrud-500 to-zamrud-600 px-4 py-1.5 text-center text-[11px] font-bold uppercase tracking-wide text-pine-950">
         <span className="shimmer-sweep" aria-hidden="true" />
         Mode Demo — seluruh data adalah simulasi sintetis · bukan data jamaah sungguhan
       </div>
 
       <div className="relative flex min-h-[calc(100vh-28px)]">
         {/* Sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/[0.06] bg-gradient-to-b from-navy-950 via-[#0a1a38] to-[#040b1c] lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/[0.06] bg-gradient-to-b from-pine-950 via-[#07251a] to-[#061B12] lg:flex">
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(70%_100%_at_50%_0%,rgba(212,175,55,0.12),transparent_70%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(70%_100%_at_50%_0%,rgba(0,152,75,0.12),transparent_70%)]"
             aria-hidden="true"
           />
           <div className="relative flex items-center gap-2.5 px-4 pb-4 pt-6">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 text-navy-950 shadow-[0_0_24px_rgba(212,175,55,0.35)] ring-1 ring-gold-300/60">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-zamrud-300 via-zamrud-500 to-zamrud-700 text-pine-950 shadow-[0_0_24px_rgba(0,152,75,0.35)] ring-1 ring-zamrud-300/60">
                 <Icon name="kaaba" className="h-5 w-5" />
               </span>
               <span>
                 <span className="block text-base font-extrabold tracking-tight text-white">
-                  MHUTU<span className="text-gold-400">.</span>
+                  MHUTU<span className="text-zamrud-400">.</span>
                 </span>
-                <span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-gold-400/90">
+                <span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-zamrud-400/90">
                   Haji &amp; Umrah Terpadu
                 </span>
               </span>
@@ -96,7 +96,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <div className="relative mx-3 rounded-xl bg-white/[0.06] px-3 py-2.5 ring-1 ring-white/10">
             <p className="truncate text-xs font-bold text-white">{user.tenantName}</p>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-300">
+            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-zamrud-300">
               Tenant aktif · slug amanah-demo
             </p>
           </div>
@@ -104,12 +104,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="relative mt-auto border-t border-white/10 p-3">
             <div className="mb-3 rounded-xl bg-white/[0.06] px-3 py-2.5 ring-1 ring-white/10">
               <p className="truncate text-xs font-bold text-white">{user.name}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-gold-300/90">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-zamrud-300/90">
                 {LABEL_ROLE[user.role]}
               </p>
             </div>
             <form action={keluar}>
-              <button type="submit" className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-navy-100 transition hover:bg-white/5 hover:text-white">
+              <button type="submit" className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-pine-100 transition hover:bg-white/5 hover:text-white">
                 <Icon name="keluar" className="h-4.5 w-4.5" />
                 Keluar
               </button>
@@ -120,16 +120,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* Konten */}
         <div className="relative z-10 flex min-w-0 flex-1 flex-col">
           {/* Topbar mobile */}
-          <div className="border-b border-white/[0.06] bg-gradient-to-b from-navy-950 to-[#0a1a38] lg:hidden">
+          <div className="border-b border-white/[0.06] bg-gradient-to-b from-pine-950 to-[#07251a] lg:hidden">
             <div className="flex items-center justify-between px-4 py-3">
               <Link href="/" className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 text-navy-950 ring-1 ring-gold-300/60">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-zamrud-300 via-zamrud-500 to-zamrud-700 text-pine-950 ring-1 ring-zamrud-300/60">
                   <Icon name="kaaba" className="h-4 w-4" />
                 </span>
                 <span className="font-extrabold tracking-tight text-white">MHUTU</span>
               </Link>
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase text-gold-300">
+                <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase text-zamrud-300">
                   {LABEL_ROLE[user.role]}
                 </span>
                 <form action={keluar}>
@@ -145,7 +145,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
 
           <footer className="px-4 py-4 text-center text-[11px] text-slate-400 sm:px-6">
-            <div className="gold-hairline mx-auto mb-4 max-w-3xl opacity-60" aria-hidden="true" />
+            <div className="zamrud-hairline mx-auto mb-4 max-w-3xl opacity-60" aria-hidden="true" />
             MHUTU Prototype Fase 2 · data sintetis · tidak menggantikan SISKOHAT/Siskopatuh/Nusuk · audit trail + jurnal double-entry aktif untuk setiap mutasi
           </footer>
         </div>

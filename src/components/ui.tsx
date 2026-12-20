@@ -18,8 +18,8 @@ export function CardHeader({
   return (
     <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
       <div>
-        <h2 className="flex items-center gap-2.5 text-sm font-bold text-navy-900">
-          <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-gradient-to-b from-gold-400 to-gold-600" aria-hidden="true" />
+        <h2 className="flex items-center gap-2.5 text-sm font-bold text-pine-900">
+          <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-gradient-to-b from-zamrud-400 to-zamrud-600" aria-hidden="true" />
           {title}
         </h2>
         {desc ? <p className="mt-0.5 text-xs text-slate-500">{desc}</p> : null}
@@ -57,16 +57,16 @@ export function KpiCard({
 }) {
   const accents: Record<string, { tile: string; glow: string }> = {
     navy: {
-      tile: "bg-gradient-to-br from-navy-700 to-navy-950 text-gold-300 ring-1 ring-white/15",
-      glow: "shadow-[0_8px_20px_-8px_rgba(10,21,40,0.55)]",
+      tile: "bg-gradient-to-br from-pine-700 to-pine-950 text-zamrud-300 ring-1 ring-white/15",
+      glow: "shadow-[0_8px_20px_-8px_rgba(6,32,21,0.55)]",
     },
     emerald: {
       tile: "bg-gradient-to-br from-emerald-500 to-emerald-800 text-white ring-1 ring-white/20",
       glow: "shadow-[0_8px_20px_-8px_rgba(5,150,105,0.45)]",
     },
     gold: {
-      tile: "bg-gradient-to-br from-gold-300 to-gold-600 text-navy-950 ring-1 ring-white/40",
-      glow: "shadow-[0_8px_20px_-8px_rgba(212,175,55,0.5)]",
+      tile: "bg-gradient-to-br from-zamrud-300 to-zamrud-600 text-pine-950 ring-1 ring-white/40",
+      glow: "shadow-[0_8px_20px_-8px_rgba(0,152,75,0.5)]",
     },
     rose: {
       tile: "bg-gradient-to-br from-rose-500 to-rose-800 text-white ring-1 ring-white/20",
@@ -75,7 +75,7 @@ export function KpiCard({
   };
   const a = accents[accent];
   return (
-    <div className="card group flex items-start gap-4 p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-22px_rgba(10,21,40,0.4)]">
+    <div className="card group flex items-start gap-4 p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-22px_rgba(6,32,21,0.4)]">
       {icon ? (
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${a.tile} ${a.glow}`}
@@ -85,7 +85,7 @@ export function KpiCard({
       ) : null}
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-          <span className="h-1 w-1 shrink-0 rounded-full bg-gold-500" aria-hidden="true" />
+          <span className="h-1 w-1 shrink-0 rounded-full bg-zamrud-500" aria-hidden="true" />
           {kpiLabel}
         </p>
         <p className="kpi-value mt-1 truncate">{value}</p>
@@ -98,7 +98,7 @@ export function KpiCard({
 export function ProgressBar({ value, max, tone: t = "bg-emerald-500" }: { value: number; max: number; tone?: string }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-navy-100/80 shadow-[inset_0_1px_2px_rgba(10,21,40,0.1)]">
+    <div className="h-2 w-full overflow-hidden rounded-full bg-pine-100/80 shadow-[inset_0_1px_2px_rgba(6,32,21,0.1)]">
       <div className={`h-full rounded-full ${t}`} style={{ width: `${pct}%` }} />
     </div>
   );
@@ -107,7 +107,7 @@ export function ProgressBar({ value, max, tone: t = "bg-emerald-500" }: { value:
 export function EmptyState({ title, desc, action }: { title: string; desc?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-100 to-gold-50 text-gold-700 ring-1 ring-gold-200">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-zamrud-100 to-zamrud-50 text-zamrud-700 ring-1 ring-zamrud-200">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8" />
           <path d="M3 8l1.6-3.2A2 2 0 0 1 6.4 4h11.2a2 2 0 0 1 1.8 1.2L21 8" />
@@ -123,7 +123,7 @@ export function EmptyState({ title, desc, action }: { title: string; desc?: stri
 
 export function Alert({ kind = "info", children }: { kind?: "info" | "error" | "success" | "warning"; children: ReactNode }) {
   const map = {
-    info: "border-navy-200 bg-navy-50 text-navy-800",
+    info: "border-pine-200 bg-pine-50 text-pine-800",
     error: "border-rose-200 bg-rose-50 text-rose-800",
     success: "border-emerald-200 bg-emerald-50 text-emerald-800",
     warning: "border-amber-200 bg-amber-50 text-amber-900",
@@ -143,8 +143,8 @@ export function PageHeader({
   return (
     <div className="rise mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-[22px] font-extrabold tracking-tight text-navy-950">{title}</h1>
-        <div className="gold-hairline mt-2.5 w-24" aria-hidden="true" />
+        <h1 className="text-[22px] font-extrabold tracking-tight text-pine-950">{title}</h1>
+        <div className="zamrud-hairline mt-2.5 w-24" aria-hidden="true" />
         {desc ? <p className="mt-2 text-sm text-slate-500">{desc}</p> : null}
       </div>
       {action ? <div className="flex gap-2">{action}</div> : null}
@@ -157,7 +157,7 @@ export function LinkButton({ href, children, variant = "ghost" }: { href: string
     primary: "btn-primary",
     ghost: "btn-ghost",
     emerald: "btn-emerald",
-    gold: "btn-gold",
+    gold: "btn-zamrud",
   } as const;
   return (
     <Link href={href} className={`${map[variant]} btn-sm`}>

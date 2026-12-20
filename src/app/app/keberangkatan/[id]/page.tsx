@@ -39,7 +39,7 @@ export default async function KeberangkatanDetailPage({
 
   return (
     <>
-      <Link href="/app/keberangkatan" className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-navy-600 hover:underline">
+      <Link href="/app/keberangkatan" className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-pine-600 hover:underline">
         ← Semua keberangkatan
       </Link>
 
@@ -84,7 +84,7 @@ export default async function KeberangkatanDetailPage({
               {d.readiness.map((c) => (
                 <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-navy-950">
+                    <p className="text-sm font-bold text-pine-950">
                       {c.label}
                       {c.isHardBlocker ? (
                         <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-rose-700 ring-1 ring-inset ring-rose-200">
@@ -152,11 +152,11 @@ export default async function KeberangkatanDetailPage({
                   <tbody>
                     {d.bookings.map((b) => (
                       <tr key={b.id}>
-                        <td className="font-mono text-xs font-bold text-navy-800">{b.code}</td>
+                        <td className="font-mono text-xs font-bold text-pine-800">{b.code}</td>
                         <td>
                           <div className="flex flex-wrap gap-1">
                             {b.pilgrims.map((bp) => (
-                              <Link key={bp.id} href={`/app/jamaah/${bp.pilgrimId}`} className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-700 ring-1 ring-inset ring-navy-100 hover:bg-navy-100">
+                              <Link key={bp.id} href={`/app/jamaah/${bp.pilgrimId}`} className="rounded-full bg-pine-50 px-2 py-0.5 text-[11px] font-semibold text-pine-700 ring-1 ring-inset ring-pine-100 hover:bg-pine-100">
                                 {bp.pilgrim.fullName}
                               </Link>
                             ))}
@@ -187,7 +187,7 @@ export default async function KeberangkatanDetailPage({
               {uang ? (
                 <div className="flex justify-between border-t border-slate-100 pt-3">
                   <dt className="text-slate-500">Nilai booking aktif</dt>
-                  <dd className="font-bold text-navy-900">
+                  <dd className="font-bold text-pine-900">
                     {rupiah(d.bookings.filter((b) => b.status !== "cancelled").reduce((s, b) => s + b.netAmount, 0))}
                   </dd>
                 </div>

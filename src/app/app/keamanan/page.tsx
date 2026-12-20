@@ -141,7 +141,7 @@ export default async function KeamananPage({
                 type="password"
                 autoComplete="current-password"
                 required
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold-500/60"
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zamrud-500/60"
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -155,7 +155,7 @@ export default async function KeamananPage({
                   type="password"
                   autoComplete="new-password"
                   required
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold-500/60"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zamrud-500/60"
                 />
               </div>
               <div>
@@ -168,7 +168,7 @@ export default async function KeamananPage({
                   type="password"
                   autoComplete="new-password"
                   required
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold-500/60"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zamrud-500/60"
                 />
               </div>
             </div>
@@ -230,7 +230,7 @@ export default async function KeamananPage({
                     dangerouslySetInnerHTML={{ __html: qrSvg }}
                   />
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-navy-900">Pindai dengan autentikator</p>
+                    <p className="text-sm font-semibold text-pine-900">Pindai dengan autentikator</p>
                     <p className="mt-1 text-xs leading-relaxed text-slate-500">
                       Google Authenticator / Aegis / 1Password. Atau masukkan secret manual:
                     </p>
@@ -252,7 +252,7 @@ export default async function KeamananPage({
                   selanjutnya menuntut kode 6 digit berganti tiap 30 detik.
                 </p>
                 <form action={mulaiMfa} className="mt-3">
-                  <button type="submit" className="btn-gold rounded-xl px-4 py-2 text-sm font-bold">
+                  <button type="submit" className="btn-zamrud rounded-xl px-4 py-2 text-sm font-bold">
                     Mulai aktifkan MFA
                   </button>
                 </form>

@@ -127,7 +127,7 @@ export default async function CrmPage({
                 return (
                   <li key={id} className="flex items-center justify-between text-xs">
                     <span><b>{l.name}</b> · {l.source} · terakhir {tanggal(l.updatedAt)}</span>
-                    <Link href={`/app/crm?kontak=${l.publicId}`} className="font-bold text-navy-600 hover:underline">360 →</Link>
+                    <Link href={`/app/crm?kontak=${l.publicId}`} className="font-bold text-pine-600 hover:underline">360 →</Link>
                   </li>
                 );
               })}
@@ -219,7 +219,7 @@ export default async function CrmPage({
         <CardHeader title="Contact 360" desc="Pilih lead → lihat seluruh jejak: booking, pembayaran, kasus, aktivitas. Satu sumber data lintas modul (F001)." />
         <div className="flex flex-wrap gap-2 px-5 py-4">
           {leads.slice(0, 12).map((l) => (
-            <Link key={l.id} href={`/app/crm?kontak=${l.publicId}`} className={`btn btn-sm ${kontak === l.publicId ? "bg-navy-900 text-white" : "btn-ghost"}`}>{l.name}</Link>
+            <Link key={l.id} href={`/app/crm?kontak=${l.publicId}`} className={`btn btn-sm ${kontak === l.publicId ? "bg-pine-900 text-white" : "btn-ghost"}`}>{l.name}</Link>
           ))}
           {leads.length === 0 ? <p className="text-sm text-slate-500">Belum ada lead.</p> : null}
         </div>
@@ -229,10 +229,10 @@ export default async function CrmPage({
         {lead360 ? (
           <div className="border-t border-slate-100 px-5 py-5">
             <div className="mb-4 grid gap-4 sm:grid-cols-4">
-              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Booking</p><p className="text-lg font-extrabold text-navy-950">{booking360.length}</p><p className="text-[11px] text-slate-500">nilai {rupiah(booking360.reduce((s, b) => s + b.netAmount, 0))}</p></div>
-              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Pembayaran</p><p className="text-lg font-extrabold text-navy-950">{receipt360.length}</p><p className="text-[11px] text-slate-500">{rupiah(receipt360.reduce((s, r) => s + r.amount, 0))}</p></div>
-              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Kasus</p><p className="text-lg font-extrabold text-navy-950">{kasus360.length}</p></div>
-              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Aktivitas</p><p className="text-lg font-extrabold text-navy-950">{aktivitas360.length}</p><p className="text-[11px] text-slate-500">{aktivitas360.filter((a) => !a.done).length} terbuka</p></div>
+              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Booking</p><p className="text-lg font-extrabold text-pine-950">{booking360.length}</p><p className="text-[11px] text-slate-500">nilai {rupiah(booking360.reduce((s, b) => s + b.netAmount, 0))}</p></div>
+              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Pembayaran</p><p className="text-lg font-extrabold text-pine-950">{receipt360.length}</p><p className="text-[11px] text-slate-500">{rupiah(receipt360.reduce((s, r) => s + r.amount, 0))}</p></div>
+              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Kasus</p><p className="text-lg font-extrabold text-pine-950">{kasus360.length}</p></div>
+              <div className="rounded-xl bg-slate-50 px-4 py-3"><p className="text-[10px] font-bold uppercase text-slate-500">Aktivitas</p><p className="text-lg font-extrabold text-pine-950">{aktivitas360.length}</p><p className="text-[11px] text-slate-500">{aktivitas360.filter((a) => !a.done).length} terbuka</p></div>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
               <div>

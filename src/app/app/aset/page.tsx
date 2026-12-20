@@ -65,7 +65,7 @@ export default async function AsetPage({
 
       {/* Form aset baru */}
       <details className="card mb-6 overflow-hidden">
-        <summary className="cursor-pointer select-none px-5 py-4 text-sm font-bold text-navy-900 hover:bg-slate-50">+ Daftarkan aset tetap</summary>
+        <summary className="cursor-pointer select-none px-5 py-4 text-sm font-bold text-pine-900 hover:bg-slate-50">+ Daftarkan aset tetap</summary>
         <form action={daftarAset} className="grid gap-4 border-t border-slate-100 px-5 py-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="label" htmlFor="fa-code">Kode aset *</label>
@@ -156,7 +156,7 @@ export default async function AsetPage({
             <tbody>
               {aset.map((a) => (
                 <tr key={a.id}>
-                  <td className="font-mono text-xs font-bold text-navy-950">{a.code}</td>
+                  <td className="font-mono text-xs font-bold text-pine-950">{a.code}</td>
                   <td className="text-sm font-semibold">{a.name}</td>
                   <td className="text-xs text-slate-600">{a.category}</td>
                   <td className="text-xs text-slate-600">{tanggal(a.acquiredAt)}</td>

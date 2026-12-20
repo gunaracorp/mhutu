@@ -162,7 +162,7 @@ export default async function AnalitikPage() {
                   <span className="text-[10px] font-bold text-slate-500">{b.total > 0 ? rupiahShort(b.total) : "—"}</span>
                   <div className="flex w-full items-end justify-center">
                     <div
-                      className="w-full max-w-14 rounded-t-lg bg-gradient-to-t from-navy-700 to-navy-500"
+                      className="w-full max-w-14 rounded-t-lg bg-gradient-to-t from-pine-700 to-pine-500"
                       style={{ height: `${Math.max(4, Math.round((b.total / maxBulan) * 120))}px` }}
                       title={`${b.label}: ${rupiah(b.total)}`}
                     />
@@ -182,7 +182,7 @@ export default async function AnalitikPage() {
               <div key={f.label}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-600">{f.label}</span>
-                  <span className="font-bold text-navy-900">{f.n}</span>
+                  <span className="font-bold text-pine-900">{f.n}</span>
                 </div>
                 <div className="mt-1">
                   <ProgressBar value={f.n} max={Math.max(funnel[0].n, 1)} tone={["bg-sky-500", "bg-indigo-500", "bg-violet-500", "bg-emerald-500"][i]} />
@@ -204,10 +204,10 @@ export default async function AnalitikPage() {
                 <div key={d.id}>
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-600">{d.code} · {d.package.name}</span>
-                    <span className="font-bold text-navy-900">{d.reserved}/{d.capacity} · {tanggal(d.departureDate)}</span>
+                    <span className="font-bold text-pine-900">{d.reserved}/{d.capacity} · {tanggal(d.departureDate)}</span>
                   </div>
                   <div className="mt-1">
-                    <ProgressBar value={d.reserved} max={d.capacity} tone={d.reserved >= d.capacity ? "bg-emerald-500" : d.reserved / Math.max(d.capacity, 1) > 0.7 ? "bg-gold-500" : "bg-navy-500"} />
+                    <ProgressBar value={d.reserved} max={d.capacity} tone={d.reserved >= d.capacity ? "bg-emerald-500" : d.reserved / Math.max(d.capacity, 1) > 0.7 ? "bg-zamrud-500" : "bg-pine-500"} />
                   </div>
                 </div>
               ))
@@ -223,7 +223,7 @@ export default async function AnalitikPage() {
               <div key={a.kode}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-600">{a.nama}</span>
-                  <span className="font-bold text-navy-900">{rupiahShort(a.kum)}{a.target ? ` / ${rupiahShort(a.target)}` : ""}</span>
+                  <span className="font-bold text-pine-900">{rupiahShort(a.kum)}{a.target ? ` / ${rupiahShort(a.target)}` : ""}</span>
                 </div>
                 <div className="mt-1">
                   <ProgressBar value={a.kum} max={a.target > 0 ? Math.max(a.target, a.kum) : maxAgen} tone={a.target > 0 && a.kum >= a.target ? "bg-emerald-500" : "bg-violet-500"} />
@@ -231,7 +231,7 @@ export default async function AnalitikPage() {
               </div>
             ))}
             <div className="border-t border-slate-100 pt-3">
-              <p className="mb-2 text-xs font-bold text-navy-900">Sumber lead</p>
+              <p className="mb-2 text-xs font-bold text-pine-900">Sumber lead</p>
               <div className="space-y-2">
                 {sources.slice(0, 5).map(([s, n]) => (
                   <div key={s}>
@@ -259,14 +259,14 @@ export default async function AnalitikPage() {
         ) : (
           <div className="px-5 py-4">
             <div className="mb-3 flex items-center gap-4 text-xs">
-              <span><b className="text-navy-900">{repeatPilgrims.length}</b> jamaah repeat</span>
+              <span><b className="text-pine-900">{repeatPilgrims.length}</b> jamaah repeat</span>
               <span>dari <b>{perPilgrimCount.size}</b> jamaah aktif</span>
               <span className="font-bold text-emerald-700">tingkat repeat {repeatRate}%</span>
             </div>
             <div className="space-y-2">
               {repeatPilgrims.slice(0, 8).map((x) => (
                 <div key={x.nama} className="flex items-center justify-between rounded-lg border border-slate-100 px-4 py-2 text-sm">
-                  <span className="font-semibold text-navy-950">{x.nama}</span>
+                  <span className="font-semibold text-pine-950">{x.nama}</span>
                   <span className="text-xs font-bold text-emerald-700">{x.n}× perjalanan</span>
                 </div>
               ))}
@@ -305,7 +305,7 @@ export default async function AnalitikPage() {
           </div>
           <div className="rounded-xl border border-slate-200 p-4">
             <p className="text-[10px] font-bold uppercase text-slate-400">Harga rata-rata</p>
-            <p className="mt-1 text-lg font-extrabold text-navy-900">{rupiahShort(actualAgg.hargaRata)}</p>
+            <p className="mt-1 text-lg font-extrabold text-pine-900">{rupiahShort(actualAgg.hargaRata)}</p>
             <p className="text-[11px] text-slate-400">sebelumnya {rupiahShort(baseAgg.hargaRata)}</p>
           </div>
         </div>
@@ -318,16 +318,16 @@ export default async function AnalitikPage() {
           desc="Komposit 5 komponen dengan bobot TERBUKA (keuangan 30 · operasional 25 · kepatuhan 20 · pemasok 15 · pertumbuhan 10). Berbeda dari skor industri yang bobotnya rahasia — MHUTU menampilkan setiap faktor."
         />
         <div className="flex flex-wrap items-center gap-6 px-5 py-4">
-          <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-navy-950 text-white">
+          <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-pine-950 text-white">
             <span className="text-3xl font-extrabold">{kesehatan.total}</span>
-            <span className="text-[10px] font-bold uppercase text-gold-300">dari 100</span>
+            <span className="text-[10px] font-bold uppercase text-zamrud-300">dari 100</span>
           </div>
           <div className="grid min-w-0 flex-1 gap-2">
             {kesehatan.rinci.map((r) => (
               <div key={r.nama} className="flex items-center gap-3">
-                <span className="w-28 shrink-0 text-xs font-bold text-navy-950">{r.nama} <span className="font-normal text-slate-400">(bobot {r.bobot})</span></span>
-                <div className="flex-1"><ProgressBar value={r.skor} max={r.bobot} tone={r.skor / r.bobot >= 0.8 ? "bg-emerald-500" : r.skor / r.bobot >= 0.5 ? "bg-gold-500" : "bg-rose-500"} /></div>
-                <span className="w-10 text-right text-xs font-bold text-navy-900">{r.skor}</span>
+                <span className="w-28 shrink-0 text-xs font-bold text-pine-950">{r.nama} <span className="font-normal text-slate-400">(bobot {r.bobot})</span></span>
+                <div className="flex-1"><ProgressBar value={r.skor} max={r.bobot} tone={r.skor / r.bobot >= 0.8 ? "bg-emerald-500" : r.skor / r.bobot >= 0.5 ? "bg-zamrud-500" : "bg-rose-500"} /></div>
+                <span className="w-10 text-right text-xs font-bold text-pine-900">{r.skor}</span>
                 <span className="hidden w-72 text-[10px] text-slate-400 sm:block">{r.catatan}</span>
               </div>
             ))}
