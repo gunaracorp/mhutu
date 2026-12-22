@@ -1,20 +1,11 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
+// Batch 14 (ADR-051) — primitif sesi signed-token pindah ke lib/sesi.ts;
+// auth.ts tetap satu pintu untuk RBAC + guard halaman (kompatibilitas impor lama).
+import { bacaSesi, SESSION_COOKIE } from "@/lib/sesi";
+import type { Role, SessionUser } from "@/lib/sesi";
 
-export const SESSION_COOKIE = "mhutu_demo_session";
-
-export type Role = "DIREKTUR" | "FINANCE" | "SALES" | "OPERASIONAL" | "KEPATUHAN";
-
-export type SessionUser = {
-  id: number;
-  name: string;
-  email: string;
-  role: Role;
-  tenantId: number;
-  tenantName: string;
-  mustChangePassword: boolean;
-};
+export { SESSION_COOKIE };
+export type { Role, SessionUser };
 
 // Permission per halaman/modul — deny by default
 // Batch 11 (ADR-047): "keamanan" tersedia SEMUA peran (ganti sandi = hak setiap
@@ -36,25 +27,10 @@ export function canAccess(role: Role, page: string): boolean {
 }
 
 export async function getSession(): Promise<SessionUser | null> {
-  const store = await cookies();
-  const raw = store.get(SESSION_COOKIE)?.value;
-  if (!raw) return null;
-  const id = Number(raw);
-  if (!Number.isInteger(id)) return null;
-  const user = await db.user.findUnique({
-    where: { id },
-    include: { tenant: true },
-  });
-  if (!user || user.tenant.status === "suspended") return null;
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role as Role,
-    tenantId: user.tenantId,
-    tenantName: user.tenant.name,
-    mustChangePassword: user.mustChangePassword,
-  };
+  // Batch 14 (ADR-051): cookie "v1.<token>.<HMAC>" dicocokkan ke UserSession
+  // (hash-only di DB). Cookie legacy berisi id numerik DITOLAK — fail-closed.
+  const hasil = await bacaSesi();
+  return hasil?.user ?? null;
 }
 
 export async function requireUser(page?: string): Promise<SessionUser> {

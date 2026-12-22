@@ -6,6 +6,8 @@
 // (10 booking paralel pada 3 kursi → tepat 3 sukses).
 // Jalankan: npm start, lalu node scripts/verify-batch10-http.mjs
 // ============================================================
+import { createHash, createHmac, randomBytes, scryptSync } from "crypto";
+
 const BASE = process.env.MHUTU_URL ?? "http://localhost:3000";
 const hasil = [];
 let gagal = 0;
@@ -63,9 +65,59 @@ function lokasi(res) {
 }
 const OK_STATUS = [301, 302, 303, 307, 308];
 
+
+// Batch 14 (ADR-051) — muat .env agar rahasia penandatanganan sesi = rahasia server
+function muatEnvSesiLokal() {
+  try {
+    for (const jalur of [".env", "../.env"]) {
+      if (fs.existsSync(jalur)) {
+        for (const baris of fs.readFileSync(jalur, "utf8").split("\n")) {
+          const m = baris.match(/^([A-Z0-9_]+)="?(.*?)"?\s*$/);
+          if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+        }
+      }
+    }
+  } catch { /* abaikan */ }
+}
+
 async function main() {
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient();
+  // ===== Batch 14 (ADR-051) — cookie sesi kini signed-token =====
+  // Cookie id-mentah DITOLAK server (fail-closed). Suite menanam sesi nyata
+  // (token hash-only di DB, marker MHUTU-UJI-B14-HTTP) lalu memakai cookie
+  // "v1.<token-256bit>.<HMAC-SHA256>" — mirror murni src/lib/sesi.ts.
+  muatEnvSesiLokal();
+  const kunciSesi = scryptSync(
+    process.env.SESSION_SECRET || process.env.OTP_SECRET || process.env.VAULT_SECRET || "mhutu-demo-secret-ganti-di-produksi",
+    "mhutu-sesi-kunci-v1",
+    32,
+  );
+  const tandaiToken = (token) => createHmac("sha256", kunciSesi).update("mhutu-sesi-v1|" + token).digest("hex");
+  const SESI_UJI = new Map();
+  async function mintSesiUji(userId) {
+    if (SESI_UJI.has(userId)) return SESI_UJI.get(userId);
+    const user = await db.user.findUnique({ where: { id: userId } });
+    if (!user) throw new Error("pengguna demo hilang: " + userId);
+    const token = randomBytes(32).toString("hex");
+    await db.userSession.create({
+      data: {
+        tenantId: user.tenantId,
+        userId,
+        tokenHash: createHash("sha256").update(token).digest("hex"),
+        tokenPrefix: token.slice(0, 12),
+        expiresAt: new Date(Date.now() + 12 * 3600 * 1000),
+        userAgent: "MHUTU-UJI-B14-HTTP",
+        loginVia: "password",
+      },
+    });
+    const nilai = `mhutu_demo_session=v1.${token}.${tandaiToken(token)}`;
+    SESI_UJI.set(userId, nilai);
+    return nilai;
+  }
+  const bersihkanSesiUji = () => db.userSession.deleteMany({ where: { userAgent: "MHUTU-UJI-B14-HTTP" } });
+  await bersihkanSesiUji();
+
   const users = await db.user.findMany({ orderBy: { id: "asc" } });
   const byRole = (r) => users.find((u) => u.role === r)?.id;
   const idDirektur = byRole("DIREKTUR");
@@ -73,7 +125,7 @@ async function main() {
   const idSales = byRole("SALES");
   const idOps = byRole("OPERASIONAL");
   const idCompliance = byRole("KEPATUHAN");
-  const cookieOf = (id) => `mhutu_demo_session=${id}`;
+  const cookieOf = (userId) => mintSesiUji(userId);
   const tenant = await db.user.findUnique({ where: { id: idFinance } });
   const tenantId = tenant.tenantId;
 
@@ -119,28 +171,28 @@ async function main() {
   // ---- RBAC halaman langganan ----
   const r0 = await cek("/app/langganan", null);
   uji("H10-1 /app/langganan tanpa sesi → /masuk", OK_STATUS.includes(r0.status) && (r0.headers.get("location") ?? "").includes("/masuk"), lokasi(r0));
-  const r1 = await cek("/app/langganan", cookieOf(idSales));
+  const r1 = await cek("/app/langganan", await cookieOf(idSales));
   uji("H10-2 SALES ditolak langganan", [302, 307].includes(r1.status) && (r1.headers.get("location") ?? "").includes("ditolak=langganan"), lokasi(r1));
-  const r2 = await cek("/app/langganan", cookieOf(idOps));
+  const r2 = await cek("/app/langganan", await cookieOf(idOps));
   uji("H10-3 OPERASIONAL ditolak langganan", [302, 307].includes(r2.status) && (r2.headers.get("location") ?? "").includes("ditolak=langganan"), lokasi(r2));
-  const r3 = await cek("/app/langganan", cookieOf(idCompliance));
+  const r3 = await cek("/app/langganan", await cookieOf(idCompliance));
   uji("H10-4 KEPATUHAN ditolak langganan", [302, 307].includes(r3.status) && (r3.headers.get("location") ?? "").includes("ditolak=langganan"), lokasi(r3));
 
   // ---- Render halaman langganan ----
-  const rd = await cek("/app/langganan", cookieOf(idDirektur));
+  const rd = await cek("/app/langganan", await cookieOf(idDirektur));
   const bd = rd.status === 200 ? await rd.text() : "";
   uji("H10-5 render DIREKTUR: KPI + metering + katalog + riwayat", rd.status === 200 && bd.includes("SaaS Tenant Ops") && bd.includes("Pemakaian vs kuota") && bd.includes("Katalog paket") && bd.includes("Riwayat langganan"), `status ${rd.status}`);
   uji("H10-6 paket aktif Pro tampil + harga Pro", bd.includes("Pro") && bd.includes("1.499.000"), "");
-  const rf = await cek("/app/langganan", cookieOf(idFinance));
+  const rf = await cek("/app/langganan", await cookieOf(idFinance));
   const bf = rf.status === 200 ? await rf.text() : "";
   uji("H10-7 render FINANCE: akses baca (tombol ubah nonaktif)", rf.status === 200 && bf.includes("SaaS Tenant Ops") && bf.includes('disabled'), `status ${rf.status}`);
 
   // ---- Aksi ubah paket: FINANCE ditolak, DIREKTOR sah, lalu restore ----
-  const actId = await ambilActionId("/app/langganan", cookieOf(idDirektur), "planCode");
+  const actId = await ambilActionId("/app/langganan", await cookieOf(idDirektur), "planCode");
   uji("H10-8 action id ubahPaket terbaca dari halaman", actId != null, String(actId));
-  const rFin = actId ? await aksi("/app/langganan", cookieOf(idFinance), actId, { planCode: "BASIC" }) : null;
+  const rFin = actId ? await aksi("/app/langganan", await cookieOf(idFinance), actId, { planCode: "BASIC" }) : null;
   uji("H10-9 FINANCE ubah paket → err=peran (keputusan pemilik)", rFin && OK_STATUS.includes(rFin.status) && (rFin.headers.get("location") ?? "").includes("err=peran"), rFin ? lokasi(rFin) : "tanpa action");
-  const rDir = actId ? await aksi("/app/langganan", cookieOf(idDirektur), actId, { planCode: "BASIC", note: "uji HTTP Batch 10" }) : null;
+  const rDir = actId ? await aksi("/app/langganan", await cookieOf(idDirektur), actId, { planCode: "BASIC", note: "uji HTTP Batch 10" }) : null;
   uji("H10-10 DIREKTOR ubah paket PRO→BASIC → ok=ubah", rDir && OK_STATUS.includes(rDir.status) && (rDir.headers.get("location") ?? "").includes("ok=ubah"), rDir ? lokasi(rDir) : "tanpa action");
   const subCek = await db.tenantSubscription.findMany({ where: { tenantId }, orderBy: { startedAt: "desc" } });
   const aktifCek = subCek.find((s) => s.endedAt == null);
@@ -155,12 +207,12 @@ async function main() {
   uji("H10-12 restore: langganan aktif kembali PRO", aktifFinal?.planCode === "PRO", aktifFinal?.planCode ?? "null");
 
   // ---- Ekspor CSV baru ----
-  const e1 = await cek("/api/export?jenis=langganan", cookieOf(idSales));
+  const e1 = await cek("/api/export?jenis=langganan", await cookieOf(idSales));
   uji("H10-13 ekspor langganan SALES → 403", e1.status === 403, String(e1.status));
-  const e2 = await cek("/api/export?jenis=langganan", cookieOf(idDirektur));
+  const e2 = await cek("/api/export?jenis=langganan", await cookieOf(idDirektur));
   const be2 = e2.status === 200 ? await e2.text() : "";
   uji("H10-14 ekspor langganan DIREKTUR: katalog + riwayat", e2.status === 200 && be2.includes("Katalog paket") && be2.includes("Enterprise"), `${e2.status} ${be2.length} byte`);
-  const e3 = await cek("/api/export?jenis=retensi", cookieOf(idDirektur));
+  const e3 = await cek("/api/export?jenis=retensi", await cookieOf(idDirektur));
   const be3 = e3.status === 200 ? await e3.text() : "";
   uji("H10-15 ekspor retensi DIREKTOR → CSV jejak purge", e3.status === 200 && be3.includes("Jendela efektif"), `${e3.status}`);
 
@@ -184,7 +236,7 @@ async function main() {
   const userUji = await db.user.create({ data: { name: "Direktur Tenant Uji", email: `uji-idor-b10-${Date.now()}@demo.mhutu`, role: "DIREKTUR", tenantId: tenantUji.id } });
   const pilgrimT1 = await db.pilgrim.findFirst({ where: { tenantId } });
   const depT1 = await db.departure.findFirst({ where: { tenantId } });
-  const cookieT2 = `mhutu_demo_session=${userUji.id}`;
+  const cookieT2 = await mintSesiUji(userUji.id); // Batch 14 (ADR-051) — sesi signed-token nyata untuk tenant uji
   const i1 = await cek(`/app/jamaah/${pilgrimT1.id}`, cookieT2);
   const bi1 = i1.status === 200 ? await i1.text() : "";
   uji("H10-21 IDOR jamaah tenant lain → tidak tampil data (404/redirect)", [404, 302, 307].includes(i1.status) || !bi1.includes(pilgrimT1.fullName), `${i1.status}`);
@@ -195,7 +247,7 @@ async function main() {
   uji("H10-23 halaman langganan tenant uji: tanpa data tenant demo", i3.status === 200 && !bi3.includes("Cahaya Madinah") && bi3.includes("Belum ada langganan aktif"), `${i3.status}`);
   // Balik arah: sesi tenant demo → resource tenant uji tidak ada
   const pilgrimT2 = await db.pilgrim.create({ data: { tenantId: tenantUji.id, fullName: "Uji IDOR Tenant Lain", recordStatus: "aktif" } });
-  const i4 = await cek(`/app/jamaah/${pilgrimT2.id}`, cookieOf(idDirektur));
+  const i4 = await cek(`/app/jamaah/${pilgrimT2.id}`, await cookieOf(idDirektur));
   uji("H10-24 IDOR balik: jamaah tenant uji dari sesi demo → 404/redirect", [404, 302, 307].includes(i4.status), `${i4.status}`);
 
   // ---- CONCURRENCY anti-oversell: 10 paralel pada 3 kursi ----
@@ -207,12 +259,13 @@ async function main() {
   for (let i = 1; i <= 10; i++) {
     pilgrimUji.push(await db.pilgrim.create({ data: { tenantId, fullName: `UjiKonkurensi-${Date.now()}-${i}`, recordStatus: "aktif" } }));
   }
-  const actBooking = await ambilActionId("/app/booking/baru", cookieOf(idDirektur), "pilgrimIds");
+  const actBooking = await ambilActionId("/app/booking/baru", await cookieOf(idDirektur), "pilgrimIds");
   uji("H10-25 action id buatBooking terbaca", actBooking != null, String(actBooking));
+  const kukiDirektur = await cookieOf(idDirektur); // mint sekali — 10 request paralel memakai sesi yang sama (ADR-051)
   const tanggals = await Promise.allSettled(
     pilgrimUji.map((p) =>
       actBooking
-        ? aksi("/app/booking/baru", cookieOf(idDirektur), actBooking, { departureId: depUji.id, pilgrimIds: p.id, leadId: 0, agentId: 0, discount: 0 })
+        ? aksi("/app/booking/baru", kukiDirektur, actBooking, { departureId: depUji.id, pilgrimIds: p.id, leadId: 0, agentId: 0, discount: 0 })
         : Promise.resolve(null)
     )
   );
@@ -221,7 +274,7 @@ async function main() {
     const loc = r.status === "fulfilled" && r.value ? r.value.headers.get("location") ?? "" : "timeout/error";
     if (loc.includes("/app/booking?ok=")) sukses++;
     else if (loc.includes("err=oversell")) oversell++;
-    else lain++;
+    else { lain++; }
   }
   const depAfter = await db.departure.findUnique({ where: { id: depUji.id } });
   uji("H10-26 CONCURRENCY: tepat 3 booking sukses dari 10 paralel", sukses === 3, `sukses=${sukses} oversell=${oversell} lain=${lain}`);
@@ -239,9 +292,12 @@ async function main() {
   await db.readinessCheck.deleteMany({ where: { departureId: depUji.id } });
   await db.departure.delete({ where: { id: depUji.id } });
   // Cleanup tenant uji IDOR
+  await db.userSession.deleteMany({ where: { tenantId: tenantUji.id } }); // Batch 14 (ADR-051) — sesi ber-FK ke User/Tenant
   await db.pilgrim.deleteMany({ where: { tenantId: tenantUji.id } });
   await db.user.deleteMany({ where: { tenantId: tenantUji.id } });
   await db.tenant.delete({ where: { id: tenantUji.id } });
+
+  await bersihkanSesiUji();
 
   console.log(hasil.join("\n"));
   console.log(`\nBatch 10 HTTP: ${hasil.length - gagal}/${hasil.length} PASS`);

@@ -4,7 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader, Alert, KpiCard } from "@/components/ui";
 import { tanggalWaktu } from "@/lib/format";
 import { uriOtpauth, dekripsiSecretTotp, SANDI_MIN_PANJANG } from "@/lib/mfa";
-import { gantiKataSandi, mulaiMfa, matikanMfa } from "./actions";
+import { daftarSesiAktif, labelPerangkat } from "@/lib/sesi";
+import { gantiKataSandi, mulaiMfa, matikanMfa, cabutSesiSatuan, cabutSesiLainnyaAksi } from "./actions";
 import { KonfirmasiMfaForm, BuatUlangKodeCadanganForm } from "./mfa-forms";
 
 export const metadata = { title: "Keamanan Akun" };
@@ -24,20 +25,22 @@ const PESAN_ERR: Record<string, string> = {
   belum_aktif: "MFA belum aktif.",
   rusak: "Secret MFA rusak / tidak dapat didekripsi — akses tetap ditolak (fail-closed).",
   kode: "Kode verifikasi tidak valid atau sudah dipakai.",
+  sesi: "Sesi tidak ditemukan atau bukan milik Anda — pencabutan ditolak (anti-IDOR).",
 };
 
 const PESAN_OK: Record<string, string> = {
-  sandi: "Kata sandi berhasil diganti — sandi lama tersimpan di riwayat (append-only).",
+  sandi: "Kata sandi berhasil diganti — sandi lama tersimpan di riwayat (append-only). Token perangkat ini dirotasi dan perangkat lain dicabut.",
   mfa_matikan: "MFA dimatikan — secret dan seluruh kode cadangan dihapus.",
+  sesi: "Perangkat dicabut — sesi tersebut tidak berlaku lagi di server.",
 };
 
 export default async function KeamananPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; err?: string; rincian?: string; mfa?: string; wajib?: string }>;
+  searchParams: Promise<{ ok?: string; err?: string; rincian?: string; mfa?: string; wajib?: string; n?: string }>;
 }) {
   const session = await requireUser("keamanan");
-  const { ok, err, rincian, mfa, wajib } = await searchParams;
+  const { ok, err, rincian, mfa, wajib, n } = await searchParams;
   const bolehMfa = session.role === "DIREKTUR" || session.role === "FINANCE";
 
   const row = await db.user.findUnique({
@@ -46,8 +49,9 @@ export default async function KeamananPage({
   });
   if (!row) return null;
 
-  const [jumlahRiwayat] = await Promise.all([
+  const [jumlahRiwayat, sesiAktif] = await Promise.all([
     db.passwordHistory.count({ where: { userId: row.id } }),
+    daftarSesiAktif(row.id),
   ]);
   const kodeSisa = row.mfaBackupCodes.filter((c) => !c.usedAt).length;
 
@@ -90,6 +94,11 @@ export default async function KeamananPage({
         </Alert>
       ) : null}
       {!err && ok && PESAN_OK[ok] ? <Alert kind="success">{PESAN_OK[ok]}</Alert> : null}
+      {!err && ok === "sesi_lain" ? (
+        <Alert kind="success">
+          {n ?? "0"} perangkat lain dicabut — hanya perangkat yang Anda pakai sekarang yang tetap masuk.
+        </Alert>
+      ) : null}
       {mfa === "siap" ? (
         <Alert kind="info">
           Secret MFA dibuat (terenkripsi). Pindai QR dengan aplikasi autentikator, lalu konfirmasi kode
@@ -121,6 +130,12 @@ export default async function KeamananPage({
           value={`P23 · ≥ ${SANDI_MIN_PANJANG} karakter`}
           sub="Huruf besar + kecil + angka; bukan email/nama; anti pakai-ulang 3 riwayat"
           accent="gold"
+        />
+        <KpiCard
+          label="Perangkat & sesi aktif"
+          value={`${sesiAktif.length}`}
+          sub="Token signed hash-only di DB; masa berlaku 12 jam"
+          accent={sesiAktif.length > 3 ? "rose" : "emerald"}
         />
       </div>
 
@@ -264,6 +279,89 @@ export default async function KeamananPage({
 
       <Card className="mt-4">
         <CardHeader
+          title="Perangkat & Sesi Aktif (ADR-051)"
+          desc="Setiap masuk menerbitkan token 256-bit bertanda tangan HMAC-SHA256 — DB hanya menyimpan hash-nya. Cabut perangkat yang tidak Anda kenali; sesi yang dicabut langsung ditolak server."
+        />
+        <div className="px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">
+              Maksimum 20 sesi terbaru ditampilkan · masa berlaku sesi 12 jam · semua pencabutan teraudit
+              (SESSION_REVOKED / SESSION_REVOKED_OTHERS).
+            </p>
+            {sesiAktif.length > 1 ? (
+              <form action={cabutSesiLainnyaAksi}>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-rose-700"
+                >
+                  Cabut semua perangkat lain
+                </button>
+              </form>
+            ) : null}
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+                  <th className="py-2 pr-3">Perangkat</th>
+                  <th className="py-2 pr-3">Token</th>
+                  <th className="py-2 pr-3">Masuk via</th>
+                  <th className="py-2 pr-3">Terakhir aktif</th>
+                  <th className="py-2 pr-3">Berlaku s.d.</th>
+                  <th className="py-2">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sesiAktif.map((s) => {
+                  const ini = s.id === session.sesiId;
+                  const via = s.loginVia === "totp" ? "TOTP" : s.loginVia === "kode_cadangan" ? "Kode cadangan" : "Sandi";
+                  return (
+                    <tr key={s.id} className="border-b border-slate-100 align-middle">
+                      <td className="py-2.5 pr-3 font-semibold text-pine-900">
+                        {labelPerangkat(s.userAgent)}
+                        {ini ? (
+                          <span className="ml-2 rounded-full bg-zamrud-100 px-2 py-0.5 text-[10px] font-bold text-zamrud-700">
+                            Perangkat ini
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 pr-3 font-mono text-[11px] text-slate-500">{s.tokenPrefix}…</td>
+                      <td className="py-2.5 pr-3 text-slate-600">{via}</td>
+                      <td className="py-2.5 pr-3 text-slate-600">{tanggalWaktu(s.lastSeenAt)}</td>
+                      <td className="py-2.5 pr-3 text-slate-600">{tanggalWaktu(s.expiresAt)}</td>
+                      <td className="py-2.5">
+                        {ini ? (
+                          <span className="text-[11px] italic text-slate-400">sesi saat ini</span>
+                        ) : (
+                          <form action={cabutSesiSatuan}>
+                            <input type="hidden" name="sesiPublicId" value={s.publicId} />
+                            <button
+                              type="submit"
+                              className="rounded-lg border border-rose-300 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-50"
+                            >
+                              Cabut
+                            </button>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {sesiAktif.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-4 text-center text-slate-400">
+                      Tidak ada sesi aktif.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="mt-4">
+        <CardHeader
           title="Jejak Audit Keamanan"
           desc="Seluruh peristiwa kredensial tercatat append-only di rantai hash tenant — lihat menu Audit & Outbox."
         />
@@ -271,7 +369,8 @@ export default async function KeamananPage({
           <ul className="grid gap-1.5 text-xs leading-relaxed text-slate-600 sm:grid-cols-2">
             <li>• LOGIN_PASSWORD / LOGIN_MFA_TOTP / LOGIN_MFA_BACKUP — masuk berhasil (jenis faktor)</li>
             <li>• LOGIN_GAGAL — kata sandi salah</li>
-            <li>• MFA_LOGIN_GAGAL — kode salah atau dipakai ulang (replay)</li>
+            <li>• SESSION_CREATED / SESSION_ROTATED — token sesi diterbitkan / dirotasi (ADR-051)</li>
+            <li>• SESSION_REVOKED / SESSION_REVOKED_OTHERS — pencabutan perangkat (logout, cabut satuan, rotasi sandi)</li>
             <li>• MFA_SETUP_STARTED / MFA_ENABLED / MFA_DISABLED / MFA_BACKUP_REGENERATED</li>
             <li>• PASSWORD_CHANGED — perubahan sandi kebijakan-P23</li>
             <li>• MFA_STATE_RUSAK — fail-closed saat secret tak dapat didekripsi</li>

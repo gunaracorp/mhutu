@@ -311,7 +311,39 @@ Legend: `DONE(demo)` = diimplementasi & teruji pada prototype Batch 1; belum = p
   — DONE
 
 ## Sisa Batch 11+ (bukan demo, butuh infrastruktur/pemilik)
-- MFA produksi: rate limit terdistribusi per-IP, kunci enkripsi di HSM/KMS, sesi
-  signed-token (bukan id) + rotasi; invoice langganan platform + webhook pembayaran nyata
-  (menunggu penyedia); porting Laravel (BLOCKED — PHP sandbox); integrasi partner resmi
+- MFA produksi: rate limit terdistribusi per-IP, kunci enkripsi di HSM/KMS
+  (sesi signed-token + rotasi + daftar perangkat — SELESAI di Batch 14/ADR-051);
+  invoice langganan platform + webhook pembayaran nyata (menunggu penyedia);
+  porting Laravel (BLOCKED — PHP sandbox); integrasi partner resmi (BLOCKED eksternal).
+
+## Ditutup di Batch 14 (Hardening Sesi — ADR-051, god mode tier max)
+
+- B14-001 Sesi signed-token (ADR-051): cookie `v1.<token-256bit>.<HMAC-SHA256>`;
+  DB menyimpan hash token saja (UserSession.tokenHash UNIQUE) + prefix tampilan 12
+  karakter; kunci HMAC scrypt dari SESSION_SECRET (fallback OTP/VAULT) — TANPA
+  dependensi baru; fail-closed terhadap cookie legacy id-mentah, token dimanipulasi,
+  MAC tak dikenal, sesi dicabut, kedaluwarsa 12 jam, tenant suspended (diuji eksplisit
+  S14-08..12, H14-6..8). — DONE & VERIFIED
+- B14-002 Rotasi + pencabutan (ADR-051): ganti sandi (P23) → token perangkat ini
+  dirotasi + SEMUA perangkat lain dicabut (rotasi_sandi); logout = pencabutan
+  server-side; cabut satuan / cabut lainnya dengan validasi kepemilikan server
+  (anti-IDOR); audit SESSION_CREATED/ROTATED/REVOKED/REVOKED_OTHERS. — DONE & VERIFIED
+- B14-003 Daftar perangkat aktif (ADR-051): seksi "Perangkat & Sesi Aktif" di
+  /app/keamanan (semua peran) — label perangkat dari UA (Chrome/Safari/Firefox/Edge ×
+  OS), masuk via sandi/TOTP/kode cadangan, terakhir aktif (throttle 60 dtk), KPI jumlah
+  perangkat, tombol cabut per baris + "Cabut semua perangkat lain". — DONE & VERIFIED
+- B14-004 Suite lama naik kelas: 7 suite HTTP memalsukan cookie id-mentah kini menanam
+  sesi nyata bertanda tangan (token hash-only, marker MHUTU-UJI-B14-HTTP, cleanup
+  re-runnable awal+akhir); FK guard pengguna uji (UserSession → User); batch11-http
+  menangkap rotasi cookie e2e saat ganti sandi (H11-9b); batch10-http sesi tenant-uji
+  signed; S1/S2 verify-batch11 disinkron (≥80 model / ≥81 tabel). — DONE
+- B14-005 Verifikasi Batch 14: verify-batch14.mjs 37/37 (DB) + verify-batch14-http.mjs
+  23/23 (HTTP) — total proyek **530 PASS (DB 274 + HTTP 256)**, 81 model + 82 tabel
+  MySQL, bundel 69 entitas; re-runnable. — DONE
+
+## Sisa Batch 14+ (bukan demo, butuh infrastruktur/pemilik)
+- Rate limit terdistribusi per-IP; kunci kripto di HSM/KMS; MFA produksi lanjutan;
+  invoice langganan platform + webhook pembayaran nyata (menunggu penyedia);
+  i18n EN/AR-RTL penuh di UI belakang (Batch 15); halaman kepatuhan publik
+  (sisa Batch 8); porting Laravel (BLOCKED — PHP sandbox); integrasi partner resmi
   (BLOCKED eksternal).

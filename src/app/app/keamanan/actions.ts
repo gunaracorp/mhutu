@@ -17,6 +17,7 @@ import {
   hashKodeCadangan,
   cocokkanKodeCadangan,
 } from "@/lib/mfa";
+import { cabutSatuanSesi, cabutSesiLainnya, rotasiSesi, terbitkanCookieSesi } from "@/lib/sesi";
 
 // ============================================================
 // Batch 11 (ADR-047) — Pusat Keamanan Akun: ganti sandi (P23) + MFA TOTP.
@@ -100,6 +101,23 @@ export async function gantiKataSandi(formData: FormData) {
       },
     });
   });
+
+  // Batch 14 (ADR-051) — hardening sesi saat kredensial berubah:
+  // (1) token sesi perangkat ini DIROTASI (token lama mati, perangkat tetap masuk);
+  // (2) SEMUA sesi perangkat lain dicabut (pencuri token lama kehilangan akses).
+  if (user.sesiId != null) {
+    const nilaiBaru = await rotasiSesi(user.sesiId, {
+      tenantId: row.tenantId,
+      name: row.name,
+      role: row.role,
+    });
+    if (nilaiBaru) await terbitkanCookieSesi(nilaiBaru);
+  }
+  await cabutSesiLainnya(row.id, user.sesiId ?? null, {
+    tenantId: row.tenantId,
+    name: row.name,
+    role: row.role,
+  }, "rotasi_sandi");
 
   await logAudit(db, {
     tenantId: row.tenantId,
@@ -276,4 +294,33 @@ export async function matikanMfa(formData: FormData) {
     summary: "MFA TOTP dimatikan setelah verifikasi kode — secret & seluruh kode cadangan dihapus",
   });
   redirect("/app/keamanan?ok=mfa_matikan");
+}
+
+// ============================================================
+// Batch 14 (ADR-051) — Daftar perangkat & sesi aktif.
+// Pencabutan selalu tervalidasi kepemilikan di server (anti-IDOR):
+// publicId sesi yang bukan milik pengguna pelaku → ditolak.
+// ============================================================
+
+export async function cabutSesiSatuan(formData: FormData) {
+  const user = await requireUser("keamanan");
+  const sesiPublicId = String(formData.get("sesiPublicId") ?? "").trim();
+  if (!sesiPublicId) redirect("/app/keamanan?err=sesi");
+  const ok = await cabutSatuanSesi(user.id, sesiPublicId, {
+    tenantId: user.tenantId,
+    name: user.name,
+    role: user.role,
+  });
+  if (!ok) redirect("/app/keamanan?err=sesi");
+  redirect("/app/keamanan?ok=sesi");
+}
+
+export async function cabutSesiLainnyaAksi() {
+  const user = await requireUser("keamanan");
+  const jumlah = await cabutSesiLainnya(user.id, user.sesiId ?? null, {
+    tenantId: user.tenantId,
+    name: user.name,
+    role: user.role,
+  });
+  redirect(`/app/keamanan?ok=sesi_lain&n=${jumlah}`);
 }

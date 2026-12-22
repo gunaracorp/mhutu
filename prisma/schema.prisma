@@ -27,6 +27,7 @@ model Tenant {
   licenses                 License[]
   complianceItems          ComplianceItem[]
   auditEvents              AuditEvent[]
+  sessions                 UserSession[]
   outboxEvents             OutboxEvent[]
   bookings                 Booking[]
   invoices                 Invoice[]
@@ -113,6 +114,8 @@ model User {
   mfaLastCodeUsed     String? // kode terakhir yang berhasil pada langkah itu
   mfaBackupCodes      MfaBackupCode[]
   passwordHistories   PasswordHistory[]
+  // Batch 14 (ADR-051) — sesi signed-token server-side (daftar perangkat aktif)
+  sessions            UserSession[]
 }
 
 model Lead {
@@ -1601,10 +1604,41 @@ model PasswordHistory {
   @@index([tenantId, userId, changedAt])
 }
 
+// ===== Batch 14 (ADR-051) — Sesi signed-token server-side =====
+// Cookie = "v1.<token-256bit>.<HMAC-SHA256>" — BUKAN lagi id pengguna mentah.
+// DB hanya menyimpan HASH token (sha256) + metadata perangkat; pencabutan
+// server-side (revokedAt) memungkinkan "cabut perangkat lain" dan rotasi token
+// saat kredensial berubah. Token asli TIDAK PERNAH tersimpan di DB.
 // ADR-048 — Arsip audit bundel terpisah. AuditEvent TETAP TIDAK DISENTUH
 // (immutable per ADR-045); arsip = SNAPSHOT berversi rentang entryNo dalam
 // bundel mhutu-export-v1, dengan sha256 payload + jangkar rantai (first/last
 // hash) sehingga keutuhan rentang terverifikasi mandiri tanpa DB hidup.
+// ===== Batch 14 (ADR-051) — Sesi signed-token server-side =====
+// Cookie = "v1.<token-256bit>.<HMAC-SHA256>" — BUKAN lagi id pengguna mentah.
+// DB hanya menyimpan HASH token (sha256) + metadata perangkat; pencabutan
+// server-side (revokedAt) memungkinkan "cabut perangkat lain" dan rotasi token
+// saat kredensial berubah. Token asli TIDAK PERNAH tersimpan di DB.
+model UserSession {
+  id            Int       @id @default(autoincrement())
+  publicId      String    @unique @default(cuid())
+  tenantId      Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id])
+  tokenHash     String    @unique // sha256(token) — pencarian server-side
+  tokenPrefix   String // 12 karakter pertama token (identifikasi tampilan, bukan rahasia)
+  createdAt     DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason String? // logout | cabut_satuan | cabut_lainnya | rotasi_sandi | kedaluwarsa
+  userAgent     String? // UA asli dipangkas 250 char — label perangkat diturunkan saat render
+  loginVia      String    @default("password") // password | totp | kode_cadangan
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([tenantId, userId])
+}
+
 model AuditArchive {
   id             Int      @id @default(autoincrement())
   tenantId       Int

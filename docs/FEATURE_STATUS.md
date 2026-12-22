@@ -146,3 +146,16 @@ Lihat `docs/project/` — 12 dokumen wajib tersedia (kondisi awal, berversi).
 **Bukti agregat Batch 11:** `scripts/verify-batch11.mjs` (DB) **39/39 PASS**, `scripts/verify-batch11-http.mjs` (HTTP/e2e) **38/38 PASS** — total proyek **469 PASS (DB 237 + HTTP 232)**, 80 model + 81 tabel MySQL, bundel 69 entitas.
 
 *Terakhir diperbarui: 20 Desember 2026 — Batch 11 (MFA TOTP RFC 6238, kebijakan sandi P23, arsip audit bundel terpisah, uji skala 5.200 event — 469 PASS total proyek).*
+
+## Ditutup di Batch 14 — Hardening Sesi (ADR-051)
+
+| F | Domain | Fitur | Status | Lokasi | Bukti |
+|---|---|---|---|---|---|
+| F064 | Security | Sesi signed-token server-side (token 256-bit + HMAC-SHA256, hash-only di DB) | DONE & VERIFIED | `src/lib/sesi.ts` + `/masuk` (ADR-051) | S14-04..22 (kripto, P2002, 12 jam, fail-closed); H14-2..8 (format cookie, HttpOnly/Lax/Max-Age 43200, legacy/tamper/unknown ditolak) |
+| F065 | Security | Daftar perangkat aktif + pencabutan satuan/lainnya anti-IDOR | DONE & VERIFIED | `/app/keamanan` (ADR-051) | S14-23..26; H14-9..18 (3 sesi tampil + label UA, cabut lainnya n=2 teraudit, sesi FINANCE tak dapat dicabut DIREKTUR) |
+| F066 | Security | Rotasi token saat kredensial berubah (ganti sandi → perangkat ini tetap masuk, lainnya dicabut) | DONE & VERIFIED | `gantiKataSandi` (ADR-051) | S14-27..28 (token lama mati, baru hidup, createdAt tetap); H11-9b (cookie rotasi diterbitkan e2e) |
+| F067 | Governance | Audit lifecycle sesi berantai hash (SESSION_CREATED/ROTATED/REVOKED/REVOKED_OTHERS) | DONE & VERIFIED | `logAudit` tenant | H14-4, H14-15, H14-23 (SESSION_CREATED tumbuh append-only) |
+
+**Bukti agregat Batch 14:** `scripts/verify-batch14.mjs` (DB) **37/37 PASS**, `scripts/verify-batch14-http.mjs` (HTTP/e2e) **23/23 PASS** — total proyek **530 PASS (DB 274 + HTTP 256)**, 81 model + 82 tabel MySQL, bundel 69 entitas.
+
+*Terakhir diperbarui: 22 Desember 2026 — Batch 14 (sesi signed-token + rotasi + daftar perangkat aktif + fail-closed cookie legacy — 530 PASS total proyek).*

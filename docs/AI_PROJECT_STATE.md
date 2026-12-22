@@ -1,12 +1,12 @@
-# MHUTU — AI PROJECT STATE (Checkpoint Batch 1 — diperbarui s.d. Batch 11)
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 1 — diperbarui s.d. Batch 14)
 
-Tanggal checkpoint terakhir: 20 Desember 2026
-Sesi: Batch 1 — Prototype Fase 1 (Vertical Slice MVP) · terakhir diperbarui: Batch 11
+Tanggal checkpoint terakhir: 22 Desember 2026
+Sesi: Batch 14 — Hardening Sesi (god mode tier max) · terakhir diperbarui: Batch 14
 Status keseluruhan: IMPLEMENTED & TESTED (demo) — bukan produksi
-Bukti agregat: 8 suite DB (16+27+17+25+38+49+26+39 = 237 PASS) + 8 suite HTTP
-(18+30+13+25+31+49+28+38 = 232 PASS) — total **469 PASS**, 80 model + 81 tabel MySQL,
+Bukti agregat: 9 suite DB (16+27+17+25+38+49+26+39+37 = 274 PASS) + 9 suite HTTP
+(18+30+13+25+31+49+28+39+23 = 256 PASS) — total **530 PASS**, 81 model + 82 tabel MySQL,
 bundel mhutu-export-v1 69 entitas. Checkpoint per batch: cari "Checkpoint Batch N"
-di bawah (Batch 8, 9, 10, 11).
+di bawah (Batch 8, 9, 10, 11, 14).
 
 ## Konteks
 
@@ -641,3 +641,32 @@ Keputusan kunci: warna CTA kecil wajib zamrud-600 #008040 (putih 5,05:1);
 2. i18n penuh EN/AR-RTL di UI belakang (struktur i18n sudah ada).
 3. Halaman publik kepatuhan strukturen (dari Batch 8 sisa) + dashboard keamanan agregat.
 4. Porting Laravel 13 + MySQL 8.4 (BLOCKED — PHP sandbox) dari baseline 81 tabel.
+
+---
+
+# MHUTU — AI PROJECT STATE (Checkpoint Batch 14 — Hardening Sesi)
+
+**Tanggal:** 22 Desember 2026 · **Pemicu:** rekomendasi Batch 13 — sesi signed-token
++ rotasi + daftar perangkat aktif (utang keamanan "Sisa Batch 11+").
+
+| Area | Status | Bukti |
+|---|---|---|
+| Model `UserSession` (81 model / 82 tabel) | DONE | tokenHash UNIQUE (sha256, **hash-only**), tokenPrefix 12 char tampilan, UA ≤250 char, loginVia, revokedAt/Reason, indeks (userId, revokedAt, expiresAt) |
+| `src/lib/sesi.ts` (kripto murni Node) | DONE | token 256-bit + HMAC-SHA256 (kunci scrypt SESSION_SECRET → OTP_SECRET → VAULT_SECRET) + lookup sha256; tanpa dependensi baru |
+| Login & keluar terintegrasi | DONE | masuk → buatSesi + terbitkanCookieSesi (HttpOnly, SameSite=Lax, Max-Age 43200, COOKIE_SECURE=1 untuk TLS); keluar → pencabutan server-side + hapus cookie |
+| Rotasi saat kredensial berubah | DONE | ganti sandi → rotasi token perangkat ini + cabut SEMUA perangkat lain (revokedReason rotasi_sandi) — e2e H11-9b menangkap cookie rotasi |
+| Daftar perangkat & pencabutan | DONE | /app/keamanan: tabel sesi aktif + badge "Perangkat ini" + cabut satuan / cabut lainnya — kepemilikan divalidasi server (anti-IDOR) |
+| Audit lifecycle sesi | DONE | SESSION_CREATED / SESSION_ROTATED / SESSION_REVOKED / SESSION_REVOKED_OTHERS — append-only berantai hash |
+| Suite lama naik kelas | DONE | 7 suite HTTP menanam sesi nyata bertanda tangan (marker MHUTU-UJI-B14-HTTP, cleanup re-runnable); FK guard pengguna uji; batch10-http sesi tenant-uji signed |
+| Verifikasi Batch 14 | DONE | verify-batch14.mjs **37/37** + verify-batch14-http.mjs **23/23** — total proyek **530 PASS** (DB 274 + HTTP 256), 81 model + 82 tabel, bundel 69 entitas |
+
+Keputusan kunci: cookie legacy berisi id-mentah kini **DITOLAK** (fail-closed) dan
+ditest eksplisit (H14-6..8); pencabutan = server-side (bukan sekadar hapus cookie);
+lastSeenAt di-throttle 1 tulisan/menit/sesi.
+
+## Status task selanjutnya (Batch 15 rekomendasi)
+
+1. i18n penuh EN/AR-RTL di UI belakang (struktur i18n.ts sudah ada sejak Batch 2).
+2. Halaman publik kepatuhan strukturen (sisa Batch 8) + dashboard keamanan agregat.
+3. Porting Laravel 13 + MySQL 8.4 (BLOCKED — PHP sandbox) dari baseline 82 tabel.
+4. Rate limit terdistribusi per-IP + kunci kripto di KMS/HSM (produksi).

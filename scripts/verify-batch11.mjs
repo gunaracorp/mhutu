@@ -195,10 +195,10 @@ async function main() {
   // ============ S. Skema & lib ============
   const schema = fs.readFileSync("prisma/schema.prisma", "utf8");
   const modelCount = (schema.match(/^model /gm) ?? []).length;
-  uji("S1 schema.prisma 80 model (77 + 3 Batch 11) + field kredensial User", modelCount === 80 && schema.includes("model MfaBackupCode") && schema.includes("model PasswordHistory") && schema.includes("model AuditArchive") && schema.includes("mfaSecretEncrypted") && schema.includes("passwordHash"), `model=${modelCount}`);
+  uji("S1 schema.prisma >=80 model (77 + 3 Batch 11 + 1 Batch 14) + field kredensial User", modelCount >= 80 && schema.includes("model MfaBackupCode") && schema.includes("model PasswordHistory") && schema.includes("model AuditArchive") && schema.includes("model UserSession") && schema.includes("mfaSecretEncrypted") && schema.includes("passwordHash"), `model=${modelCount}`);
   const sql = fs.readFileSync("sql/mhutu_core_schema_mysql.sql", "utf8");
   const tableCount = (sql.match(/CREATE TABLE/g) ?? []).length;
-  uji("S2 MySQL baseline 81 tabel (+3 Batch 11) + kolom users + CHECK", tableCount === 81 && sql.includes("mfa_backup_codes") && sql.includes("password_histories") && sql.includes("audit_archives") && sql.includes("mfa_secret_encrypted") && sql.includes("chk_user_password") && sql.includes("chk_arch_range") && sql.includes("chk_pwdhist_hash") && sql.includes("chk_mfabackup_hash"), `tabel=${tableCount}`);
+  uji("S2 MySQL baseline >=81 tabel (+3 Batch 11, +1 Batch 14) + kolom users + CHECK", tableCount >= 81 && sql.includes("mfa_backup_codes") && sql.includes("password_histories") && sql.includes("audit_archives") && sql.includes("mfa_secret_encrypted") && sql.includes("chk_user_password") && sql.includes("chk_arch_range") && sql.includes("chk_pwdhist_hash") && sql.includes("chk_mfabackup_hash"), `tabel=${tableCount}`);
   const libM = fs.readFileSync("src/lib/mfa.ts", "utf8");
   uji("S3 lib mfa: RFC 6238 murni Node crypto + anti-replay + scrypt + P23", libM.includes("RFC 6238") && libM.includes("createHmac") && libM.includes("base32Encode") && libM.includes("replay") && libM.includes("scryptSync") && libM.includes("evaluasiKebijakanKataSandi") && libM.includes("TOTP_LANGKAH_DETIK = 30") && !libM.includes("import(\"otpauth\")"), "tanpa dependensi baru");
   const libA = fs.readFileSync("src/lib/arsip-audit.ts", "utf8");

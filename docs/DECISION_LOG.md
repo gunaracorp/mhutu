@@ -786,3 +786,47 @@ produksi bila pemilik menyediakan aset resmi.
   sebagai aksen sekunder — tidak ada dalam logo, melanggar prinsip 100% turunan logo.
 - Konsekuensi: satu sumber kebenaran warna (logo) di app + Pages + PWA + OG share;
   dokumentasi ini + checkpoint Batch 13 disinkron; angka verifikasi 469 tidak berubah.
+
+---
+
+## ADR-051 — Sesi signed-token server-side: rotasi + daftar perangkat aktif (Batch 14)
+
+**Tanggal:** 22 Desember 2026 · **Status:** DITERIMA (diimplementasi & terverifikasi)
+
+**Konteks.** Sejak Batch 1, cookie sesi menyimpan id pengguna mentah
+(`mhutu_demo_session=<id>`): siapa pun yang menebak atau merekam id dapat menyamar
+sebagai pengguna mana pun; tidak ada pencabutan server-side, tidak ada inventaris
+perangkat, dan cookie yang dicuri tidak dapat dipatahkan. MASTER_BACKLOG (Sisa
+Batch 11+) dan rekomendasi Batch 13 menetapkan "sesi signed-token (bukan id) +
+rotasi + daftar perangkat" sebagai utang keamanan prioritas.
+
+**Keputusan.**
+- Cookie = `v1.<token-256bit>.<HMAC-SHA256>`; kunci HMAC diturunkan scrypt dari
+  `SESSION_SECRET` (fallback `OTP_SECRET` → `VAULT_SECRET`) — pola kripto ADR-028;
+  tanpa dependensi baru (konvensi proyek).
+- DB menyimpan `sha256(token)` saja (`UserSession.tokenHash` UNIQUE) + tokenPrefix
+  12 karakter pertama (identifikasi tampilan, bukan rahasia) + metadata perangkat
+  (UA dipangkas 250 char; label perangkat diturunkan saat render).
+- Fail-closed menyeluruh: format lain (termasuk cookie legacy id-mentah), MAC salah,
+  sesi dicabut, sesi kedaluwarsa (12 jam), tenant suspended → semuanya ditolak.
+- Rotasi: ganti sandi (P23) → token perangkat ini dirotasi (token lama mati,
+  perangkat tetap masuk) + SEMUA sesi perangkat lain dicabut (rotasi_sandi) —
+  selaras OWASP Session Management.
+- Pencabutan server-side: logout, cabut satu perangkat, cabut semua perangkat lain
+  — kepemilikan sesi divalidasi server (anti-IDOR); teraudit penuh:
+  SESSION_CREATED / SESSION_ROTATED / SESSION_REVOKED / SESSION_REVOKED_OTHERS.
+- Daftar perangkat aktif di /app/keamanan (semua peran): perangkat (dari UA),
+  prefix token, jalur masuk (sandi/TOTP/kode cadangan), terakhir aktif, kedaluwarsa.
+- lastSeenAt di-throttle 1 tulisan/menit/sesi; `COOKIE_SECURE=1` menyalakan bendera
+  Secure di belakang ingress TLS.
+- Model baru `UserSession`: 81 model / 82 tabel MySQL ekuivalen.
+
+**Alternatif yang ditolak.** (a) JWT stateless murni — pencabutan mustahil tanpa
+daftar hitam (tetap butuh state); (b) cookie id + binding IP — rapuh di NAT/mobile
+dan tidak memberi inventaris perangkat; (c) pustaka eksternal (next-auth dll) —
+melanggar konvensi tanpa-dependensi-hosting proyek.
+
+**Konsekuensi.** 7 suite HTTP yang semula memalsukan cookie id-mentah dinaikkan
+kelas menanam sesi nyata bertanda tangan; penolakan cookie lama kini adalah
+perilaku yang DIUJI (H14-6..8). Total verifikasi 469 → **530 PASS**
+(DB 274 + HTTP 256).

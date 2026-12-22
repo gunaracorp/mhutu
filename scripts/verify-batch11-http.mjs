@@ -140,10 +140,60 @@ function hashKodeCadangan(salt, kode) {
   return createHash("sha256").update(`backup|${salt}|${kode.toUpperCase().trim()}`).digest("hex");
 }
 
+
+// Batch 14 (ADR-051) — muat .env agar rahasia penandatanganan sesi = rahasia server
+function muatEnvSesiLokal() {
+  try {
+    for (const jalur of [".env", "../.env"]) {
+      if (fs.existsSync(jalur)) {
+        for (const baris of fs.readFileSync(jalur, "utf8").split("\n")) {
+          const m = baris.match(/^([A-Z0-9_]+)="?(.*?)"?\s*$/);
+          if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+        }
+      }
+    }
+  } catch { /* abaikan */ }
+}
+
 async function main() {
   muatEnvLokal();
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient();
+  // ===== Batch 14 (ADR-051) — cookie sesi kini signed-token =====
+  // Cookie id-mentah DITOLAK server (fail-closed). Suite menanam sesi nyata
+  // (token hash-only di DB, marker MHUTU-UJI-B14-HTTP) lalu memakai cookie
+  // "v1.<token-256bit>.<HMAC-SHA256>" — mirror murni src/lib/sesi.ts.
+  muatEnvSesiLokal();
+  const kunciSesi = scryptSync(
+    process.env.SESSION_SECRET || process.env.OTP_SECRET || process.env.VAULT_SECRET || "mhutu-demo-secret-ganti-di-produksi",
+    "mhutu-sesi-kunci-v1",
+    32,
+  );
+  const tandaiToken = (token) => createHmac("sha256", kunciSesi).update("mhutu-sesi-v1|" + token).digest("hex");
+  const SESI_UJI = new Map();
+  async function mintSesiUji(userId) {
+    if (SESI_UJI.has(userId)) return SESI_UJI.get(userId);
+    const user = await db.user.findUnique({ where: { id: userId } });
+    if (!user) throw new Error("pengguna demo hilang: " + userId);
+    const token = randomBytes(32).toString("hex");
+    await db.userSession.create({
+      data: {
+        tenantId: user.tenantId,
+        userId,
+        tokenHash: createHash("sha256").update(token).digest("hex"),
+        tokenPrefix: token.slice(0, 12),
+        expiresAt: new Date(Date.now() + 12 * 3600 * 1000),
+        userAgent: "MHUTU-UJI-B14-HTTP",
+        loginVia: "password",
+      },
+    });
+    const nilai = `mhutu_demo_session=v1.${token}.${tandaiToken(token)}`;
+    SESI_UJI.set(userId, nilai);
+    return nilai;
+  }
+  const bersihkanSesiUji = () => db.userSession.deleteMany({ where: { userAgent: "MHUTU-UJI-B14-HTTP" } });
+  await bersihkanSesiUji();
+
   const users = await db.user.findMany({ orderBy: { id: "asc" } });
   const byRole = (r) => users.find((u) => u.role === r);
   const direktur = byRole("DIREKTUR");
@@ -152,7 +202,7 @@ async function main() {
   const _ops = byRole("OPERASIONAL");
   const kepatuhan = byRole("KEPATUHAN");
   const tenantId = finance.tenantId;
-  const cookieOf = (id) => `mhutu_demo_session=${id}`;
+  const cookieOf = (userId) => mintSesiUji(userId);
 
   // ===== Re-run safety (snapshot/restore) =====
   // 1) Pengguna uji A/B + kredensial MFA demo dipulihkan/dihapus.
@@ -163,6 +213,7 @@ async function main() {
   const EMAL_B = `uji-mfa-http-b11-${runTag}@demo.mhutu.id`;
   const sisaUji = await db.user.findMany({ where: { email: { contains: "b11-" } }, select: { id: true, email: true } });
   for (const u of sisaUji) {
+    await db.userSession.deleteMany({ where: { userId: u.id } }); // Batch 14 (ADR-051) — sesi kini ber-FK ke User
     await db.mfaBackupCode.deleteMany({ where: { userId: u.id } });
     await db.passwordHistory.deleteMany({ where: { userId: u.id } });
     await db.user.delete({ where: { id: u.id } });
@@ -209,20 +260,26 @@ async function main() {
   const auditMasuk = await db.auditEvent.findFirst({ where: { tenantId, actionCode: "LOGIN_PASSWORD" }, orderBy: { id: "desc" } });
   uji("H11-5 LOGIN_PASSWORD teraudit", !!auditMasuk && auditMasuk.actorName === userA.name, auditMasuk?.summary ?? "-");
 
-  const rKeam = await cek("/app/keamanan", cookieOf(userA.id));
+  const rKeam = await cek("/app/keamanan", await cookieOf(userA.id));
   const htmlKeam = await rKeam.text();
   uji("H11-6 /app/keamanan peran FINANCE 200 + kebijakan P23 tampil", rKeam.status === 200 && htmlKeam.includes("Ganti Kata Sandi") && htmlKeam.includes("MFA TOTP"), `status=${rKeam.status}`);
 
   // ===== P2. Ganti sandi e2e (server action) =====
-  const actGanti = await ambilActionId("/app/keamanan", cookieOf(userA.id), 'name="sandiLama"');
-  const rLemah = actGanti ? await aksi("/app/keamanan", cookieOf(userA.id), actGanti, { sandiLama: "SandiUji#2026", sandiBaru: "lemah", konfirmasi: "lemah" }) : null;
+  const actGanti = await ambilActionId("/app/keamanan", await cookieOf(userA.id), 'name="sandiLama"');
+  const rLemah = actGanti ? await aksi("/app/keamanan", await cookieOf(userA.id), actGanti, { sandiLama: "SandiUji#2026", sandiBaru: "lemah", konfirmasi: "lemah" }) : null;
   uji("H11-7 sandi lemah ditolak kebijakan P23 → err=kebijakan+rincian", !!rLemah && OK_STATUS.includes(rLemah.status) && (rLemah.headers.get("location") ?? "").includes("err=kebijakan") && (rLemah.headers.get("location") ?? "").includes("rincian="), rLemah ? lokasi(rLemah) : "action id tidak ditemukan");
 
-  const rLama = await aksi("/app/keamanan", cookieOf(userA.id), actGanti, { sandiLama: "Salah#2026x", sandiBaru: "SandiUjiBaru#2026", konfirmasi: "SandiUjiBaru#2026" });
+  const rLama = await aksi("/app/keamanan", await cookieOf(userA.id), actGanti, { sandiLama: "Salah#2026x", sandiBaru: "SandiUjiBaru#2026", konfirmasi: "SandiUjiBaru#2026" });
   uji("H11-8 sandi lama salah → err=sandi_lama", OK_STATUS.includes(rLama.status) && (rLama.headers.get("location") ?? "").includes("err=sandi_lama"), lokasi(rLama));
 
-  const rGanti = await aksi("/app/keamanan", cookieOf(userA.id), actGanti, { sandiLama: "SandiUji#2026", sandiBaru: "SandiUjiBaru#2026", konfirmasi: "SandiUjiBaru#2026" });
+  const rGanti = await aksi("/app/keamanan", await cookieOf(userA.id), actGanti, { sandiLama: "SandiUji#2026", sandiBaru: "SandiUjiBaru#2026", konfirmasi: "SandiUjiBaru#2026" });
   uji("H11-9 ganti sandi sah → ok=sandi", OK_STATUS.includes(rGanti.status) && (rGanti.headers.get("location") ?? "").includes("ok=sandi"), lokasi(rGanti));
+  // Batch 14 (ADR-051) — ganti sandi kini DIROTASI tokennya: cookie baru diterbitkan
+  // pada respons action. Suite menangkap rotasi nyata ini (e2e) dan memakai token baru.
+  const setKukiRotasi = rGanti.headers.get("set-cookie") ?? "";
+  const mRotasi = setKukiRotasi.match(/mhutu_demo_session=(v1\.[0-9a-f]{64}\.[0-9a-f]{64})/);
+  uji("H11-9b rotasi token saat ganti sandi (ADR-051) — cookie baru diterbitkan", !!mRotasi, mRotasi ? "prefix=" + mRotasi[1].slice(8, 20) : "tidak ada set-cookie");
+  if (mRotasi) SESI_UJI.set(userA.id, `mhutu_demo_session=${mRotasi[1]}`);
   const userA2 = await db.user.findUnique({ where: { id: userA.id } });
   const riwayat = await db.passwordHistory.findMany({ where: { userId: userA.id }, orderBy: { changedAt: "desc" } });
   uji("H11-10 hash DB berganti + riwayat append-only 1 baris (hash lama)", userA2.passwordHash !== hashKataSandi("SandiUji#2026", saltA) && userA2.passwordHash === hashKataSandi("SandiUjiBaru#2026", userA2.passwordSalt) && riwayat.length === 1 && riwayat[0].passwordHash === hashKataSandi("SandiUji#2026", saltA), `riwayat=${riwayat.length}`);
@@ -232,7 +289,7 @@ async function main() {
   const rLoginBaru = await login(EMAL_A, "SandiUjiBaru#2026");
   uji("H11-12 login dengan sandi baru berhasil", OK_STATUS.includes(rLoginBaru.status) && (rLoginBaru.headers.get("location") ?? "").endsWith("/app"), lokasi(rLoginBaru));
 
-  const rPakaiUlang = await aksi("/app/keamanan", cookieOf(userA.id), actGanti, { sandiLama: "SandiUjiBaru#2026", sandiBaru: "SandiUji#2026", konfirmasi: "SandiUji#2026" });
+  const rPakaiUlang = await aksi("/app/keamanan", await cookieOf(userA.id), actGanti, { sandiLama: "SandiUjiBaru#2026", sandiBaru: "SandiUji#2026", konfirmasi: "SandiUji#2026" });
   uji("H11-13 pakai-ulang sandi lama ditolak → err=pakai_ulang", OK_STATUS.includes(rPakaiUlang.status) && (rPakaiUlang.headers.get("location") ?? "").includes("err=pakai_ulang"), lokasi(rPakaiUlang));
 
   // ===== M. Login MFA TOTP (pengguna B) =====
@@ -279,45 +336,45 @@ async function main() {
   uji("H11-24 kode cadangan terpakai dipakai lagi → err=mfa", OK_STATUS.includes(rCadUlang.status) && (rCadUlang.headers.get("location") ?? "").includes("err=mfa"), lokasi(rCadUlang));
 
   // ===== M2. Aktifkan MFA untuk DIREKTUR via server action nyata (provisioning e2e) =====
-  const actMulai = await ambilActionId("/app/keamanan", cookieOf(direktur.id), "Mulai aktifkan MFA");
-  const rMulai = actMulai ? await aksi("/app/keamanan", cookieOf(direktur.id), actMulai, {}) : null;
+  const actMulai = await ambilActionId("/app/keamanan", await cookieOf(direktur.id), "Mulai aktifkan MFA");
+  const rMulai = actMulai ? await aksi("/app/keamanan", await cookieOf(direktur.id), actMulai, {}) : null;
   uji("H11-25 mulaiMfa → redirect ?mfa=siap", !!rMulai && OK_STATUS.includes(rMulai.status) && (rMulai.headers.get("location") ?? "").includes("mfa=siap"), rMulai ? lokasi(rMulai) : "action id tidak ditemukan");
   const d2 = await db.user.findUnique({ where: { id: direktur.id } });
   uji("H11-26 secret DIREKTUR tersimpan TERENKRIPSI, belum aktif", !!d2.mfaSecretEncrypted && d2.mfaSecretEncrypted.startsWith("v1.") && !d2.mfaEnabled);
-  const htmlQr = await (await cek("/app/keamanan", cookieOf(direktur.id))).text();
+  const htmlQr = await (await cek("/app/keamanan", await cookieOf(direktur.id))).text();
   uji("H11-27 QR provisioning SVG + blok secret tampil", htmlQr.includes("<svg") && htmlQr.includes("Pindai dengan autentikator"));
   const d3 = await db.user.findUnique({ where: { id: direktur.id } });
   const { dekripsiOtp } = await mirrorDekripsi();
   const secretD = dekripsiOtp(d3.mfaSecretEncrypted);
   uji("H11-28 secret terenkripsi dapat didekripsi server-side (kunci env sama)", !!secretD && /^[A-Z2-7]+$/.test(secretD), `${secretD?.length ?? 0} char base32`);
-  const konfTersembunyi = await ambilAksiStateForm("/app/keamanan", cookieOf(direktur.id), 'id="kode-konfirmasi"');
-  const rKonfirm = konfTersembunyi ? await aksiState("/app/keamanan", cookieOf(direktur.id), konfTersembunyi, { kode: hotp(secretD, counterTotp(new Date())) }) : null;
+  const konfTersembunyi = await ambilAksiStateForm("/app/keamanan", await cookieOf(direktur.id), 'id="kode-konfirmasi"');
+  const rKonfirm = konfTersembunyi ? await aksiState("/app/keamanan", await cookieOf(direktur.id), konfTersembunyi, { kode: hotp(secretD, counterTotp(new Date())) }) : null;
   const d4 = await db.user.findUnique({ where: { id: direktur.id } });
   uji("H11-29 konfirmasiMfa → mfaEnabled + 8 kode cadangan dibuat", !!rKonfirm && rKonfirm.status < 400 && d4.mfaEnabled && (await db.mfaBackupCode.count({ where: { userId: direktur.id } })) === 8, `status=${rKonfirm?.status ?? "-"}`);
-  const actMatikan = await ambilActionId("/app/keamanan", cookieOf(direktur.id), "Matikan MFA");
-  const rMatikan = actMatikan ? await aksi("/app/keamanan", cookieOf(direktur.id), actMatikan, { kode: hotp(secretD, counterTotp(new Date()) + 1) }) : null;
+  const actMatikan = await ambilActionId("/app/keamanan", await cookieOf(direktur.id), "Matikan MFA");
+  const rMatikan = actMatikan ? await aksi("/app/keamanan", await cookieOf(direktur.id), actMatikan, { kode: hotp(secretD, counterTotp(new Date()) + 1) }) : null;
   const d5 = await db.user.findUnique({ where: { id: direktur.id } });
   uji("H11-30 matikanMfa → mfaEnabled=false, secret & kode cadangan dihapus", !!rMatikan && OK_STATUS.includes(rMatikan.status) && !d5.mfaEnabled && d5.mfaSecretEncrypted == null && (await db.mfaBackupCode.count({ where: { userId: direktur.id } })) === 0, rMatikan ? lokasi(rMatikan) : "-");
   const auditMfaEvents = await db.auditEvent.findMany({ where: { tenantId, actionCode: { in: ["MFA_SETUP_STARTED", "MFA_ENABLED", "MFA_DISABLED"] } }, orderBy: { id: "desc" }, take: 3 });
   uji("H11-31 rantai audit MFA lengkap (SETUP→ENABLED→DISABLED)", auditMfaEvents.length === 3, auditMfaEvents.map((a) => a.actionCode).join(" → "));
 
   // ===== A. Arsip audit via server action + ekspor =====
-  const actArsip = await ambilActionId("/app/audit", cookieOf(kepatuhan.id), 'name="label"');
-  const rArsip = actArsip ? await aksi("/app/audit", cookieOf(kepatuhan.id), actArsip, { label: "uji-http-b11" }) : null;
+  const actArsip = await ambilActionId("/app/audit", await cookieOf(kepatuhan.id), 'name="label"');
+  const rArsip = actArsip ? await aksi("/app/audit", await cookieOf(kepatuhan.id), actArsip, { label: "uji-http-b11" }) : null;
   uji("H11-32 buatArsipAudit (KEPATUHAN) → ok=arsip", !!rArsip && OK_STATUS.includes(rArsip.status) && (rArsip.headers.get("location") ?? "").includes("ok=arsip"), rArsip ? lokasi(rArsip) : "action id tidak ditemukan");
   const arsip = await db.auditArchive.findUnique({ where: { tenantId_label: { tenantId, label: "uji-http-b11" } } });
   uji("H11-33 arsip tersimpan: rentang + sha256 64-char", !!arsip && arsip.payloadSha256.length === 64 && arsip.firstEntryNo >= 1 && arsip.lastEntryNo >= arsip.firstEntryNo, arsip ? `${arsip.firstEntryNo}–${arsip.lastEntryNo} (${arsip.eventCount})` : "-");
-  const rArsipUlang = await aksi("/app/audit", cookieOf(kepatuhan.id), actArsip, { label: "uji-http-b11" });
+  const rArsipUlang = await aksi("/app/audit", await cookieOf(kepatuhan.id), actArsip, { label: "uji-http-b11" });
   uji("H11-34 label duplikat ditolak → err=label_arsip_ada", OK_STATUS.includes(rArsipUlang.status) && (rArsipUlang.headers.get("location") ?? "").includes("err=label_arsip_ada"), lokasi(rArsipUlang));
-  const rArsipSales = await aksi("/app/audit", cookieOf(sales.id), actArsip, { label: "uji-sales" });
+  const rArsipSales = await aksi("/app/audit", await cookieOf(sales.id), actArsip, { label: "uji-sales" });
   uji("H11-35 SALES ditolak buat arsip (deny-by-default)", OK_STATUS.includes(rArsipSales.status) && ((rArsipSales.headers.get("location") ?? "").includes("ditolak=") || (rArsipSales.headers.get("location") ?? "").includes("peran_arsip")), lokasi(rArsipSales));
 
-  const rCsvFin = await cek("/api/export?jenis=arsip_audit", cookieOf(finance.id));
+  const rCsvFin = await cek("/api/export?jenis=arsip_audit", await cookieOf(finance.id));
   const csvFin = await rCsvFin.text();
   uji("H11-36 ekspor CSV arsip_audit FINANCE 200 (header + baris uji)", rCsvFin.status === 200 && csvFin.includes("sha256 payload") && csvFin.includes("uji-http-b11"), `status=${rCsvFin.status}`);
-  const rCsvSales = await cek("/api/export?jenis=arsip_audit", cookieOf(sales.id));
+  const rCsvSales = await cek("/api/export?jenis=arsip_audit", await cookieOf(sales.id));
   uji("H11-37 ekspor arsip_audit SALES 403 (RBAC audit)", rCsvSales.status === 403, `status=${rCsvSales.status}`);
-  const rBundel = await cek("/api/export?jenis=bundel", cookieOf(direktur.id));
+  const rBundel = await cek("/api/export?jenis=bundel", await cookieOf(direktur.id));
   const bundel = JSON.parse(await rBundel.text());
   uji("H11-38 bundel mhutu-export-v1 memuat auditArchives (entitas ke-69)", rBundel.status === 200 && Array.isArray(bundel.data.auditArchives) && bundel.data.auditArchives.length >= 1, `arsip=${bundel.data.auditArchives?.length ?? 0}`);
 
@@ -330,6 +387,7 @@ async function main() {
   await db.auditArchive.deleteMany({ where: { tenantId, label: "uji-http-b11" } });
   await db.mfaBackupCode.deleteMany({ where: { userId: { in: [userA.id, userB.id] } } });
   await db.passwordHistory.deleteMany({ where: { userId: { in: [userA.id, userB.id] } } });
+  await db.userSession.deleteMany({ where: { userId: { in: [userA.id, userB.id] } } }); // Batch 14 (ADR-051)
   await db.user.delete({ where: { id: userA.id } });
   await db.user.delete({ where: { id: userB.id } });
   // Pulihkan sandi asli DIREKTUR (suite hanya mengubah pengguna uji; jaga tetap identik)
@@ -337,6 +395,8 @@ async function main() {
   await db.mfaBackupCode.deleteMany({ where: { userId: direktur.id } });
   // Pemulihan keadaan MFA finance (tak diubah — jaga identik)
   await db.user.update({ where: { id: finance.id }, data: { mfaEnabled: finance.mfaEnabled, mfaSecretEncrypted: finance.mfaSecretEncrypted } });
+
+  await bersihkanSesiUji();
 
   console.log(hasil.join("\n"));
   console.log(`\nBatch 11 HTTP: ${hasil.length - gagal}/${hasil.length} PASS`);

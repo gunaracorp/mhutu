@@ -1,10 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
-import { SESSION_COOKIE } from "@/lib/auth";
+import { buatSesi, cabutSatuanSesi, bacaSesi, terbitkanCookieSesi, hapusCookieSesi } from "@/lib/sesi";
 import {
   verifikasiKataSandi,
   dekripsiSecretTotp,
@@ -129,13 +129,15 @@ export async function masuk(formData: FormData) {
     redirect("/masuk?err=mfa_tidak_aktif");
   }
 
-  const store = await cookies();
-  store.set(SESSION_COOKIE, String(user.id), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 12,
-  });
+  const ua = (await headers()).get("user-agent");
+
+  // Batch 14 (ADR-051) — sesi signed-token: cookie = "v1.<token>.<HMAC>",
+  // DB menyimpan hash token saja. Bukan lagi id pengguna mentah.
+  const sesi = await buatSesi(
+    { id: user.id, tenantId: user.tenantId, name: user.name, role: user.role, publicId: user.publicId },
+    { loginVia: aksesMfa === "totp" ? "totp" : aksesMfa === "kode_cadangan" ? "kode_cadangan" : "password", userAgent: ua },
+  );
+  await terbitkanCookieSesi(sesi.nilai);
 
   const actionCode =
     aksesMfa === "totp" ? "LOGIN_MFA_TOTP" : aksesMfa === "kode_cadangan" ? "LOGIN_MFA_BACKUP" : "LOGIN_PASSWORD";
@@ -156,7 +158,16 @@ export async function masuk(formData: FormData) {
 }
 
 export async function keluar() {
-  const store = await cookies();
-  store.delete(SESSION_COOKIE);
+  // Batch 14 (ADR-051) — keluar = pencabutan server-side (bukan sekadar hapus
+  // cookie): token yang sudah dicabut DITOLAK di DB meski cookie direkam ulang.
+  const sesi = await bacaSesi();
+  if (sesi) {
+    await cabutSatuanSesi(sesi.user.id, sesi.sesi.publicId, {
+      tenantId: sesi.user.tenantId,
+      name: sesi.user.name,
+      role: sesi.user.role,
+    }, "logout");
+  }
+  await hapusCookieSesi();
   redirect("/masuk");
 }

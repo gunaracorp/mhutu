@@ -17,6 +17,7 @@ jobs:
       DATABASE_URL: "file:./prisma/dev.db?connection_limit=1&pool_timeout=120000&socket_timeout=120000"
       VAULT_SECRET: "ci-vault-secret-demo-ganti-di-produksi"
       OTP_SECRET: "ci-otp-secret-demo-0123456789"
+      SESSION_SECRET: "ci-sesi-secret-demo-0123456789"
       CRON_SECRET: "ci-cron-secret-demo-9876543210"
     steps:
       # Repo SHA-256: actions/checkout gagal dua cara (fetch-by-SHA ditolak server;

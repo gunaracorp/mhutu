@@ -41,7 +41,7 @@
           <a href="https://github.com/gunaracorp/mhutu" class="btn btn-ghost" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)">Kode Sumber</a>
         </div>
         <div class="hero-stats">
-          <div><b>469</b><span>Uji verifikasi PASS</span></div>
+          <div><b>530</b><span>Uji verifikasi PASS</span></div>
           <div><b>80</b><span>Model data</span></div>
           <div><b>81</b><span>Tabel baseline MySQL</span></div>
           <div><b>45</b><span>Keputusan arsitektur (ADR)</span></div>
@@ -110,7 +110,7 @@
       <p class="sec-desc">Prinsip tetap sama di kedua jalur: multi-tenant, state machine di server, jurnal append-only, dan RBAC deny-by-default.</p>
       <div class="steps">
         <div class="step"><b class="num">1</b><h3>Prototype (repo ini)</h3><p>Next.js 16 + TypeScript + Prisma + SQLite — bukti alur kerja &amp; spesifikasi hidup yang dapat dijalankan kapan pun.</p></div>
-        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 81 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang, audit hash chain + 5 tabel mesin diferensiasi Batch 4.5 + 21 tabel CRM/ERP Batch 9 + 3 tabel SaaS/retensi Batch 10 + 3 tabel keamanan/arsip Batch 11 (mfa_backup_codes, password_histories, audit_archives).</p></div>
+        <div class="step"><b class="num">2</b><h3>Baseline MySQL 8.4</h3><p><code class="mono">sql/mhutu_core_schema_mysql.sql</code> — 81 tabel InnoDB siap shared hosting: composite UNIQUE per-tenant, FK RESTRICT, CHECK anti-jurnal timpang, audit hash chain + 5 tabel mesin diferensiasi Batch 4.5 + 21 tabel CRM/ERP Batch 9 + 3 tabel SaaS/retensi Batch 10 + 3 tabel keamanan/arsip Batch 11 (mfa_backup_codes, password_histories, audit_archives) + 1 tabel sesi Batch 14 (user_sessions — token hash-only, rotasi, daftar perangkat).</p></div>
         <div class="step"><b class="num">3</b><h3>Porting Laravel 13</h3><p>Blade + migrations mengikuti skema baseline; runtime PHP 8.3–8.5 di shared hosting (menunggu akses hosting pengguna).</p></div>
       </div>
       <div class="road" id="roadmap">
@@ -161,11 +161,15 @@
         </div>
         <div class="road-item">
           <div class="road-phase">Phase 12<small>Batch 12 — Grand Luxe</small></div>
-          <div><h3>Branding Resmi MHUTU + Landing Grand Luxe</h3><p>Logo resmi terpasang penuh (favicon, PWA icons, OG image, navbar, hero, footer); landing 14 seksi — hero dengan strip statistik nyata (469 PASS · 80 model · 81 tabel · 45 ADR), 5 kartu peran RBAC, showcase Tanya Data ber-sitasi record, peta 30+ rute kerja, bukti keamanan 6 butir, katalog harga Basic/Pro/Enterprise dari DB, FAQ accordion murni CSS — tanpa dependensi baru, animasi hanya transform/opacity.</p><span class="state done">SELESAI</span></div>
+          <div><h3>Branding Resmi MHUTU + Landing Grand Luxe</h3><p>Logo resmi terpasang penuh (favicon, PWA icons, OG image, navbar, hero, footer); landing 14 seksi — hero dengan strip statistik nyata (530 PASS · 81 model · 82 tabel · 47 ADR), 5 kartu peran RBAC, showcase Tanya Data ber-sitasi record, peta 30+ rute kerja, bukti keamanan 6 butir, katalog harga Basic/Pro/Enterprise dari DB, FAQ accordion murni CSS — tanpa dependensi baru, animasi hanya transform/opacity.</p><span class="state done">SELESAI</span></div>
         </div>
         <div class="road-item">
-          <div class="road-phase">Phase 13<small>Batch 13+ — Produksi Nyata</small></div>
-          <div><h3>Porting Laravel 13 + MySQL 8.4, Adapter Ber-Kredensial, Integrasi Resmi &amp; Tagihan</h3><p>Porting Laravel 13 + migrations dari baseline 81 tabel, adapter email/WA dengan kredensial nyata di hosting, SPT format resmi DJP + slip PDF dompdf, integrasi partner resmi (VA bank/Siskohat bila diotorisasi), invoice langganan platform + webhook pembayaran, sesi signed-token + rotasi, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
+          <div class="road-phase">Phase 13<small>Batch 14 — Hardening Sesi</small></div>
+          <div><h3>Sesi Signed-Token, Rotasi Token, Daftar Perangkat Aktif (ADR-051)</h3><p>Cookie sesi kini token 256-bit bertanda tangan HMAC-SHA256 (kunci scrypt SESSION_SECRET) — bukan lagi id pengguna mentah; DB menyimpan hash token saja (UserSession.tokenHash UNIQUE, hash-only); fail-closed menyeluruh: cookie legacy id-mentah, token dimanipulasi, MAC tak dikenal, sesi dicabut, kedaluwarsa 12 jam, tenant suspended — semuanya ditolak; rotasi token saat ganti sandi + pencabutan semua perangkat lain (selaras OWASP Session Management); daftar perangkat aktif di Pusat Keamanan dengan cabut satuan/lainnya anti-IDOR; audit lifecycle sesi (SESSION_CREATED/ROTATED/REVOKED/REVOKED_OTHERS); 7 suite HTTP lama dinaikkan kelas menanam sesi nyata bertanda tangan — SELESAI: total proyek 530 PASS (DB 274 + HTTP 256), 81 model + 82 tabel MySQL.</p><span class="state done">SELESAI</span></div>
+        </div>
+        <div class="road-item">
+          <div class="road-phase">Phase 14<small>Batch 15+ — Produksi Nyata</small></div>
+          <div><h3>Porting Laravel 13 + MySQL 8.4, Adapter Ber-Kredensial, Integrasi Resmi &amp; Tagihan</h3><p>Porting Laravel 13 + migrations dari baseline 82 tabel, adapter email/WA dengan kredensial nyata di hosting, SPT format resmi DJP + slip PDF dompdf, integrasi partner resmi (VA bank/Siskohat bila diotorisasi), invoice langganan platform + webhook pembayaran, i18n EN/AR-RTL penuh UI belakang, rate limit terdistribusi per-IP + KMS/HSM, uji beban &amp; pentest.</p><span class="state next">TERJADWAL</span></div>
         </div>
       </div>
     </div>
